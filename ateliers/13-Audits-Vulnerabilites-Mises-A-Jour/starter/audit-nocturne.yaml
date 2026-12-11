@@ -1,0 +1,125 @@
+# Atelier 13 — Audit nocturne de la dérive de configuration
+# ---------------------------------------------------------------------------
+# Squelette à compléter : remplacez chaque ??? (voir l'énoncé, exercice 5).
+# Tout ce qui concerne le script d'audit (jq) est déjà écrit.
+#
+# Vérifier sans appliquer :  kubectl apply --dry-run=server -f audit-nocturne.yaml
+# Appliquer :                kubectl apply -f audit-nocturne.yaml
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: audit
+  labels:
+    # Le namespace d'audit applique lui-même le profil le plus strict
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auditeur
+  namespace: audit
+# Ce compte DOIT parler à l'API : son jeton reste monté (valeur par défaut)
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: audit-lecture
+rules:
+  # Lire les pods de tous les namespaces (contrôles root et images)
+  - apiGroups: ["???"]
+    resources: ["???"]
+    verbs: ["???", "???"]
+  # Lire les liaisons de rôles à l'échelle du cluster (contrôle cluster-admin)
+  - apiGroups: ["???"]
+    resources: ["???"]
+    verbs: ["???", "???"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: audit-lecture
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ???
+subjects:
+  - kind: ServiceAccount
+    name: ???
+    namespace: ???
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: audit-nocturne
+  namespace: audit
+spec:
+  schedule: "???"                    # chaque nuit à 2 h 00
+  timeZone: "Europe/Paris"
+  concurrencyPolicy: ???             # jamais deux audits en parallèle
+  successfulJobsHistoryLimit: 7      # une semaine de rapports conservés
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300     # un audit bloqué est tué au bout de 5 min
+      template:
+        spec:
+          serviceAccountName: ???
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: ???
+            runAsUser: 65534         # utilisateur « nobody »
+            runAsGroup: 65534
+            seccompProfile:
+              type: ???
+          containers:
+            - name: audit
+              image: alpine/k8s:1.32.3   # kubectl 1.32 + jq, version épinglée
+              env:
+                - name: HOME             # kubectl écrit son cache dans $HOME/.kube
+                  value: /tmp
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  # Un droit manquant doit faire ÉCHOUER l'audit, pas le rendre muet
+                  set -euo pipefail
+                  echo "=== Audit nocturne du $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+                  echo "--- 1. Liaisons cluster-admin (hors system:masters et kube-system) ---"
+                  kubectl get clusterrolebindings -o json | jq -r '
+                    .items[] | select(.roleRef.name == "cluster-admin") | .metadata.name as $b
+                    | .subjects[]? | select(.name != "system:masters" and (.namespace // "") != "kube-system")
+                    | "  ALERTE \($b) -> \(.kind) \(.namespace // "-")/\(.name)"'
+                  echo "--- 2. Conteneurs sans runAsNonRoot (hors kube-system) ---"
+                  kubectl get pods -A -o json | jq -r '
+                    .items[] | select(.metadata.namespace != "kube-system") | . as $p
+                    | .spec.containers[]
+                    | (if .securityContext.runAsNonRoot != null then .securityContext.runAsNonRoot
+                       else ($p.spec.securityContext.runAsNonRoot // false) end) as $nr
+                    | select($nr != true)
+                    | "  ALERTE \($p.metadata.namespace)/\($p.metadata.name) conteneur \(.name)"'
+                  echo "--- 3. Images sans digest (hors kube-system) ---"
+                  kubectl get pods -A -o json | jq -r '
+                    [.items[] | select(.metadata.namespace != "kube-system") | .spec.containers[].image]
+                    | unique[] | select(contains("@sha256:") | not) | "  ALERTE \(.)"'
+                  echo "=== Fin de l'audit ==="
+              securityContext:
+                allowPrivilegeEscalation: ???
+                readOnlyRootFilesystem: ???
+                capabilities:
+                  drop: ["???"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 256Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: ???
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 50Mi

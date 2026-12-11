@@ -1,0 +1,16 @@
+# Dépôt FORMATEUR (privé). Le dépôt stagiaire aura sa propre liste d'exclusions.
+# Données personnelles des stagiaires : jamais dans Git
+Audit/
+# Secrets et états
+*.pem
+*.key
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+.known_hosts
+kubeconfig*
+.env
+# Fichiers temporaires Office, site généré
+~$*
+site/

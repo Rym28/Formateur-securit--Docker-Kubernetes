@@ -1,0 +1,104 @@
+# Atelier 09 — Squelette RBAC : remplacez chaque ???, écrivez ce qui est marqué À ÉCRIRE
+# Vérifiez avant d'appliquer :  kubectl apply --dry-run=server -f rbac.yaml
+#
+# 1. DÉVELOPPEUR en recette : il y travaille librement
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developpeur-edition
+  namespace: ???
+subjects:
+  - kind: ServiceAccount
+    name: developpeur
+    namespace: personas
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ???                  # un rôle prédéfini : view, edit, admin ou cluster-admin ?
+---
+# 2. DÉVELOPPEUR et ASTREINTE en production : lecture, sans Secrets
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lecture
+  namespace: ???
+subjects:
+  - kind: ServiceAccount
+    name: ???
+    namespace: personas
+  - kind: ServiceAccount
+    name: ???
+    namespace: personas
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ???
+---
+# 3. ASTREINTE : peut redémarrer un Deployment de production, rien de plus
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: redemarrage
+  namespace: campus-prod
+rules:
+  - apiGroups: [???]
+    resources: [???]
+    verbs: [???]             # kubectl rollout restart modifie une annotation du Deployment
+---
+# À ÉCRIRE : le RoleBinding qui donne « redemarrage » à astreinte
+---
+# 4. RUNNER BITBUCKET de recette : met à jour les Deployments de SON namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deploiement
+  namespace: campus-recette
+rules:
+  - apiGroups: [???]
+    resources: [???]
+    verbs: [???]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runner-deploiement
+  namespace: campus-recette
+subjects:
+  - kind: ServiceAccount
+    name: runner-bitbucket
+    namespace: ???           # quel runner déploie en recette ?
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ???
+  name: deploiement
+---
+# À ÉCRIRE : les deux mêmes objets pour le runner de campus-prod
+---
+# 5. AUDITEUR : lecture de tout le cluster, sans Secrets
+# view ne couvre pas les objets de cluster ni le RBAC : ce ClusterRole les ajoute
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: audit-cluster
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "persistentvolumes"]
+    verbs: [???]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    verbs: [???]
+---
+# À ÉCRIRE : deux liaisons pour auditeur, l'une vers view, l'autre vers audit-cluster,
+#            valables dans TOUS les namespaces (quel kind de liaison ?)
+---
+# 6. PROMETHEUS : découvre les cibles à superviser
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: decouverte-prometheus
+rules:
+  - apiGroups: [""]
+    resources: [???]
+    verbs: [???]
+---
+# À ÉCRIRE : la ou les liaisons vers le ServiceAccount prometheus du namespace monitoring

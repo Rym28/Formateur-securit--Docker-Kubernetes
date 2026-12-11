@@ -1,0 +1,33 @@
+# Valeurs du chart falcosecurity/falco 9.2.2, Falco 0.45.2 (atelier 11)
+tty: true                # écrit chaque alerte immédiatement dans les logs
+
+driver:
+  kind: modern_ebpf      # sonde eBPF : aucun module à compiler, noyau 5.8 ou plus
+
+falco:
+  rule_matching: all       # plusieurs règles peuvent réagir au même événement (défaut : la première seulement)
+  rules_files:
+    - /etc/falco/falco_rules.yaml               # règles stables
+    - /etc/falco/falco-incubating_rules.yaml    # règles « incubating »
+    - /etc/falco/falco_rules.local.yaml
+    - /etc/falco/rules.d                        # vos règles (customRules)
+
+falcoctl:
+  config:
+    artifact:
+      install:
+        refs: ["falco-rules:5", "falco-incubating-rules:6"]
+      follow:
+        refs: ["falco-rules:5", "falco-incubating-rules:6"]
+
+falcosidekick:
+  enabled: true
+  replicaCount: 1
+  config:
+    loki:
+      hostport: http://loki.monitoring.svc.cluster.local:3100
+  webui:
+    enabled: true
+    replicaCount: 1
+    redis:
+      storageEnabled: false   # atelier : l'historique de l'interface est perdu au redémarrage

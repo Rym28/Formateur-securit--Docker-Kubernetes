@@ -1,0 +1,80 @@
+# Atelier 09 — Squelette des flux réseau d'UN environnement du Campus
+# AUCUN namespace dans ce fichier : il s'applique deux fois, sans copie.
+#   kubectl -n campus-recette apply -f netpol-campus.yaml
+#   kubectl -n campus-prod    apply -f netpol-campus.yaml
+#
+# 1. Tout fermer, dans les deux sens, pour tous les pods
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: ???
+  policyTypes: [???]
+---
+# 2. Rouvrir le DNS (donné, vu à l'atelier 07)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sortie-dns
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# 3. Frontend : reçoit Traefik, sort vers le backend (donné, vu à l'atelier 07)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: campus-frontend }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: campus-backend }
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+# 4. Backend : reçoit le frontend OU Prometheus, sort vers la base
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: ??? }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: ??? }
+        # À ÉCRIRE : le pod prometheus DU namespace monitoring (attention au tiret : ET ou OU ?)
+      ports:
+        - { protocol: TCP, port: ??? }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: ??? }
+      ports:
+        - { protocol: TCP, port: ??? }
+---
+# 5. À ÉCRIRE : la politique « postgres » (qui entre ? sur quel port ?)

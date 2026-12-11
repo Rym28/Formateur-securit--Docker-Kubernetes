@@ -1,0 +1,84 @@
+# Campus Summer Portal : chaîne de contrôle, de la build à la production (SOLUTION)
+# Exécutée par le runner auto-hébergé « Linux Shell » de la machine lab.
+
+clone:
+  depth: full                  # tout l'historique : gitleaks lit aussi les anciens commits
+
+options:
+  max-time: 20                 # un step bloqué s'arrête après 20 minutes
+
+definitions:
+  steps:
+    - step: &secrets
+        name: "1. Secrets (gitleaks)"
+        runs-on: &runner       # étiquettes du runner, réutilisées par *runner
+          - self.hosted
+          - linux.shell
+        script:
+          - gitleaks git --no-banner --redact --verbose --exit-code 1 .
+
+    - step: &dockerfiles
+        name: "2. Dockerfiles (hadolint)"
+        runs-on: *runner
+        script:
+          - hadolint --failure-threshold warning backend/Dockerfile frontend/Dockerfile
+
+    - step: &configurations
+        name: "3. Configurations (trivy config)"
+        runs-on: *runner
+        script:
+          - trivy config --severity HIGH,CRITICAL --exit-code 1 .
+
+    - step: &image
+        name: "4. Image backend : build, scan, SBOM"
+        runs-on: *runner
+        script:
+          - export IMAGE="127.0.0.1:5000/campus/backend:${BITBUCKET_COMMIT:0:7}"
+          - docker build -t "$IMAGE" backend/
+          - trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+          - trivy image --format cyclonedx --output sbom-backend.cdx.json "$IMAGE"
+        artifacts:
+          - sbom-backend.cdx.json
+
+    - step: &publier
+        name: "5. Publier dans le registre"
+        runs-on: *runner
+        script:
+          - export IMAGE="127.0.0.1:5000/campus/backend:${BITBUCKET_COMMIT:0:7}"
+          - docker push "$IMAGE"
+          - docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" > image-digest.txt
+          - cat image-digest.txt
+        artifacts:
+          - image-digest.txt
+
+    - step: &deployer
+        name: "6. Déployer en production"
+        runs-on: *runner
+        deployment: production
+        trigger: manual
+        script:
+          - export KUBECONFIG="$HOME/.kube/campus-deployer.yaml"
+          - export REF="$(cat image-digest.txt)"
+          - kubectl -n campus set image deployment/campus-backend backend="$REF"
+          # En cas d'échec : retour à la version précédente, et step rouge
+          - kubectl -n campus rollout status deployment/campus-backend --timeout=180s || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
+          # Vérification après déploiement : la bonne image, et une application qui répond
+          - kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -F "$REF"
+          - curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null http://127.0.0.1:30080/api/dashboard || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
+
+pipelines:
+  default:                     # toutes les branches sauf main : contrôles seuls
+    - parallel:
+        - step: *secrets
+        - step: *dockerfiles
+        - step: *configurations
+        - step: *image
+  branches:
+    main:                      # main : mêmes contrôles, puis publication et déploiement
+      - parallel:
+          - step: *secrets
+          - step: *dockerfiles
+          - step: *configurations
+          - step: *image
+      - step: *publier
+      - step: *deployer

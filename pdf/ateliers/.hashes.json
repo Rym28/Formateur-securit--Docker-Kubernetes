@@ -1,0 +1,9 @@
+{
+  "01-Installation-Cluster": "21ce78477713a8e0dbf9e91d62c0a1374a72cf510fc90984bdc3240ef2b64b36",
+  "02-Les Pods": "0d95508e1f7ca5a8c292f61746049ca741aa49066734e147bd234d2bf77e3171",
+  "03-Les Deploiements & Scheduling": "bc16ed840ec295ec929bf2a6051c3dcff5ededd80572e07b8b9384a72106b006",
+  "04-Les Services": "80ecb8397c0a723d989256dff73449824e42aa1ed02b01790487d868c3e4f77e",
+  "05-Les Volumes": "4c53fad70ceb8c9abfe637929bfcf5227ad0f2d85400f9d8a8eb1daf1c42e3fa",
+  "06-Administration & Supervision": "07ef0b2c076a3144463f605fd85f393918399cabd8cb4b22a3784da845528898",
+  "07-Sécurité Cluster": "4e9e9b6c474fbce7d6b654a4b4aba11e1aeafb0ed17eb5eca6f52f3ab80df823"
+}

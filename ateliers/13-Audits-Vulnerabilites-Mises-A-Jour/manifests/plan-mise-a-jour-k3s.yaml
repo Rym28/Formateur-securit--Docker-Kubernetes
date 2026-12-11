@@ -1,0 +1,58 @@
+# Atelier 13 — Mise à jour automatisée de k3s avec system-upgrade-controller
+# ---------------------------------------------------------------------------
+# PRÉSENTATION GUIDÉE (« Chez vous ») : ce fichier n'est PAS appliqué sur le lab.
+#
+# Prérequis sur le cluster cible (versions épinglées) :
+#   kubectl apply -f https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/crd.yaml \
+#                 -f https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/system-upgrade-controller.yaml
+#   (crée le namespace system-upgrade, le ServiceAccount system-upgrade et le contrôleur)
+#
+# Principe : le contrôleur lit chaque Plan, choisit les nœuds (nodeSelector),
+# les met à jour un par un (concurrency: 1) en les isolant (cordon / drain),
+# en remplaçant le binaire k3s par celui de l'image rancher/k3s-upgrade.
+# ---------------------------------------------------------------------------
+
+# Plan 1 : les serveurs (control plane) d'abord
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: server-plan
+  namespace: system-upgrade
+spec:
+  concurrency: 1                       # un serveur à la fois : le quorum etcd est préservé
+  cordon: true                         # plus aucun nouveau pod sur le nœud pendant sa mise à jour
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: In
+        values: ["true"]
+  serviceAccountName: system-upgrade
+  upgrade:
+    image: rancher/k3s-upgrade
+  version: v1.32.13+k3s1               # version cible ÉPINGLÉE (même mineure : correctif seulement)
+---
+# Plan 2 : les agents (workers), seulement quand tous les serveurs sont à jour
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: agent-plan
+  namespace: system-upgrade
+spec:
+  concurrency: 1                       # un agent à la fois : la capacité reste disponible
+  cordon: true
+  drain:                               # évacue les pods (en respectant les PodDisruptionBudgets)
+    force: false
+    ignoreDaemonSets: true
+    deleteEmptydirData: true
+    timeout: 300s
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  prepare:                             # attend la fin du plan « server-plan » avant de commencer
+    image: rancher/k3s-upgrade
+    args: ["prepare", "server-plan"]
+  serviceAccountName: system-upgrade
+  upgrade:
+    image: rancher/k3s-upgrade
+  version: v1.32.13+k3s1

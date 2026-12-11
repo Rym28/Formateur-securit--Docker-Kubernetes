@@ -1,0 +1,42 @@
+# Atelier 08 — Politique 2 : registres autorisés (chaîne d'approvisionnement)
+# Le template est générique : la liste des motifs autorisés est un PARAMÈTRE,
+# fourni par la Constraint (que vous écrivez).
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: campusregistresautorises
+spec:
+  crd:
+    spec:
+      names:
+        kind: CampusRegistresAutorises
+      validation:
+        # Schéma du paramètre : une liste d'expressions régulières
+        openAPIV3Schema:
+          type: object
+          properties:
+            motifs:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package campusregistresautorises
+
+        conteneurs[c] { c := input.review.object.spec.containers[_] }
+        conteneurs[c] { c := input.review.object.spec.initContainers[_] }
+        conteneurs[c] { c := input.review.object.spec.template.spec.containers[_] }
+        conteneurs[c] { c := input.review.object.spec.template.spec.initContainers[_] }
+
+        # L'image est autorisée si AU MOINS UN motif lui correspond
+        autorisee(image) {
+          motif := input.parameters.motifs[_]
+          regex.match(motif, image)
+        }
+
+        violation[{"msg": msg}] {
+          c := conteneurs[_]
+          not autorisee(c.image)
+          msg := sprintf("Conteneur '%v' : l'image '%v' ne provient pas d'un registre autorisé %v.", [c.name, c.image, input.parameters.motifs])
+        }

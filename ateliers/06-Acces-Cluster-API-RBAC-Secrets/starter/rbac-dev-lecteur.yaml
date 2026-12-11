@@ -1,0 +1,40 @@
+# Atelier 06 — Exercice 3 : accès en lecture seule pour un développeur
+# Remplacez chaque ??? (voir le tableau de l'énoncé), puis vérifiez :
+#   kubectl apply --dry-run=server -f rbac-dev-lecteur.yaml
+---
+# 1. L'identité : un compte de service (programme ou personne sans annuaire)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-lecteur
+  namespace: campus
+automountServiceAccountToken: false
+---
+# 2. Les droits : QUOI, et sur quoi (dans le seul namespace campus)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ???
+metadata:
+  name: lecture-seule
+  namespace: campus
+rules:
+  - apiGroups: [""]                     # groupe « core » : pods, services, configmaps…
+    resources: [???]
+    verbs: [???]
+  - apiGroups: [???]                    # le groupe des Deployments et ReplicaSets
+    resources: ["deployments", "replicasets"]
+    verbs: [???]
+---
+# 3. La liaison : QUI reçoit ces droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ???
+metadata:
+  name: dev-lecteur-lecture-seule
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: ???
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ???
+  name: ???

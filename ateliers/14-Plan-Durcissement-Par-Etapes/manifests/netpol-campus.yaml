@@ -1,0 +1,127 @@
+# Atelier 14 — Quick win D : default-deny sur campus, puis les seuls flux du Campus
+# Traefik -> frontend:8080 -> backend:8080 -> postgres:5432, plus le DNS pour tous.
+# À appliquer APRÈS la fermeture des NodePort : l'accès passe par l'Ingress Traefik (port 80).
+# ---------------------------------------------------------------------------
+# 1. Tous les pods de campus (podSelector vide) : plus rien n'entre, plus rien ne sort
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: campus
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 2. Tous les pods de campus peuvent interroger CoreDNS, et lui seul, sur le port 53
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sortie-dns
+  namespace: campus
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 3. Le frontend n'accepte que Traefik (pod de kube-system ET label traefik)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-frontend
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# 4. Le backend n'accepte que le frontend
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-entree
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-frontend
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# 5. Le backend ne sort que vers la base (le DNS est ouvert par « sortie-dns »)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-sortie
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# 6. La base n'accepte que le backend, et n'appelle personne
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 5432

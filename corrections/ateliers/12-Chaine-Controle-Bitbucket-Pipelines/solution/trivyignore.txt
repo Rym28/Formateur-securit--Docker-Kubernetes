@@ -1,0 +1,7 @@
+# À placer à la racine du dépôt sous le nom .trivyignore (dates : jour de la session + 30 jours)
+# Chart campus-chart : système de fichiers racine en écriture sur les trois conteneurs.
+# Accepté car le pipeline ne déploie pas ce chart. Correction : ateliers 07 et 10. Responsable : resp. développement.
+AVD-KSV-0014 exp:2027-01-10
+# Chart campus-chart : aucun securityContext (pod et conteneur).
+# Même raison, même correction, même responsable.
+AVD-KSV-0118 exp:2027-01-10

@@ -1,0 +1,74 @@
+# Atelier 08 — Exercice 4 : jeu d'essai de la politique « registres autorisés »
+# À utiliser UNIQUEMENT avec --dry-run=server : aucun pod n'est créé, aucune image
+# n'est téléchargée (les images « piégées » n'existent pas).
+#   kubectl apply --dry-run=server -f pods-test-registres.yaml
+# Chaque pod a ses requests/limits et un tag : seule la politique des registres joue.
+apiVersion: v1
+kind: List
+items:
+  # --- Doivent être ACCEPTÉS ---
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ok-1-frontend, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: regaieg/campus:frontend-1.0.0
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ok-2-backend-nom-complet, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: docker.io/regaieg/campus:backend-1.0.0
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ok-3-postgres-officiel, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: postgres:16-alpine
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ok-4-registre-prive, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: lab:5000/campus/backend:1.0.0
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  # --- Doivent être REFUSÉS ---
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ko-1-typosquat, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: regaeig/campus:backend-1.0.0          # e et i inversés
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ko-2-faux-prefixe, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: regaieg-officiel/campus:backend-1.0.0 # commence par « regaieg »…
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ko-3-faux-postgres, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: evil.example/library/postgres:16-alpine
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+  - apiVersion: v1
+    kind: Pod
+    metadata: { name: ko-4-hors-liste, namespace: campus }
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27-alpine
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }

@@ -1,0 +1,70 @@
+diff --git a/backend/pom.xml b/backend/pom.xml
+index 650e12f..a829b0c 100644
+--- a/backend/pom.xml
++++ b/backend/pom.xml
+@@ -7,7 +7,7 @@
+   <parent>
+     <groupId>org.springframework.boot</groupId>
+     <artifactId>spring-boot-starter-parent</artifactId>
+-    <version>3.2.4</version>
++    <version>4.2.0</version>
+     <relativePath/>
+   </parent>
+ 
+@@ -41,18 +41,15 @@
+     <dependency>
+       <groupId>io.micrometer</groupId>
+       <artifactId>micrometer-registry-prometheus</artifactId>
+-      <version>1.12.4</version>
+     </dependency>
+     <dependency>
+       <groupId>org.postgresql</groupId>
+       <artifactId>postgresql</artifactId>
+-      <version>42.6.0</version>
+       <scope>runtime</scope>
+     </dependency>
+     <dependency>
+       <groupId>com.h2database</groupId>
+       <artifactId>h2</artifactId>
+-      <version>2.2.224</version>
+       <scope>test</scope>
+     </dependency>
+     <dependency>
+@@ -60,6 +57,11 @@
+       <artifactId>spring-boot-starter-test</artifactId>
+       <scope>test</scope>
+     </dependency>
++    <dependency>
++      <groupId>org.springframework.boot</groupId>
++      <artifactId>spring-boot-starter-webmvc-test</artifactId>
++      <scope>test</scope>
++    </dependency>
+   </dependencies>
+ 
+   <build>
+diff --git a/backend/src/main/resources/application.yml b/backend/src/main/resources/application.yml
+index 7179630..a936c5f 100644
+--- a/backend/src/main/resources/application.yml
++++ b/backend/src/main/resources/application.yml
+@@ -21,8 +21,6 @@ spring:
+           time_zone: UTC
+   jackson:
+     time-zone: UTC
+-    serialization:
+-      write-dates-as-timestamps: false
+ 
+ management:
+   endpoints:
+diff --git a/backend/src/test/java/com/okdlab/campus/CampusApiIntegrationTest.java b/backend/src/test/java/com/okdlab/campus/CampusApiIntegrationTest.java
+index 3fef679..72e89b6 100644
+--- a/backend/src/test/java/com/okdlab/campus/CampusApiIntegrationTest.java
++++ b/backend/src/test/java/com/okdlab/campus/CampusApiIntegrationTest.java
+@@ -3,7 +3,7 @@ package com.okdlab.campus;
+ import com.okdlab.campus.repository.InternshipOfferRepository;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.http.MediaType;
+ import org.springframework.test.context.ActiveProfiles;

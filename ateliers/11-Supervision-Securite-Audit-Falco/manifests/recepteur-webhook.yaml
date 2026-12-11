@@ -1,0 +1,61 @@
+# Récepteur de webhook pour l'atelier : il écrit dans ses logs tout ce qu'il reçoit.
+# Il joue le rôle de Discord, Slack ou Teams, sans compte à créer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recepteur-alertes
+  namespace: falco
+  labels:
+    app.kubernetes.io/name: recepteur-alertes
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: recepteur-alertes
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: recepteur-alertes
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:39
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recepteur-alertes
+  namespace: falco
+spec:
+  selector:
+    app.kubernetes.io/name: recepteur-alertes
+  ports:
+    - port: 8080
+      targetPort: 8080

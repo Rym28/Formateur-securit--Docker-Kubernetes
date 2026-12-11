@@ -1,0 +1,40 @@
+# Atelier 07 — Exercice 3 : le flux backend → PostgreSQL (remplacez chaque ???)
+# 1. Sortie : le backend peut joindre PostgreSQL
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-sortie
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ???
+  policyTypes: [???]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ???
+      ports:
+        - protocol: TCP
+          port: ???
+---
+# 2. Entrée : PostgreSQL n'accepte que le backend
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ???
+  policyTypes: [???]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ???
+      ports:
+        - protocol: TCP
+          port: ???
