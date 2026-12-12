@@ -36,13 +36,9 @@ Vecteurs : **V1** images · **V2** permissions excessives · **V3** isolation et
 
 ## 3. Les trois risques à traiter en premier
 
-| Rang | N° | Pourquoi d'abord | Première mesure (une phrase) | Référentiel (ex. CIS Docker 4.1) |
-| :---: | :---: | :--- | :--- | :--- |
+| Rang | N° | P × I | Première mesure (une phrase) | Référentiel (facultatif) |
+| :---: | :---: | :---: | :--- | :--- |
+| exemple | 0 | 9 | Passer `campus-postgres` en `ClusterIP` | CIS Kubernetes 5.3 |
 | 1 | | | | |
 | 2 | | | | |
 | 3 | | | | |
-
-## 4. Face à un robot d'attaque piloté par IA
-
-1. Ce qu'un scanner automatique trouverait en premier sur ce Campus : …
-2. Ce que cela change à vos priorités : …

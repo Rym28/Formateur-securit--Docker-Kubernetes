@@ -388,69 +388,71 @@ Ces constats correspondent aux **CIS Benchmarks** : CIS Docker (§4 images, §5 
 
 ---
 
-## Exercice 4 : Prioriser face à un attaquant automatisé
+## Exercice 4 : Par quoi commencer ?
 
-```text
- Balayer ───► Reconnaître ───► Choisir l'attaque ───► Exploiter ───► Rebondir
- tout Internet  logiciel,       CVE connue, mot de     essais en        jeton, secrets,
- en continu     version         passe par défaut       parallèle        réseau interne
-               ◄─────────── ce que l'IA accélère : des heures, plus des semaines ──────────►
-```
+Vous avez une liste de dangers. On ne peut pas tout corriger le même jour : il faut décider **par quoi commencer**. Pour cela, on donne deux notes à chaque risque.
 
-### Comment noter P et I
+### Étape 1 : Noter chaque risque
 
-**P, la probabilité** : demandez-vous « depuis où, et avec quelle facilité ? »
+Pour chaque ligne de votre registre, posez-vous **deux questions**.
 
-| P | L'attaquant… | Exemple |
-| :---: | :--- | :--- |
-| 1 | a besoin d'un accès interne **et** d'une compétence rare | exploiter une faille de runc pour s'échapper |
-| 2 | a besoin d'un **premier accès** (un Pod, un compte) | un shell dans le backend par une faille applicative |
-| 3 | réussit **depuis Internet ou depuis n'importe quel Pod**, avec un script | une base joignable par le réseau, mot de passe faible |
+**P : l'attaque est-elle facile ?**
 
-**I, l'impact** : demandez-vous « si ça marche, qu'est-ce qu'on perd ? »
+| P | L'attaquant… |
+| :---: | :--- |
+| 1 | a besoin d'un accès interne **et** d'une compétence rare |
+| 2 | doit d'abord **entrer** quelque part (un Pod, un compte) |
+| 3 | réussit **depuis le réseau ou depuis n'importe quel Pod**, avec un simple script |
+
+**I : si elle réussit, qu'est-ce qu'on perd ?**
 
 | I | On perd… |
 | :---: | :--- |
-| 1 | une gêne, aucune donnée |
-| 2 | un composant en panne, ou une fuite limitée |
-| 3 | **les données**, ou le **contrôle** du cluster |
+| 1 | presque rien : une gêne |
+| 2 | un composant en panne, ou quelques données |
+| 3 | **toutes les données**, ou le **contrôle** du cluster |
 
-**Criticité = P × I** : **P1** (6 à 9) cette semaine · **P2** (3 ou 4) ce trimestre · **P3** (1 ou 2) à surveiller.
+Multipliez : **P × I**. Plus le nombre est grand, plus c'est urgent : **6 à 9 = P1** (cette semaine), **3 ou 4 = P2** (ce trimestre), **1 ou 2 = P3** (à surveiller).
 
 <div class="admonition example" markdown>
-<p class="admonition-title"><strong>Exemple raisonné : « le backend tourne en root »</strong></p>
+<p class="admonition-title"><strong>Exemple : « le backend tourne en root »</strong></p>
 
-1. **P ?** Pour s'en servir, l'attaquant doit d'abord entrer dans le Pod (une faille de l'application) : c'est un premier accès, **P = 2**.
-2. **I ?** Root dans le conteneur : il lit et modifie tout, installe ses outils, et une faille du noyau le fait sortir sur la machine : **I = 3**.
-3. **P × I = 6** : **P1**, à traiter cette semaine.
-
-Même raisonnement pour « aucune limite de ressources » : premier accès nécessaire (P = 2), mais il « ne fait que » ralentir la machine (I = 2) : 4, **P2**.
+* **P = 2** : pour s'en servir, l'attaquant doit d'abord entrer dans le Pod.
+* **I = 3** : root, il fait ce qu'il veut dans le conteneur, et peut parfois sortir sur la machine.
+* **P × I = 6** : **P1**, à traiter cette semaine.
 
 </div>
 
-**Conseil :** notez la situation **telle qu'elle est aujourd'hui**, pas le pire cas. Si vous n'êtes pas d'accord à deux, écrivez pourquoi : c'est une réponse à part entière.
+Pas d'accord à deux sur une note ? Ce n'est pas grave : choisissez, et écrivez pourquoi en une phrase.
 
-**À faire :** dans `RISQUES.md` :
+### Étape 2 : Choisir vos trois priorités
 
-1. Notez P (probabilité) et I (impact) pour chaque risque, avec la méthode ci-dessus, calculez P×I et la priorité.
-2. Choisissez les **trois** risques à traiter en premier, avec une première mesure en une phrase.
-3. Répondez à la partie 4 : qu'est-ce qu'un robot trouverait d'abord ?
-4. Pour chacune des trois priorités, notez le **référentiel** qui demande la mesure (colonne « Référentiel » de la partie 3), à l'aide du tableau ci-dessous.
+Dans la partie 3 de `RISQUES.md`, recopiez les **trois** risques qui ont le plus grand P × I. Pour chacun, écrivez **une** mesure, en une phrase simple. Par exemple : « Passer `campus-postgres` en `ClusterIP` ».
 
-| Référentiel | Ce qu'il couvre | Exemple de règle |
-| :--- | :--- | :--- |
-| **CIS Docker Benchmark** | l'hôte Docker, les images, l'exécution | 4.1 « créer un utilisateur pour le conteneur » (pas de root) |
-| **CIS Kubernetes / k3s Benchmark** | l'API server, le kubelet, les politiques | 5.2 « limiter les conteneurs privilégiés » ; 5.3 NetworkPolicies |
-| **NSA/CISA Kubernetes Hardening Guide** | durcissement des pods, réseau, journaux | pods non root, système de fichiers en lecture seule |
-| **Fournisseurs cloud** (EKS Best Practices, AKS baseline, GKE hardening) | les mêmes règles, appliquées à leur service | « ne jamais exposer l'API server sur Internet » |
+Présentez ensuite vos trois priorités à votre voisin, en deux minutes.
 
-Présentez ensuite vos trois priorités à votre voisin en deux minutes.
+<details class="tip" markdown>
+<summary><strong>Pour aller plus loin (facultatif) : quel référentiel demande votre mesure ?</strong></summary>
+
+Un référentiel est une liste de règles reconnues (le CIS publie celles de Docker et de Kubernetes). Citer la règle montre que votre mesure n'est pas un avis personnel. Pour la trouver : **regardez de quoi parle votre risque**, puis prenez la ligne correspondante.
+
+| Votre risque parle de… | Référentiel à citer |
+| :--- | :--- |
+| une **image** (root dans le Dockerfile, tag, failles) | CIS Docker § 4 |
+| un **conteneur** lancé avec trop de droits (`--privileged`, root) | CIS Docker § 5 |
+| les **droits** dans le cluster (RBAC, jeton monté) | CIS Kubernetes § 5.1 |
+| la **sécurité d'un pod** (root, privilégié, `hostPath`) | CIS Kubernetes § 5.2 |
+| le **réseau** entre pods (aucune NetworkPolicy, base exposée) | CIS Kubernetes § 5.3 |
+| les **secrets** (mot de passe en clair, base64) | CIS Kubernetes § 5.4 |
+
+**Exemple.** Votre priorité 1 : « PostgreSQL est publié sur un NodePort ». Mesure : « Passer `campus-postgres` en `ClusterIP` ». Le risque parle du **réseau** : vous écrivez **CIS Kubernetes § 5.3** dans la dernière colonne de la partie 3.
+
+</details>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Parmi vos trois priorités, lesquelles existent aussi dans **votre** cluster de production ?
-2. Une CVE critique est publiée sur l'image du backend. Combien de temps vous faudrait-il aujourd'hui pour livrer une image corrigée ?
 
 </div>
 
@@ -470,7 +472,7 @@ Les ateliers suivants traitent ces risques un par un : images et Docker (module 
 
 - [ ] `~/livrables/RISQUES.md` contient au moins **8 risques**, chacun avec sa commande de preuve.
 - [ ] Chaque risque a un vecteur, une probabilité, un impact et une priorité.
-- [ ] Les trois priorités sont choisies et justifiées.
+- [ ] Les trois priorités sont choisies, chacune avec une mesure en une phrase.
 
 ---
 

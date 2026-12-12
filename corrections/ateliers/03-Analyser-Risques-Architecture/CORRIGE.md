@@ -66,7 +66,7 @@ Réponses :
 
 ---
 
-## Exercice 4 : Prioriser face à un attaquant automatisé
+## Exercice 4 : Par quoi commencer ?
 
 **Lancement (2 min, au tableau) :** notez en direct la ligne « backend en root », en pensant à voix haute : « Depuis où ? Il faut d'abord entrer dans le Pod : P = 2. Qu'est-ce qu'on perd ? Root, puis peut-être la machine : I = 3. Donc 6, P1. » Puis laissez les binômes noter le reste.
 
@@ -77,7 +77,7 @@ Réponses :
 Réponses :
 1. Ouverte : relever ce qui existe chez eux (NodePort de base, kubeconfig partagé…).
    > *À dire :* « Ce lab n'est pas une caricature : c'est un cluster installé avec les réglages par défaut. La question, c'est : qu'est-ce qui est pareil chez vous ? »
-2. Ouverte. Repère : l'exploitation suit la publication en heures ou en jours ; viser **7 jours** pour une CRITICAL exposée.
+Question orale, si le temps le permet (thème « attaques assistées par IA ») : « Une CVE critique est publiée sur l'image du backend : combien de temps vous faudrait-il pour livrer une image corrigée ? » Repère : l'exploitation suit la publication en heures ou en jours ; viser **7 jours** pour une CRITICAL exposée.
    > *À dire :* « Les attaquants automatisés lisent les mêmes bulletins que nous, et plus vite. Un mois pour corriger, c'est un mois de porte ouverte. »
 
 ---
@@ -128,7 +128,7 @@ Réponses :
 
 8 risques prouvés, notés et classés : acquis. Moins de 6 ou sans preuve : à reprendre en restitution.
 
-### Référentiels attendus (exercice 4, étape 4)
+### Référentiels (exercice 4, partie facultative)
 
 | Risque typique | Référentiel |
 | :--- | :--- |
