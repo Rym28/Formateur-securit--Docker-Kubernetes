@@ -64,7 +64,7 @@ cp ~/formation/ateliers/14-Audits-Plan-Durcissement/manifests/* ~/atelier14/
 cd ~/atelier14
 ```
 
-**b) Objectif :** préparer vos livrables (un plan ou un `RISQUES.md` déjà présent n'est pas écrasé).
+**b) Objectif :** préparer le plan de durcissement (un plan déjà commencé n'est pas écrasé). Votre `RISQUES.md` de l'Atelier 03 est sur votre PC : ouvrez-le à côté. Si vous ne l'avez plus, un exemple complet est copié ici.
 
 **Terminal `lab`**
 
@@ -75,8 +75,8 @@ mkdir -p ~/livrables
 # Copie le modèle de plan, sans écraser un plan déjà commencé
 cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/PLAN-DURCISSEMENT.md ~/livrables/
 
-# Copie un registre des risques d'exemple, seulement si vous n'avez pas le vôtre
-cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/RISQUES-exemple.md ~/livrables/RISQUES.md
+# Copie un registre des risques d'exemple, au cas où vous n'auriez plus le vôtre
+cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/RISQUES-exemple.md ~/livrables/
 ```
 
 **c) Objectif :** lancer dès maintenant le scan des images du Campus, qui dure plusieurs minutes, en arrière-plan.

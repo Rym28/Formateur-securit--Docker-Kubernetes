@@ -14,14 +14,14 @@
 * Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
 * Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
 * Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
-* **C'est vous qui écrivez** le livrable `~/livrables/RISQUES.md` : au moins **8 risques**, chacun avec sa preuve. Il resservira à l'Atelier 14.
+* **C'est vous qui écrivez** le livrable `RISQUES.md`, **sur votre PC** : au moins **8 risques**, chacun avec sa preuve. Gardez-le : il resservira à l'Atelier 14.
 
 </div>
 
 <details class="tip" markdown>
 <summary><strong>Repartir de zéro</strong></summary>
 
-Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la section **Nettoyage** (en fin d'énoncé), puis reprenez à l'**Étape 0**. Les fichiers d'origine restent intacts dans `~/formation/ateliers/03-Analyser-Risques-Architecture/` : l'Étape 0 recrée votre copie de travail telle qu'au départ. Le dossier `~/livrables` n'est jamais supprimé.
+Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la section **Nettoyage** (en fin d'énoncé), puis reprenez à l'**Étape 0**. Les fichiers d'origine restent intacts dans `~/formation/ateliers/03-Analyser-Risques-Architecture/` : l'Étape 0 recrée votre copie de travail telle qu'au départ. Votre `RISQUES.md`, sur votre PC, n'est pas touché.
 
 </details>
 
@@ -52,7 +52,7 @@ Un établissement voisin a été piraté cette semaine : une base de données ou
 
 ## Étape 0 : Préparer l'audit
 
-**a) Objectif :** remettre le Campus dans son état de départ et préparer votre livrable `RISQUES.md`.
+**a) Objectif :** remettre le Campus dans son état de départ et copier les fichiers de l'atelier.
 
 **Terminal `lab`**
 
@@ -65,12 +65,6 @@ cp -r ~/formation/ateliers/03-Analyser-Risques-Architecture/starter ~/atelier03
 
 # Se place dans ce dossier
 cd ~/atelier03
-
-# Crée le dossier des livrables
-mkdir -p ~/livrables
-
-# Copie le modèle du livrable (--update=none : n'écrase pas une version déjà commencée)
-cp --update=none RISQUES.md ~/livrables/
 ```
 
 **b) Objectif :** lancer dès maintenant le scan de l'image du backend (quelques minutes ; vous lirez son résultat à l'exercice 3), puis attendre que le Campus soit prêt.
@@ -95,7 +89,14 @@ kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 
 </div>
 
-Ouvrez le livrable dans un **second** terminal (`ssh lab`, puis `micro ~/livrables/RISQUES.md`) et lisez la ligne d'exemple n° 0. Remplissez le registre **au fil des exercices**.
+**c) Objectif :** préparer votre livrable **sur votre PC**, où il est plus simple à remplir.
+
+**PC**
+
+1. Téléchargez le modèle : [RISQUES.md](starter/RISQUES.md). Enregistrez-le dans un dossier de travail, par exemple `Documents\formation-securite\`.
+2. Ouvrez-le dans un éditeur de texte : **VS Code** (recommandé : `Ctrl+Maj+V` affiche l'aperçu des tableaux) ou le **Bloc-notes**.
+3. Lisez la ligne d'exemple n° 0, puis remplissez le registre **au fil des exercices**. Pour une preuve, copiez l'extrait depuis le terminal (sélection, puis clic droit) et collez-le dans la colonne « Preuve ».
+4. Enregistrez souvent (`Ctrl+S`).
 
 <details class="tip" markdown>
 <summary><strong>Les colonnes du registre</strong></summary>
@@ -180,7 +181,7 @@ kube-system   traefik           LoadBalancer   10.43.164.240   172.31.33.123   8
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de `~/livrables/RISQUES.md` : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre `RISQUES.md` (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
 
 | Commande | Ce que vous voyez | La question de l'expert |
 | :--- | :--- | :--- |
@@ -311,7 +312,7 @@ kubectl exec -n campus espion -- nc -zv -w 3 campus-postgres 5432
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de `~/livrables/RISQUES.md` : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre `RISQUES.md` (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
 
 | Commande | Ce que vous voyez | La question de l'expert |
 | :--- | :--- | :--- |
@@ -392,7 +393,7 @@ des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: �
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de `~/livrables/RISQUES.md` : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre `RISQUES.md` (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
 
 | Commande | Ce que vous voyez | La question de l'expert |
 | :--- | :--- | :--- |
@@ -496,7 +497,7 @@ Les ateliers suivants traitent ces risques un par un : images et Docker (module 
 
 ## Critères de Validation (Checklist)
 
-- [ ] `~/livrables/RISQUES.md` contient au moins **8 risques**, chacun avec sa commande de preuve.
+- [ ] Votre `RISQUES.md` (sur votre PC) contient au moins **8 risques**, chacun avec sa commande de preuve.
 - [ ] Chaque risque a un vecteur, une probabilité, un impact et une priorité.
 - [ ] Les trois priorités sont choisies, chacune avec une mesure en une phrase.
 
@@ -504,7 +505,7 @@ Les ateliers suivants traitent ces risques un par un : images et Docker (module 
 
 ## Nettoyage
 
-**Objectif :** remettre la machine propre. **Gardez** `~/livrables/RISQUES.md`.
+**Objectif :** remettre la machine propre. Votre `RISQUES.md` est sur votre PC : **gardez-le** pour l'Atelier 14.
 
 **Terminal `lab`**
 
