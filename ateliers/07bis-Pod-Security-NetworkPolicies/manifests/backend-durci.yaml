@@ -1,0 +1,73 @@
+# Atelier 07 : campus-backend conforme au profil « restricted »
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-backend
+  namespace: campus
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-backend
+        tier: backend
+    spec:
+      serviceAccountName: campus-backend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: ???
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: regaieg/campus:backend-1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: campus-backend-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: campus-postgres-secret
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: ???
+            readOnlyRootFilesystem: ???
+            capabilities:
+              drop: ???
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp          # seul dossier inscriptible
+      volumes:
+        - name: tmp
+          emptyDir: {}

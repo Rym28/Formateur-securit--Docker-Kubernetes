@@ -1,0 +1,38 @@
+# Atelier 07 : le flux backend → PostgreSQL (sortie du backend ET entrée de la base)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-sortie
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  policyTypes: ["???"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["???"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ???
+      ports:
+        - protocol: TCP
+          port: 5432

@@ -1,0 +1,16 @@
+# Atelier 08 — Politique 3 : la même contrainte, passée en mode « warn »
+# warn : rien n'est bloqué, mais chaque création non conforme affiche un avertissement.
+# Seule différence avec contrainte-ressources-obligatoires.yaml : enforcementAction.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusRessourcesObligatoires
+metadata:
+  name: ressources-obligatoires
+spec:
+  enforcementAction: warn
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    namespaces: ["campus-prod"]

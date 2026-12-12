@@ -37,13 +37,21 @@
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
 | 06bis | *Au choix* : l'atelier 06 en **version mission** (enquêtes de l'auditeur, correction validée par des tests, droits prouvés) | 3 | 80 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
+| 07bis | *Au choix* : l'atelier 07 en **version mission** (enquête sur le pod d'évasion, prédictions, cloisonnement validé par des tests) | 3 | 85 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
+| 08bis | *Au choix* : l'atelier 08 en **version mission** (interdictions prouvées par le stagiaire, prédictions sur Gatekeeper) | 3 | 75 min | `MODELE-RBAC-NETPOL.md` | — |
 | 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, pipeline de l'infrastructure | 4 | 65 min | — | Lab 01, Lab 02 |
+| 09bis | *Au choix* : l'atelier 09 en **version mission** (prédictions sur les scanners, notes et secret trouvés par le stagiaire) | 4 | 70 min | — | — |
 | 10 | Journaux de sécurité : audit et Loki | 4 | 45 min | — | Lab 03 |
+| 10bis | *Au choix* : l'atelier 10 en **version mission** (enquête dans le journal d'audit, prédictions sur les traces) | 4 | 50 min | — | — |
 | 11 | Supervision de sécurité : Prometheus, Grafana et alertes | 4 | 60 min | — | Lab 04, atelier 08-bis (formation DevOps) |
+| 11bis | *Au choix* : l'atelier 11 en **version mission** (attaques mesurées en PromQL par le stagiaire, prédictions sur les alertes) | 4 | 65 min | — | — |
 | 12 | Détection d'intrusion : Falco et alertes | 4 | 60 min | — | Lab 05 |
+| 12bis | *Au choix* : l'atelier 12 en **version mission** (intrusion jouée par le stagiaire, prédictions des alertes, routage validé par des tests) | 4 | 65 min | — | — |
 | 13 | **Fil rouge M4** : DevSecOps, chaîne de contrôle Bitbucket (SonarQube, Trivy, SBOM, Cosign) | 4 | 110 min | `CHAINE-CONTROLE.md` | Lab 06 |
+| 13bis | *Au choix* : l'atelier 13 en **version mission** (prédictions sur la chaîne, signature vérifiée et image pirate poussée par le stagiaire) | 4 | 115 min | `CHAINE-CONTROLE.md` | — |
 | 14 | **Fil rouge final M5** : audits et plan de durcissement | 5 | 90 min | `PLAN-DURCISSEMENT.md` | — |
+| 14bis | *Au choix* : l'atelier 14 en **version mission** (script d'audit vérifié, quick wins prouvés par le stagiaire, prédictions) | 5 | 95 min | `PLAN-DURCISSEMENT.md` | — |
 
 ---
 

@@ -1,0 +1,22 @@
+# VOLONTAIREMENT NON SÉCURISÉ — démonstration (cluster de lab uniquement)
+# Ce pod cumule trois réglages qui suppriment l'isolation entre conteneur et nœud.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: evasion
+  namespace: campus
+spec:
+  hostPID: true                    # voit les processus du nœud
+  containers:
+    - name: shell
+      image: ubuntu:24.04
+      command: ["sleep", "3600"]
+      securityContext:
+        privileged: true           # toutes les capabilities, aucun filtre seccomp
+      volumeMounts:
+        - name: noeud
+          mountPath: /noeud
+  volumes:
+    - name: noeud
+      hostPath:
+        path: /                    # le disque entier du nœud

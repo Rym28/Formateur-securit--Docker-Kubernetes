@@ -1,0 +1,15 @@
+# Atelier 10 — Un pod qui écrit 10 messages « suspects » (un par seconde), puis s'arrête.
+# On le supprime ensuite : ses journaux locaux disparaissent, mais Loki les a gardés.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: generateur
+  namespace: campus
+spec:
+  restartPolicy: Never          # ne pas relancer le pod quand il a fini
+  containers:
+    - name: generateur
+      image: alpine:3.20
+      command: ["sh", "-c"]
+      args:
+        - for i in 1 2 3 4 5 6 7 8 9 10; do echo "EVENEMENT $i : tentative d acces suspecte depuis 10.0.0.1"; sleep 1; done

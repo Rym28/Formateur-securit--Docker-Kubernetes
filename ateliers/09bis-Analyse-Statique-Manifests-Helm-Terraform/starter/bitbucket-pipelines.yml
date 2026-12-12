@@ -1,0 +1,14 @@
+# Atelier 09 : le pipeline de l'infrastructure.
+# Il tourne sur les machines de Bitbucket (runner « cloud »), dans un conteneur Trivy :
+# rien à installer, et aucun accès à votre cluster.
+image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
+
+pipelines:
+  default:                       # à chaque push, sur toutes les branches
+    - step:
+        name: "Analyse statique (trivy config)"
+        script:
+          # Manifests Kubernetes : un problème HIGH ou CRITICAL = code de retour 1 = step rouge
+          - trivy config --severity HIGH,CRITICAL --exit-code ??? manifests/
+          # Terraform de l'hébergement : même seuil
+          - trivy config --severity ??? --exit-code ??? ???

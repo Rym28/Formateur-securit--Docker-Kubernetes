@@ -1,0 +1,15 @@
+# Atelier 11 : demande à Prometheus de lire les métriques de l'API du Campus
+# (Spring Boot Actuator expose /actuator/prometheus sur le port 8080)
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: campus-backend
+  namespace: campus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ???              # les pods de l'API
+  podMetricsEndpoints:
+  - portNumber: 8080                # port du conteneur
+    path: ???                       # adresse des métriques
+    interval: 15s                   # lecture toutes les 15 secondes

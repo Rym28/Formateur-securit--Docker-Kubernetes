@@ -1,0 +1,42 @@
+# Atelier 08 — Politique 1 : tag explicite obligatoire, « latest » interdit
+# ConstraintTemplate = la LOGIQUE (Rego) + le nouveau type d'objet (CampusTagObligatoire).
+# Elle ne bloque rien seule : il faut une Constraint de ce type pour l'activer.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: campustagobligatoire          # = le kind ci-dessous, en minuscules (imposé)
+spec:
+  crd:
+    spec:
+      names:
+        kind: CampusTagObligatoire
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package campustagobligatoire
+
+        # Tous les conteneurs de l'objet examiné : un Pod (spec.containers)
+        # ou un Deployment / StatefulSet / DaemonSet (spec.template.spec.containers)
+        conteneurs[c] { c := input.review.object.spec.containers[_] }
+        conteneurs[c] { c := input.review.object.spec.initContainers[_] }
+        conteneurs[c] { c := input.review.object.spec.template.spec.containers[_] }
+        conteneurs[c] { c := input.review.object.spec.template.spec.initContainers[_] }
+
+        # Règle 1 : tag « latest » explicite
+        violation[{"msg": msg}] {
+          c := conteneurs[_]
+          endswith(c.image, ":latest")
+          msg := sprintf("Conteneur '%v' : le tag 'latest' est interdit (image '%v'). Utilisez une version explicite ou un digest @sha256.", [c.name, c.image])
+        }
+
+        # Règle 2 : pas de tag du tout (Docker comprend alors « latest »)
+        # On regarde le DERNIER segment après « / » : « lab:5000/campus/backend »
+        # contient « : » (le port du registre) mais n'a pas de tag.
+        violation[{"msg": msg}] {
+          c := conteneurs[_]
+          not contains(c.image, "@")
+          segments := split(c.image, "/")
+          dernier := segments[count(segments) - 1]
+          not contains(dernier, ":")
+          msg := sprintf("Conteneur '%v' : l'image '%v' n'a pas de tag (Docker prendra 'latest'). Indiquez une version explicite.", [c.name, c.image])
+        }

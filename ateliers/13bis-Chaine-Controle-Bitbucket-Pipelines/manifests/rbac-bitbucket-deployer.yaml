@@ -1,0 +1,43 @@
+# Identité du pipeline dans le cluster : elle modifie un seul Deployment, campus-backend.
+# Limite à connaître : « patch » porte sur tout le modèle de pod, pas seulement sur l'image.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bitbucket-deployer
+  namespace: campus
+automountServiceAccountToken: false   # aucun pod n'a besoin de ce jeton
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role                            # Role, pas ClusterRole : les droits s'arrêtent au namespace
+metadata:
+  name: bitbucket-deployer
+  namespace: campus
+rules:
+  # Modifier UN seul Deployment (kubectl set image, kubectl rollout undo)
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["campus-backend"]
+    verbs: ["get", "patch"]
+  # Suivre le déploiement (kubectl rollout status)
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["list", "watch"]
+  # Retrouver la révision précédente (kubectl rollout undo)
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  # Aucune règle sur secrets, pods, pods/exec, roles : ces accès sont refusés
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bitbucket-deployer
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: bitbucket-deployer
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: bitbucket-deployer

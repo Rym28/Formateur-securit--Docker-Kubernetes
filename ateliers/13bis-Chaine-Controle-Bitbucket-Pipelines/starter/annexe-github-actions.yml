@@ -1,0 +1,81 @@
+# Annexe de l'atelier 13 : la chaîne de contrôle du Campus, version GitHub Actions
+# À placer dans .github/workflows/chaine.yml. À lire APRÈS l'atelier.
+# Runner auto-hébergé : réservez-le aux dépôts privés (une pull request externe y exécuterait son code).
+# En production, épinglez chaque action par l'empreinte de son commit plutôt que par un tag.
+#
+# Bitbucket Pipelines                        GitHub Actions
+# -----------------------------------------  ------------------------------------------------------
+# bitbucket-pipelines.yml                    .github/workflows/chaine.yml
+# clone automatique, clone: depth: full      actions/checkout avec fetch-depth: 0
+# step ; ordre du fichier, parallel          job ; parallèles par défaut, ordre imposé par needs
+# artifacts                                  upload-artifact / download-artifact, ou outputs
+# pipelines: branches: main                  if: github.ref == 'refs/heads/main'
+# deployment + trigger: manual               environment + « required reviewers » (dépôt privé : selon le plan)
+# variable Secured                           secret de dépôt ou d'environnement
+# Branch restrictions                        branch protection ou rulesets
+#
+# Cette annexe traduit les contrôles 1 à 4 et le déploiement. Pour les steps 5 (SonarQube) et 6-7
+# (cosign sign / cosign verify), les commandes sont identiques : ajoutez-les dans un job « code »
+# et dans les jobs de publication et de déploiement, avec SONAR_TOKEN et COSIGN_PASSWORD en secrets.
+name: Chaine de controle
+
+on:
+  push:                                # toutes les branches
+
+permissions:
+  contents: read                       # le jeton du workflow ne peut que lire le dépôt
+
+env:
+  DEPOT: 127.0.0.1:5000/campus/backend
+
+jobs:
+  secrets:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0               # tout l'historique
+      - run: gitleaks git --no-banner --redact --exit-code 1 .
+
+  configurations:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - run: hadolint --failure-threshold warning backend/Dockerfile frontend/Dockerfile
+      - run: trivy config --severity HIGH,CRITICAL --exit-code 1 .
+
+  image:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t "$DEPOT:$GITHUB_SHA" backend/
+      - run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$DEPOT:$GITHUB_SHA"
+      - run: trivy image --format cyclonedx --output sbom-backend.cdx.json "$DEPOT:$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom-backend.cdx.json
+
+  publier:
+    if: github.ref == 'refs/heads/main'
+    needs: [secrets, configurations, image]   # un seul échec : pas de publication
+    runs-on: [self-hosted, linux]
+    outputs:
+      ref: ${{ steps.digest.outputs.ref }}
+    steps:
+      - run: docker push "$DEPOT:$GITHUB_SHA"
+      - id: digest
+        run: echo "ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$DEPOT:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
+  deployer:
+    needs: publier
+    runs-on: [self-hosted, linux]
+    environment: production            # « required reviewers » = approbation humaine
+    env:
+      REF: ${{ needs.publier.outputs.ref }}
+    steps:
+      - run: |
+          export KUBECONFIG="$HOME/.kube/campus-deployer.yaml"
+          kubectl -n campus set image deployment/campus-backend backend="$REF"
+          kubectl -n campus rollout status deployment/campus-backend --timeout=180s \
+            || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }

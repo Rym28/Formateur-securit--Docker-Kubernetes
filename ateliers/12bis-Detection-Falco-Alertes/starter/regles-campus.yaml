@@ -1,0 +1,27 @@
+# Règles Falco du Campus Summer Portal (atelier 12)
+
+# --- Règle donnée en exemple ------------------------------------------------
+- rule: Campus - Ecriture sous etc
+  desc: Un processus ecrit sous /etc dans un conteneur du Campus (configuration detournee, persistance)
+  condition: >
+    open_write and container
+    and k8s.ns.name = "campus"
+    and fd.name startswith /etc/
+  output: "Fichier ecrit sous /etc dans le Campus | fichier=%fd.name commande=%proc.cmdline pod=%k8s.pod.name image=%container.image.repository"
+  priority: ERROR
+  tags: [campus, filesystem, mitre_persistence]
+
+# --- Outils de reconnaissance réseau : aucun pod du Campus n'en a besoin ------
+- list: campus_outils_reseau
+  items: [nc, ncat, netcat, nmap, socat]
+
+- rule: Campus - Outil de reconnaissance reseau
+  desc: Un outil de scan ou de connexion brute est lance dans un pod du Campus (scan interne, mouvement lateral)
+  condition: >
+    spawned_process
+    and container
+    and k8s.ns.name = "???"
+    and proc.name in (???)
+  output: "Outil reseau lance dans le Campus | outil=%proc.name commande=%proc.cmdline pod=%k8s.pod.name image=%container.image.repository"
+  priority: ???
+  tags: [campus, network, mitre_discovery, T1046]

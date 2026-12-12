@@ -1,0 +1,13 @@
+# Atelier 08 — Exemptions de Gatekeeper
+# Les namespaces système (kube-system : CoreDNS, Traefik, metrics-server, jobs
+# helm-install de k3s ; gatekeeper-system : Gatekeeper lui-même) ne sont ni
+# contrôlés à l'admission, ni audités. Le nom « config » est imposé par Gatekeeper.
+apiVersion: config.gatekeeper.sh/v1alpha1
+kind: Config
+metadata:
+  name: config
+  namespace: gatekeeper-system
+spec:
+  match:
+    - excludedNamespaces: ["kube-system", "gatekeeper-system"]
+      processes: ["*"]          # webhook (admission), audit, sync, mutation

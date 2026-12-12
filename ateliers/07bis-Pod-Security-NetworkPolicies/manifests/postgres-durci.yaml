@@ -1,0 +1,79 @@
+# Atelier 07 — campus-postgres conforme au profil « restricted »
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-postgres
+  namespace: campus
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-postgres
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-postgres
+    tier: database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-postgres
+        tier: database
+    spec:
+      serviceAccountName: campus-postgres
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70                # utilisateur « postgres » de l'image Alpine
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: campus-postgres-secret
+          env:
+            # Sous-dossier du volume : PostgreSQL en est propriétaire et peut en régler les droits
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "campus", "-d", "campus"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql   # socket et verrou
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          emptyDir: {}               # comme au départ : les données disparaissent avec le pod
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

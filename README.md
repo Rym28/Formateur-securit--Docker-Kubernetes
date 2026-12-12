@@ -29,13 +29,21 @@ Toutes les commandes sont données : vous lisez, lancez, observez, et répondez 
 | 06 | [Accès au cluster : API server, RBAC, comptes de service, Secrets](ateliers/06-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 70 min |
 | 06bis | [Version **mission** de l'atelier 06 : enquêtes de l'auditeur, correction validée par des tests, droits prouvés (au choix)](ateliers/06bis-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 80 min |
 | 07 | [Pods durcis et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 80 min |
+| 07bis | [Version **mission** de l'atelier 07 : enquête sur le pod d'évasion, prédictions, cloisonnement validé par des tests (au choix)](ateliers/07bis-Pod-Security-NetworkPolicies/README.md) | 3 | 85 min |
 | 08 | [**Fil rouge** : modèle RBAC et NetworkPolicies d'entreprise, imposé par Gatekeeper](ateliers/08-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 70 min |
+| 08bis | [Version **mission** de l'atelier 08 : interdictions prouvées par le stagiaire, prédictions sur Gatekeeper (au choix)](ateliers/08bis-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 75 min |
 | 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube, pipeline de l'infrastructure](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 65 min |
+| 09bis | [Version **mission** de l'atelier 09 : prédictions sur les scanners, notes et secret trouvés par le stagiaire (au choix)](ateliers/09bis-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 70 min |
 | 10 | [Journaux de sécurité : audit de l'API server et Loki](ateliers/10-Journaux-Audit-Loki/README.md) | 4 | 45 min |
+| 10bis | [Version **mission** de l'atelier 10 : enquête dans le journal d'audit, prédictions sur les traces (au choix)](ateliers/10bis-Journaux-Audit-Loki/README.md) | 4 | 50 min |
 | 11 | [Supervision de sécurité : Prometheus, Grafana et alertes](ateliers/11-Supervision-Prometheus-Grafana/README.md) | 4 | 60 min |
+| 11bis | [Version **mission** de l'atelier 11 : attaques mesurées en PromQL par le stagiaire, prédictions sur les alertes (au choix)](ateliers/11bis-Supervision-Prometheus-Grafana/README.md) | 4 | 65 min |
 | 12 | [Détection d'intrusion : Falco et alertes](ateliers/12-Detection-Falco-Alertes/README.md) | 4 | 60 min |
+| 12bis | [Version **mission** de l'atelier 12 : intrusion jouée par le stagiaire, prédictions des alertes, routage validé par des tests (au choix)](ateliers/12bis-Detection-Falco-Alertes/README.md) | 4 | 65 min |
 | 13 | [**Fil rouge** : DevSecOps, chaîne de contrôle avec Bitbucket Pipelines](ateliers/13-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 110 min |
+| 13bis | [Version **mission** de l'atelier 13 : prédictions sur la chaîne, signature vérifiée et image pirate poussée par le stagiaire (au choix)](ateliers/13bis-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 115 min |
 | 14 | [**Fil rouge final** : audits et plan de durcissement par étapes](ateliers/14-Audits-Plan-Durcissement/README.md) | 5 | 90 min |
+| 14bis | [Version **mission** de l'atelier 14 : script d'audit vérifié, quick wins prouvés par le stagiaire, prédictions (au choix)](ateliers/14bis-Audits-Plan-Durcissement/README.md) | 5 | 95 min |
 
 Les `Lab-01` à `Lab-06` de la racine (module 4) sont repris dans les ateliers 09 à 13 (le `Lab-04`, Prometheus et Grafana, dans l'atelier 11).
 

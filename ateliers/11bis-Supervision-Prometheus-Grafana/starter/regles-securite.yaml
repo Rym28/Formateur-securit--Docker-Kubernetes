@@ -1,0 +1,26 @@
+# Atelier 11 : deux alertes sur des comportements anormaux
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: campus-securite
+  namespace: campus
+spec:
+  groups:
+  - name: campus-securite
+    rules:
+    # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
+    - alert: CampusBalayageAPI
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="???"}[2m])) > ???
+      for: 30s
+      labels:
+        severity: ???
+      annotations:
+        summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
+    # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
+    - alert: JetonsRefusesAPIServer
+      expr: sum(increase(authentication_attempts{job="apiserver", result="???"}[2m])) > 20
+      for: 30s
+      labels:
+        severity: warning
+      annotations:
+        summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"

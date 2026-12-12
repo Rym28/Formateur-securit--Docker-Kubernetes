@@ -1,0 +1,29 @@
+# Atelier 08 — Politique 3 : requests et limits obligatoires
+# Sans limite, un seul conteneur (fuite mémoire, cryptomineur) peut affamer le nœud
+# k3s et faire tomber tout le cluster : c'est un déni de service interne.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: campusressourcesobligatoires
+spec:
+  crd:
+    spec:
+      names:
+        kind: CampusRessourcesObligatoires
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package campusressourcesobligatoires
+
+        conteneurs[c] { c := input.review.object.spec.containers[_] }
+        conteneurs[c] { c := input.review.object.spec.template.spec.containers[_] }
+
+        # Une violation par valeur manquante : requests.cpu, requests.memory,
+        # limits.cpu, limits.memory
+        violation[{"msg": msg}] {
+          c := conteneurs[_]
+          bloc := ["requests", "limits"][_]
+          ressource := ["cpu", "memory"][_]
+          not c.resources[bloc][ressource]
+          msg := sprintf("Conteneur '%v' : resources.%v.%v est obligatoire.", [c.name, bloc, ressource])
+        }
