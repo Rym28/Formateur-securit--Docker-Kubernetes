@@ -5,10 +5,6 @@
 * **Lire** une règle de détection propre à votre application, et la voir passer en `Critical`.
 * **Router** les alertes : toutes vers Loki, les seules critiques vers un webhook (Discord, Slack, Teams).
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
->
-> Point traité : mettre en place des alertes sur les comportements anormaux (pods privilégiés, escalades, scans internes).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

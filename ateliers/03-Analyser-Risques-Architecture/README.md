@@ -5,10 +5,6 @@
 * **Prouver** chaque risque par une commande et son résultat.
 * **Classer** les risques (probabilité × impact) et **choisir** les trois à traiter en premier.
 
-> **Programme Dawan CYB102776-F, module 1** « Comprendre les risques et principes de sécurité des conteneurs » · **atelier fil rouge du module**
->
-> Points traités : architecture conteneurisée et VM · risques propres aux conteneurs (images non maîtrisées, permissions, isolation) · lien avec les référentiels (CIS, fournisseurs cloud).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

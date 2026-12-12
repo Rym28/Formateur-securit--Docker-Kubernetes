@@ -6,10 +6,6 @@
 * **Préparer** une mise à jour de k3s par une sauvegarde vérifiée.
 * **Rédiger** le plan de durcissement par vagues de **votre** environnement, avec responsables, preuves et rituels.
 
-> **Programme Dawan CYB102776-F, module 5** « Limiter l'impact d'une compromission et améliorer en continu » · **atelier fil rouge final**
->
-> Points traités : architecture cloisonnée · mises à jour (cluster, nœuds, images) · audit régulier (benchmarks, revues de configuration et d'images) · feuille de route d'amélioration continue.
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

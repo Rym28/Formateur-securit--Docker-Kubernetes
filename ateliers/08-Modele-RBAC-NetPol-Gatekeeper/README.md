@@ -5,10 +5,6 @@
 * **Appliquer** ce modèle, puis le **prouver** par un script de 14 contrôles.
 * **Imposer** vos propres règles à l'entrée du cluster avec le contrôleur d'admission Gatekeeper, et **déployer** une règle sans casser la production.
 
-> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes » · **atelier fil rouge du module**
->
-> Points traités : modèle de RBAC et de Network Policies d'entreprise · règles imposées par un contrôleur d'admission (Gatekeeper).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

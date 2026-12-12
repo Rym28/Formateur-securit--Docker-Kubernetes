@@ -6,10 +6,6 @@
 * **Donner** un accès en lecture seule à un développeur, et le **prouver** avec `kubectl auth can-i`.
 * **Chiffrer** les Secrets dans la base de k3s, et le **prouver** en lisant la base.
 
-> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes »
->
-> Points traités : namespaces, RBAC et comptes de service · protéger l'API server, l'accès au cluster et les Secrets.
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

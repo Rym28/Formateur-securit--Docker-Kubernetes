@@ -6,8 +6,6 @@
 * **Relier** les Pods par un Service et par son nom DNS.
 * **Ouvrir** le frontend hors du cluster avec un Service NodePort.
 
-> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis du module 3
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

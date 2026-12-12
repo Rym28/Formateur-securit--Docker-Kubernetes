@@ -5,8 +5,6 @@
 * **Vous y connecter** depuis CloudShell et depuis votre PC, avec le raccourci `ssh lab`.
 * **Maîtriser** son coût : arrêt le soir, reprise le matin, suppression en fin de formation.
 
-> Programme Dawan CYB102776-F : préparation de l'environnement des ateliers 01 à 14 (aucun module) · Durée : 20 min, dont 3 min d'installation automatique
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

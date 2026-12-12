@@ -7,10 +7,6 @@
 * **Signer** l'image publiée avec **Cosign**, et **refuser** au déploiement toute image qui n'est pas signée par votre clé.
 * **Livrer** en production par **digest**, après un clic humain, avec un compte Kubernetes limité.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · **atelier fil rouge du module**
->
-> Points traités : chaîne de contrôle de sécurité de la build à la production (DevSecOps) · scans d'images et de configuration dans la CI/CD (Bitbucket Pipelines, l'outil des stagiaires ; version GitHub Actions en annexe) · analyse du code (SonarQube) · signature et vérification des images (Cosign).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

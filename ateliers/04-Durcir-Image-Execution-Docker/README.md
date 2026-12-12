@@ -5,10 +5,6 @@
 * **Construire** une image durcie : base minimale, build multi-étapes, utilisateur non-root, secret de build, `.dockerignore`.
 * **Lancer** le conteneur avec les bonnes options : lecture seule, sans capabilities, limites, port sur la boucle locale.
 
-> **Programme Dawan CYB102776-F, module 2** « Sécuriser les images, registres et exécutions Docker »
->
-> Points traités : construire des images durcies (surface d'attaque, dépendances, secrets, utilisateurs) · contrôler les options de runtime Docker (capabilities, root, volumes, réseau).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

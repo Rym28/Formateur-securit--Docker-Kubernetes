@@ -6,8 +6,6 @@
 * **Construire** une image et relier ses couches au Dockerfile.
 * **Conserver** des données avec un volume, et **limiter** la mémoire d'un conteneur.
 
-> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis des modules 1 et 2
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

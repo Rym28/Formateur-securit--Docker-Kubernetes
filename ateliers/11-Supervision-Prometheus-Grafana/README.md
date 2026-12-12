@@ -6,10 +6,6 @@
 * **Déclencher** des alertes Prometheus sur ces comportements.
 * **Lire** un tableau de bord Grafana orienté sécurité.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
->
-> Points traités : centraliser les événements de sécurité (ici, les **métriques** du cluster et des pods) · mettre en place des alertes sur les comportements anormaux (scans, essais d'accès).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

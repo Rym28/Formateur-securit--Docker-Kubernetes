@@ -8,10 +8,6 @@
 * **Lancer** votre premier pipeline Bitbucket : rouge sur le Terraform d'origine, vert sur la version corrigée.
 * **Comparer** avec SonarQube, le serveur d'analyse partagé de la session.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
->
-> Points traités : scans de configuration (manifests, charts Helm, YAML) · outils d'analyse statique Kubernetes / IaC (Kubernetes, Terraform), dont SonarQube.
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

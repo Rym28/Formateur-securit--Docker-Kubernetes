@@ -5,10 +5,6 @@
 * **Déployer** le Campus en profil `restricted` : non-root, sans capabilities, système de fichiers en lecture seule.
 * **Prouver** que tout pod joint la base, puis **cloisonner** le réseau avec des NetworkPolicies : tout fermer, puis ouvrir flux par flux.
 
-> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes »
->
-> Points traités : contrôles d'admission (Pod Security Admission) · Network Policies pour limiter les communications entre pods.
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

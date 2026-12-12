@@ -6,10 +6,6 @@
 * **Poser** une barrière d'analyse qui bloque une image vulnérable, et **produire** son inventaire (SBOM).
 * **Rédiger** la politique d'analyse d'images de votre équipe.
 
-> **Programme Dawan CYB102776-F, module 2** « Sécuriser les images, registres et exécutions Docker » · **atelier fil rouge du module**
->
-> Points traités : registre sécurisé (authentification, autorisation, scan de vulnérabilités) · scans d'images dans la chaîne CI/CD · politique d'analyse d'images.
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 

@@ -5,10 +5,6 @@
 * **Enquêter** sur une attaque : qui a lu les Secrets, qui a créé une porte dérobée, quand, depuis où.
 * **Centraliser** les journaux des pods et l'audit dans Loki, et les **interroger** après la disparition des preuves locales.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
->
-> Point traité : centraliser les logs et les événements de sécurité (journaux d'audit, événements du cluster, journaux des pods).
-
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
