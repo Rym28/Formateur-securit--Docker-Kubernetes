@@ -1,0 +1,11 @@
+# Atelier 06 — Identité dédiée du backend du Campus
+# Le backend n'appelle jamais l'API Kubernetes : son compte de service
+# n'a aucun droit (aucun RoleBinding) et aucun jeton n'est monté dans ses pods.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+automountServiceAccountToken: ???

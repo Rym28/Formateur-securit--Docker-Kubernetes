@@ -211,14 +211,17 @@ bash chercher-jeton.sh
 
 **a) Objectif :** compléter le Dockerfile durci (multi-étapes, utilisateur non root) et la liste des fichiers à ne jamais envoyer à Docker.
 
-| Fichier, ligne avec `???` | Ce qu'il faut écrire |
+| Fichier, ligne | Remplacez `???` par |
 | :--- | :--- |
 | `Dockerfile.durci` : `FROM … AS ???` | le nom de l'étape de **construction** |
 | `Dockerfile.durci` : `COPY --from=???` | la même étape : on n'en garde que l'environnement Python |
 | `Dockerfile.durci` : `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` deux lignes plus haut (numéros) |
 | `dockerignore.durci` : `???` | le fichier du développeur qui contient ses secrets locaux (vous l'avez créé à l'étape 0) |
 
-**À faire :** ouvrez les deux fichiers dans `micro` (commandes ci-dessous). Ils ressemblent à ces squelettes : remplacez chaque `???`.
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : les squelettes des fichiers</strong></summary>
 
 `Dockerfile.durci`
 
@@ -262,6 +265,8 @@ __pycache__/
 *.pyc
 secrets/
 ```
+
+</details>
 
 **Terminal `lab`**
 

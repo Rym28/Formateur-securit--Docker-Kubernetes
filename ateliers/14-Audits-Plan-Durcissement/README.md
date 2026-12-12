@@ -223,12 +223,26 @@ sudo sqlite3 /root/sauvegarde-k3s/state.db 'PRAGMA integrity_check;'
 
 **b) Objectif :** corriger un écart CIS par un fichier de configuration de k3s, sans perdre les réglages des ateliers précédents.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro 30-cis.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `kube-apiserver-arg???:` | le caractère qui **ajoute** ces arguments à ceux des autres fichiers, au lieu de les remplacer (sinon l'audit et le chiffrement disparaissent) |
 | `service-account-extend-token-expiration=???` | CIS 1.2.30 : les jetons de compte de service ne doivent **pas** voir leur durée prolongée |
 
-**À faire :** ouvrez `30-cis.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Écarts CIS corrigés (kube-bench, profil k3s-cis-1.11)
@@ -240,12 +254,13 @@ kube-controller-manager-arg+:
   - "terminated-pod-gc-threshold=10"                   # CIS 1.3.1
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre la correction CIS : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
-micro 30-cis.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon k3s refuserait de redémarrer
 grep -c '???' 30-cis.yaml
 
@@ -261,6 +276,7 @@ sudo systemctl restart k3s
 # Vérifie que le nœud est revenu (erreur de connexion : attendez 10 secondes et relancez)
 kubectl get nodes
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -300,9 +316,14 @@ kubectl get nodes
 
 Le correctif est un *patch JSON* : une liste d'opérations à appliquer au Service.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `"value": "???"` | le type de Service joignable **seulement depuis le cluster** |
+
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```json
 [
@@ -310,6 +331,8 @@ Le correctif est un *patch JSON* : une liste d'opérations à appliquer au Servi
   {"op": "remove", "path": "/spec/ports/0/nodePort"}
 ]
 ```
+
+</details>
 
 **Terminal `lab`**
 

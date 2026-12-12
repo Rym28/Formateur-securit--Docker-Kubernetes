@@ -90,13 +90,27 @@ helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --
 
 Avant l'installation, terminez la règle « outil de reconnaissance réseau » du Campus :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro regles-campus.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `k8s.ns.name = "???"` | le namespace du Campus : la règle ne surveille que lui |
 | `proc.name in (???)` | la **liste** des outils réseau, définie juste au-dessus avec `- list:` |
 | `priority: ???` | le niveau le plus grave de Falco, en majuscules : aucun pod du Campus ne lance jamais ces outils |
 
-**À faire :** ouvrez `regles-campus.yaml` dans `micro`. La règle à compléter ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # --- Outils de reconnaissance réseau : aucun pod du Campus n'en a besoin ------
@@ -115,12 +129,13 @@ Avant l'installation, terminez la règle « outil de reconnaissance réseau » d
   tags: [campus, network, mitre_discovery, T1046]
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre les règles du Campus : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
-micro regles-campus.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon Falco refuserait de démarrer
 grep -c '???' regles-campus.yaml
 
@@ -131,6 +146,7 @@ helm upgrade --install falco falcosecurity/falco --version 9.2.2 -n falco --crea
 # Attend que Falco tourne sur le nœud (jusqu'à 4 minutes)
 kubectl -n falco rollout status daemonset/falco --timeout=240s
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -320,12 +336,36 @@ des lignes `Critical` avec `Outil reseau lance dans le Campus | outil=nc …`.
 
 **b) Objectif :** router les alertes graves vers un récepteur de test (il joue le rôle de Discord ou Teams : il écrit tout ce qu'il reçoit).
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# Crée le récepteur de test dans le namespace falco
+kubectl apply -f recepteur-webhook.yaml
+
+# Attend qu'il soit prêt
+kubectl -n falco rollout status deployment/recepteur-alertes --timeout=90s
+```
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro valeurs-webhook.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `address: http://???.falco…` | le **nom du Service** du récepteur (celui du Deployment que vous créez juste avant) |
 | `minimumpriority: ???` | seules les alertes les plus graves partent vers le récepteur (en minuscules) |
 
-**À faire :** ouvrez `valeurs-webhook.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Route les alertes critiques vers un webhook (ici, un récepteur de test dans le cluster)
@@ -336,21 +376,17 @@ falcosidekick:
       minimumpriority: critical
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Crée le récepteur de test dans le namespace falco
-kubectl apply -f recepteur-webhook.yaml
-
-# Attend qu'il soit prêt
-kubectl -n falco rollout status deployment/recepteur-alertes --timeout=90s
-
-# Ouvre le réglage du routage : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
-micro valeurs-webhook.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' valeurs-webhook.yaml
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>

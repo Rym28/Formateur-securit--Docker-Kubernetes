@@ -112,12 +112,33 @@ kubectl get pods -n supervision
 
 **a) Objectif :** faire lire à Prometheus les métriques que l'API du Campus publie déjà : écrire le PodMonitor.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# Affiche 3 lignes des métriques publiées par l'API (compteurs de requêtes)
+kubectl exec -n campus deploy/campus-frontend -- curl -s campus-backend:8080/actuator/prometheus | grep -m3 http_server_requests_seconds_count
+```
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro podmonitor-campus.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `app.kubernetes.io/name: ???` | l'étiquette des pods de l'API du Campus |
 | `path: ???` | l'adresse où l'API publie ses métriques (la première commande ci-dessous l'appelle) |
 
-**À faire :** ouvrez `podmonitor-campus.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 11 : demande à Prometheus de lire les métriques de l'API du Campus
@@ -137,21 +158,20 @@ spec:
     interval: 15s                   # lecture toutes les 15 secondes
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Affiche 3 lignes des métriques publiées par l'API (compteurs de requêtes)
-kubectl exec -n campus deploy/campus-frontend -- curl -s campus-backend:8080/actuator/prometheus | grep -m3 http_server_requests_seconds_count
-
-# Ouvre le PodMonitor : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
-micro podmonitor-campus.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' podmonitor-campus.yaml
 
 # Crée le PodMonitor
 kubectl apply -f podmonitor-campus.yaml
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -212,14 +232,28 @@ une ligne `… job=campus/campus-backend … pod=campus-backend-… => 1`. Relan
 
 Une alerte = une métrique, une fenêtre, un seuil et une durée. Quatre valeurs sont à écrire :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro regles-securite.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | règle 1 : `status="???"` | le code HTTP d'une page **qui n'existe pas** |
 | règle 1 : `> ???` | le seuil : plus de **vingt** réponses de ce type en 2 minutes |
 | règle 1 : `severity: ???` | le niveau le plus grave : un balayage doit réveiller quelqu'un |
 | règle 2 : `result="???"` | le résultat d'une authentification **refusée** |
 
-**À faire :** ouvrez `regles-securite.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 11 : deux alertes sur des comportements anormaux
@@ -250,12 +284,13 @@ spec:
         summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre les deux règles : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
-micro regles-securite.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' regles-securite.yaml
 
@@ -268,6 +303,7 @@ sleep 60
 # Affiche l'état des deux règles
 bash alertes.sh
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>

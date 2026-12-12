@@ -204,11 +204,32 @@ kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 
 **d) Objectif :** corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# À compléter : supprime le binding de dépannage (le type d'objet que vous avez créé plus haut)
+kubectl delete ___ debug-campus
+```
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro manifests/sa-campus-backend.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `automountServiceAccountToken: ???` | le backend n'appelle jamais l'API : **aucun** jeton ne doit être monté dans ses pods |
 
-**À faire :** ouvrez `manifests/sa-campus-backend.yaml` dans `micro`. Il ressemble à ce squelette : remplacez le `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 06 — Identité dédiée du backend du Campus
@@ -224,15 +245,13 @@ metadata:
 automountServiceAccountToken: ???
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# À compléter : supprime le binding de dépannage (le type d'objet que vous avez créé plus haut)
-kubectl delete ___ debug-campus
-
-# Ouvre le compte dédié : remplacez le ???, puis Ctrl+S et Ctrl+Q
-micro manifests/sa-campus-backend.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/sa-campus-backend.yaml
 
@@ -242,6 +261,7 @@ kubectl apply -f manifests/sa-campus-backend.yaml
 # Le backend utilise désormais ce compte (ses pods sont recréés)
 kubectl set serviceaccount deployment campus-backend campus-backend -n campus
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -307,14 +327,28 @@ curl -s -i localhost:30080/api/dashboard | head -1
 
 **a) Objectif :** donner à un développeur un accès en lecture seule : le compte `dev-lecteur`, son Role et la liaison.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro starter/rbac-dev-lecteur.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `kind: ???` (partie 2) | un ensemble de droits valable dans **un seul namespace**, pas dans tout le cluster |
 | `verbs: ???` (première règle) | les **trois** verbes de lecture, entre crochets (la seconde règle vous montre l'écriture) |
 | `name: ???` (sous `subjects`) | le compte qui reçoit les droits : celui créé en partie 1 |
 | `name: ???` (sous `roleRef`) | les droits donnés : le nom du Role de la partie 2 |
 
-**À faire :** ouvrez `starter/rbac-dev-lecteur.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 06 : accès en lecture seule au namespace campus, pour un développeur
@@ -357,18 +391,20 @@ roleRef:
   name: ???
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre le fichier : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
-micro starter/rbac-dev-lecteur.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' starter/rbac-dev-lecteur.yaml
 
 # Crée les trois objets
 kubectl apply -f starter/rbac-dev-lecteur.yaml
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>

@@ -35,6 +35,7 @@
 | 05 | **Fil rouge M2** : Dockerfile durci, registre, premier pipeline Bitbucket (scan d'image), politique d'analyse | 2 | 80 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 05bis | *Au choix* : l'atelier 05 en **version mission** (missions avec tests, attaque du registre, prédictions) | 2 | 90 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
+| 06bis | *Au choix* : l'atelier 06 en **version mission** (enquêtes de l'auditeur, correction validée par des tests, droits prouvés) | 3 | 80 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
 | 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, pipeline de l'infrastructure | 4 | 65 min | — | Lab 01, Lab 02 |

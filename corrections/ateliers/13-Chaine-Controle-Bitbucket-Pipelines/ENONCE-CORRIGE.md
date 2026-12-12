@@ -457,7 +457,7 @@ grep -c '???' bitbucket-pipelines.yml
 
 Le pipeline est presque complet. Cinq valeurs sont à écrire :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | step 3 : `--exit-code ???` | le code qui rend le step **rouge** au premier problème (comme gitleaks au step 1) |
 | step 5 : `-Dsonar.qualitygate.wait=???` | le step doit **attendre** le verdict de la Quality Gate : Failed = step rouge |
@@ -465,7 +465,10 @@ Le pipeline est presque complet. Cinq valeurs sont à écrire :
 | step 7 : `cosign ???` | la sous-commande qui **vérifie** la signature avec la clé publique, avant de déployer |
 | step 7 : `trigger: ???` | le déploiement attend un **clic humain** |
 
-**À faire :** les parties à compléter ressemblent à ce squelette : remplacez chaque `???` dans `micro`.
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
     - step: &configurations
@@ -535,6 +538,8 @@ Le reste du pipeline, déjà écrit :
 | `rollout status … \|\| rollout undo` | en cas d'échec, retour automatique à la version précédente |
 
 **b) Objectif :** pousser le pipeline et la clé publique, **sans rien corriger** du Campus.
+
+</details>
 
 **Terminal `lab`**
 

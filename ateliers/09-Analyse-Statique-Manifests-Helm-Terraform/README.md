@@ -435,13 +435,39 @@ Dans Bitbucket : roue dentée → **Personal Bitbucket settings** → **SSH keys
 
 Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# Crée le dossier du dépôt et s'y place
+mkdir ~/campus-iac
+cd ~/campus-iac
+
+# Copie le manifest durci, le Terraform d'origine et le pipeline
+cp -r ~/atelier09/manifests ~/atelier09/terraform .
+cp ~/atelier09/bitbucket-pipelines.yml .
+```
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro bitbucket-pipelines.yml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `--exit-code ???` (deux fois) | le code qui rend le step **rouge** quand Trivy trouve un problème |
 | `--severity ???` (seconde commande) | les mêmes niveaux de gravité que la première commande |
 | le dernier `???` | le dossier du Terraform de l'hébergement, avec sa barre finale |
 
-**À faire :** ouvrez `bitbucket-pipelines.yml` dans `micro` (commande ci-dessous). Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 09 : le pipeline de l'infrastructure.
@@ -460,20 +486,13 @@ pipelines:
           - trivy config --severity ??? --exit-code ??? ???
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Crée le dossier du dépôt et s'y place
-mkdir ~/campus-iac
-cd ~/campus-iac
-
-# Copie le manifest durci, le Terraform d'origine et le pipeline
-cp -r ~/atelier09/manifests ~/atelier09/terraform .
-cp ~/atelier09/bitbucket-pipelines.yml .
-
-# Ouvre le pipeline : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
-micro bitbucket-pipelines.yml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' bitbucket-pipelines.yml
 
@@ -486,6 +505,7 @@ git config user.email "<prenom>@example.com"
 git add .
 git commit -m "Analyse statique : manifests et Terraform"
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>

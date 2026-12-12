@@ -109,12 +109,26 @@ un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimal
 
 Le Dockerfile durci est presque complet. Dans sa seconde étape, deux valeurs sont à écrire :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro Dockerfile.durci
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `COPY --from=???` | le nom donné à l'étape de **construction** avec `AS`, en tête du fichier |
 | `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` juste au-dessus (numéros `UID:GID`) |
 
-**À faire :** ouvrez `Dockerfile.durci` dans `micro`. Sa seconde étape ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```dockerfile
 # --- Étape 2 : exécution (un JRE minimal, le JAR, rien d'autre) ---
@@ -132,12 +146,13 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre le Dockerfile durci : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
-micro Dockerfile.durci
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' Dockerfile.durci
 
@@ -153,6 +168,7 @@ cp dockerignore.durci backend/.dockerignore
 # Construit l'image durcie
 docker build -t campus/backend:1.1.0 backend
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -369,12 +385,26 @@ docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 
 **f) Objectif :** apprendre à k3s où tirer les images du registre privé, et avec quel compte. Le script redémarre k3s ; les pods continuent de tourner.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro registries.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | sous `endpoint:` | l'adresse complète du registre, **en HTTP** (pas de TLS dans ce lab), entre guillemets |
 | `username: ???` | le compte créé par `lancer-registre.sh`, celui de votre `docker login` |
 
-**À faire :** ouvrez `registries.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`. Laissez `MOT_DE_PASSE` : le script le remplacera par le vrai mot de passe.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Déclaration du registre privé à k3s (atelier 05)
@@ -390,12 +420,13 @@ configs:
       password: MOT_DE_PASSE
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre le modèle de déclaration : remplacez les deux ??? (pas MOT_DE_PASSE), puis Ctrl+S et Ctrl+Q
-micro registries.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' registries.yaml
 
@@ -405,6 +436,7 @@ cat declarer-registre-k3s.sh
 # Installe la déclaration et redémarre k3s
 bash declarer-registre-k3s.sh
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -603,13 +635,39 @@ cat ~/.ssh/bitbucket.pub
 
 Le pipeline reprend votre barrière de l'exercice 3, coupée en deux : d'abord le **système** de l'image, puis les **bibliothèques**. Trois valeurs sont à écrire :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# Crée le dossier du dépôt et s'y place
+mkdir ~/campus-backend
+cd ~/campus-backend
+
+# Copie le code du backend d'origine (avec son Dockerfile d'origine) et le pipeline
+cp -r ~/formation/campus-app/backend .
+cp ~/atelier05/bitbucket-pipelines.yml .
+```
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro bitbucket-pipelines.yml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `--severity ???` (barrière 1) | les deux niveaux de gravité qui bloquent, comme à l'exercice 3 |
 | `--exit-code ???` (barrière 1) | le code qui rend le pipeline **rouge** quand Trivy trouve une faille |
 | `--pkg-types ???` (barrière 2) | le type de paquets des bibliothèques, vu à l'exercice 1 e) |
 
-**À faire :** ouvrez `bitbucket-pipelines.yml` dans `micro` (commande ci-dessous). Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 05 : votre premier pipeline.
@@ -639,20 +697,13 @@ pipelines:
           - trivy image -q --input image.tar --scanners vuln --pkg-types ??? --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Crée le dossier du dépôt et s'y place
-mkdir ~/campus-backend
-cd ~/campus-backend
-
-# Copie le code du backend d'origine (avec son Dockerfile d'origine) et le pipeline
-cp -r ~/formation/campus-app/backend .
-cp ~/atelier05/bitbucket-pipelines.yml .
-
-# Ouvre le pipeline : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
-micro bitbucket-pipelines.yml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' bitbucket-pipelines.yml
 
@@ -665,6 +716,7 @@ git config user.email "<prenom>@example.com"
 git add .
 git commit -m "Backend et pipeline : scan de l'image"
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>

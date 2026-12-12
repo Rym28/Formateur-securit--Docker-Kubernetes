@@ -101,14 +101,17 @@ un score bas (`Score : …/14`) : aucun droit, aucun flux n'est encore posé.
 
 Le modèle se lit dans trois fichiers ; dans deux d'entre eux, quelques choix sont à écrire :
 
-| Fichier, ligne avec `???` | Ce qu'il faut écrire |
+| Fichier, ligne | Remplacez `???` par |
 | :--- | :--- |
 | `rbac.yaml` : `name: ???` du RoleBinding `lecture` | le rôle prédéfini qui donne la **lecture** de presque tout, **sans les Secrets** |
 | `rbac.yaml` : `verbs: ["???"]` du Role `redemarrage` | le seul verbe dont `kubectl rollout restart` a besoin : il modifie le Deployment (une annotation) |
 | `namespaces.yaml` : `enforce: ???` de `campus-prod` | le profil PSA qui bloque les pods dangereux **sans** casser le backend actuel, qui tourne en root |
 | `namespaces.yaml` : `enforce: ???` de `monitoring` | le profil le plus strict : rien n'y tourne en root |
 
-**À faire :** ouvrez les deux fichiers dans `micro` (commandes ci-dessous). Ils ressemblent à ces squelettes : remplacez chaque `???`.
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : les squelettes des fichiers</strong></summary>
 
 `manifests/rbac.yaml` (début)
 
@@ -168,7 +171,7 @@ kind: Namespace
 metadata:
   name: campus-prod
   labels:
-    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/warn: restricted
     pod-security.kubernetes.io/audit: restricted
 ---
@@ -188,6 +191,8 @@ metadata:
   labels:
     pod-security.kubernetes.io/enforce: restricted
 ```
+
+</details>
 
 **Terminal `lab`**
 
@@ -345,9 +350,14 @@ kubectl apply -f manifests/gatekeeper/config-exemptions.yaml
 
 **b) Objectif :** installer la règle « tag obligatoire », puis l'activer en mode bloquant.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `enforcementAction: ???` | le mode qui **refuse** l'objet, parmi les trois cités en commentaire |
+
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 08 — Politique 1 : activation (Constraint)
@@ -367,6 +377,8 @@ spec:
     # Pas de « namespaces: » : la règle vaut pour tout le cluster,
     # sauf les namespaces exclus par la Config (kube-system, gatekeeper-system).
 ```
+
+</details>
 
 **Terminal `lab`**
 
@@ -442,9 +454,14 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 
 **a) Objectif :** déployer une règle nouvelle sans risque : rien n'est bloqué, l'audit compte les objets qui la violent.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
+
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 08 — Politique 3 : activation, d'abord en mode « dryrun »
@@ -464,6 +481,8 @@ spec:
         kinds: ["Deployment", "StatefulSet", "DaemonSet"]
     namespaces: ["campus-prod"]
 ```
+
+</details>
 
 **Terminal `lab`**
 

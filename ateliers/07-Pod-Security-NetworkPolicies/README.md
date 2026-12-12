@@ -205,14 +205,28 @@ kubectl apply -f manifests/pod-evasion.yaml
 
 Le profil `restricted` exige quatre réglages. Dans `manifests/backend-durci.yaml`, ils sont à écrire :
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro manifests/backend-durci.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `runAsNonRoot: ???` (niveau Pod) | le conteneur ne doit **jamais** démarrer en root |
 | `allowPrivilegeEscalation: ???` | un programme du conteneur ne doit **pas** pouvoir gagner plus de droits que son parent |
 | `readOnlyRootFilesystem: ???` | le système de fichiers du conteneur est en **lecture seule** |
 | `drop: ???` | retirer **toutes** les capabilities, entre crochets et guillemets |
 
-**À faire :** ouvrez `manifests/backend-durci.yaml` dans `micro`. La partie à compléter ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
     spec:
@@ -245,12 +259,13 @@ Le profil `restricted` exige quatre réglages. Dans `manifests/backend-durci.yam
           …
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre le backend durci : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
-micro manifests/backend-durci.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/backend-durci.yaml
 
@@ -260,6 +275,7 @@ kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
 # Attend que la base soit prête (le backend y recrée ses tables)
 kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -443,13 +459,34 @@ curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
 
 Le flux backend → base demande **deux** règles : une sortie pour le backend, une entrée pour la base.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# Ouvre Traefik → frontend → backend
+kubectl apply -f manifests/netpol-02-web.yaml
+```
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro manifests/netpol-03-base.yaml
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `policyTypes:` de `backend-sortie` | le sens du trafic qui **quitte** le backend |
 | `policyTypes:` de `postgres` | le sens du trafic qui **arrive** à la base |
 | `app.kubernetes.io/name: ???` (sous `from`) | les seuls Pods autorisés à entrer dans la base |
 
-**À faire :** ouvrez `manifests/netpol-03-base.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Atelier 07 : le flux backend → PostgreSQL (sortie du backend ET entrée de la base)
@@ -492,21 +529,20 @@ spec:
           port: 5432
 ```
 
+</details>
+
+**3. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre Traefik → frontend → backend
-kubectl apply -f manifests/netpol-02-web.yaml
-
-# Ouvre le flux backend → base : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
-micro manifests/netpol-03-base.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/netpol-03-base.yaml
 
 # Ouvre backend → base
 kubectl apply -f manifests/netpol-03-base.yaml
 ```
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>

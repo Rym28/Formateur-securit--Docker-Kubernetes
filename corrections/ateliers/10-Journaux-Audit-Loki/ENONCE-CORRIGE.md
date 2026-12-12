@@ -112,13 +112,16 @@ Quatre niveaux de détail existent :
 
 Dans `audit/audit-policy.yaml`, trois règles attendent leur niveau :
 
-| Règle avec `???` | Ce qu'il faut écrire |
+| Règle | Remplacez `???` par |
 | :--- | :--- |
 | 1. Secrets et ConfigMaps | savoir **qui** les lit, **sans** écrire leur valeur dans le journal |
 | 2. Entrer dans un pod | **tout** garder : la demande et la réponse |
 | 4. Le bruit | ne **rien** écrire |
 
-**À faire :** ouvrez la politique dans `micro`. Son début ressemble à ce squelette : remplacez chaque `???`.
+**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
 # Politique d'audit de l'API server k3s (atelier 10)
@@ -131,13 +134,13 @@ omitStages:
   - RequestReceived
 rules:
   # 1. Secrets et ConfigMaps : qui les lit ou les modifie, SANS leur contenu
-  - level: Metadata
+  - level: None
     resources:
       - group: ""
         resources: ["secrets", "configmaps", "serviceaccounts/token"]
 
   # 2. Entrer dans un pod (kubectl exec, attach, port-forward) : tout garder
-  - level: RequestResponse
+  - level: None
     resources:
       - group: ""
         resources: ["pods/exec", "pods/attach", "pods/portforward"]
@@ -153,6 +156,8 @@ rules:
     nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/openapi/*"]
   …
 ```
+
+</details>
 
 **Terminal `lab`**
 
