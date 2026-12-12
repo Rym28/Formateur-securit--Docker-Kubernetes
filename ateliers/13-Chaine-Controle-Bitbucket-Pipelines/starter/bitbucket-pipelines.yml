@@ -1,5 +1,9 @@
-# Campus Summer Portal : chaîne de contrôle, de la build à la production
+# Campus Summer Portal : chaîne de contrôle DevSecOps, de la build à la production
 # Exécutée par le runner auto-hébergé « Linux Shell » de la machine lab.
+# Variables du dépôt (Repository settings > Pipelines > Repository variables) :
+#   SONAR_HOST_URL   adresse du SonarQube de la session
+#   SONAR_TOKEN      jeton SonarQube personnel           (Secured)
+#   COSIGN_PASSWORD  mot de passe de la clé de signature  (Secured)
 
 clone:
   depth: full                  # tout l'historique : gitleaks lit aussi les anciens commits
@@ -41,8 +45,24 @@ definitions:
         artifacts:
           - sbom-backend.cdx.json
 
+    - step: &code
+        name: "5. Code (SonarQube, Quality Gate)"
+        runs-on: *runner
+        script:
+          - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
+          # Compile l'API dans un conteneur Maven, puis l'envoie à SonarQube et attend son verdict :
+          # Quality Gate « Failed » = code de retour 1 = step rouge.
+          - >-
+            docker run --rm -e SONAR_TOKEN
+            -v "$PWD/backend:/src:ro" -v campus-maven:/root/.m2
+            maven:3.9.11-eclipse-temurin-21
+            sh -c 'cp -r /src /build && cd /build && mvn -B -ntp -DskipTests compile
+            org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+            -Dsonar.host.url="$0" -Dsonar.projectKey="$1" -Dsonar.qualitygate.wait=true'
+            "$SONAR_HOST_URL" "campus-backend-${BITBUCKET_WORKSPACE}"
+
     - step: &publier
-        name: "5. Publier dans le registre"
+        name: "6. Publier et signer l'image"
         runs-on: *runner
         script:
           - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
@@ -50,17 +70,23 @@ definitions:
           - docker push "$IMAGE"
           - docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" > image-digest.txt
           - cat image-digest.txt
+          # Signe l'image désignée par son digest, avec la clé privée rangée sur lab (hors du dépôt).
+          # COSIGN_PASSWORD vient des variables sécurisées du dépôt. --tlog-upload=false : la
+          # signature reste dans notre registre, rien n'est publié sur le journal public Rekor.
+          - cosign sign --yes --tlog-upload=false --key "$HOME/.cosign/cosign.key" "$(cat image-digest.txt)"
         artifacts:
           - image-digest.txt
 
     - step: &deployer
-        name: "6. Déployer en production"
+        name: "7. Vérifier la signature, déployer en production"
         runs-on: *runner
         deployment: production
         trigger: manual
         script:
           - export KUBECONFIG="$HOME/.kube/campus-deployer.yaml"
           - export REF="$(cat image-digest.txt)"
+          # Aucune image non signée par notre clé ne part en production
+          - cosign verify --key cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
           - kubectl -n campus set image deployment/campus-backend backend="$REF"
           # En cas d'échec : retour à la version précédente, et step rouge
           - kubectl -n campus rollout status deployment/campus-backend --timeout=180s || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
@@ -75,6 +101,7 @@ pipelines:
         - step: *dockerfiles
         - step: *configurations
         - step: *image
+        - step: *code
   branches:
     main:                      # main : mêmes contrôles, puis publication et déploiement
       - parallel:
@@ -82,5 +109,6 @@ pipelines:
           - step: *dockerfiles
           - step: *configurations
           - step: *image
+          - step: *code
       - step: *publier
       - step: *deployer

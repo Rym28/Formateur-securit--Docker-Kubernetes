@@ -1,7 +1,7 @@
 # Déroulé : Sécuriser Docker et Kubernetes (Dawan CYB102776-F)
 
 > **Durée :** 3 jours, **7 h de formation par jour** (9 h 00 – 12 h 30, 14 h 00 – 17 h 30), soit **21 h**. Pause déjeuner d'1 h 30 ; les courtes pauses se prennent pendant les ateliers.
-> **Pédagogie :** **77 % de pratique** (objectif : au moins 70 %). Chaque cours dure au plus 25 minutes et débouche sur un atelier.
+> **Pédagogie :** **78 % de pratique** (objectif : au moins 70 %). Chaque cours dure au plus 25 minutes et débouche sur un atelier.
 > **Ateliers :** simples, toutes les commandes sont données ; le stagiaire lit, lance, observe et répond aux questions. Les quatre livrables fil rouge sont, eux, rédigés par le stagiaire.
 > **Environnement :** une machine `lab` par stagiaire (EC2, k3s), créée depuis AWS CloudShell (Atelier 00).
 > **Fil rouge :** le *Campus Summer Portal* de l'Université Horizon, déployé sur **k3s** et livré par **Bitbucket Pipelines**.
@@ -35,11 +35,11 @@
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
-| 09 | Analyse statique : manifests, Helm, Terraform, SonarQube | 4 | 70 min | — | Lab 01, Lab 02 |
+| 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, premier pipeline Bitbucket | 4 | 80 min | — | Lab 01, Lab 02 |
 | 10 | Journaux de sécurité : audit et Loki | 4 | 45 min | — | Lab 03 |
 | 11 | Supervision de sécurité : Prometheus, Grafana et alertes | 4 | 60 min | — | Lab 04, atelier 08-bis (formation DevOps) |
 | 12 | Détection d'intrusion : Falco et alertes | 4 | 60 min | — | Lab 05 |
-| 13 | **Fil rouge M4** : chaîne de contrôle avec Bitbucket Pipelines | 4 | 90 min | `CHAINE-CONTROLE.md` | Lab 06 |
+| 13 | **Fil rouge M4** : DevSecOps, chaîne de contrôle Bitbucket (SonarQube, Trivy, SBOM, Cosign) | 4 | 110 min | `CHAINE-CONTROLE.md` | Lab 06 |
 | 14 | **Fil rouge final M5** : audits et plan de durcissement | 5 | 90 min | `PLAN-DURCISSEMENT.md` | — |
 
 ---
@@ -83,7 +83,7 @@ Aucune tranche de cours ne dépasse 10 minutes : chaque slide « Pas » du suppo
 | Pas 10 (NodePort, LoadBalancer, Ingress), Ingress, réseau → exercice 4 | 3 | 10 |
 | Pas 11 (ConfigMap, Secret), ressources, kubeconfig, kubectl : le pont vers le module 3 | 5 | — |
 
-Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Helm à l'atelier 09, Git et Bitbucket à l'atelier 13, supervision aux ateliers 10 à 12.
+Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Helm à l'atelier 09, Git et Bitbucket juste avant le premier pipeline (atelier 09, exercice 5), supervision aux ateliers 10 à 12.
 
 ## Jour 2 : module 3 et début du module 4
 
@@ -98,32 +98,31 @@ Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se p
 | 12:30 | *Déjeuner* | | |
 | 14:00 | **Atelier 08, fil rouge M3** : modèle RBAC et NetworkPolicies, Gatekeeper | Pratique | 70 |
 | 15:10 | Cours, module 4 : analyse statique | Cours | 10 |
-| 15:20 | **Atelier 09** : manifests, chart Helm, Terraform, SonarQube | Pratique | 70 |
-| 16:30 | Cours : centraliser les journaux | Cours | 5 |
-| 16:35 | **Atelier 10** : audit de l'API server, événements et Loki | Pratique | 45 |
-| 17:20 | QCM du jour 2 et questions | Évaluation | 10 |
+| 15:20 | **Atelier 09** : manifests, chart Helm, Terraform, SonarQube, puis **premier pipeline Bitbucket** (rouge, puis vert) | Pratique | 80 |
+| 16:40 | Cours : centraliser les journaux | Cours | 5 |
+| 16:45 | **Atelier 10** : audit de l'API server, événements et Loki | Pratique | 45 |
 
-Pratique : 335 min · Cours, échanges, QCM : 85 min.
+Pratique : 345 min · Cours, échanges : 75 min. Le QCM du jour 2 passe au début du jour 3.
 
 ## Jour 3 : fin du module 4 et module 5
 
 | Horaire | Séquence | Type | Durée |
 | :--- | :--- | :---: | :---: |
-| 09:00 | Retour sur le jour 2 | Échange | 5 |
-| 09:05 | Cours : superviser et détecter (métriques, alertes, appels système) | Cours | 10 |
-| 09:15 | **Atelier 11** : supervision de sécurité, Prometheus, Grafana et alertes | Pratique | 60 |
-| 10:15 | **Atelier 12** : Falco et alertes | Pratique | 60 |
-| 11:15 | Cours : chaîne de contrôle avec Bitbucket | Cours | 10 |
-| 11:25 | **Atelier 13, fil rouge M4** : chaîne de contrôle Bitbucket Pipelines (étape 0, exercices 1 à 3) | Pratique | 65 |
+| 09:00 | Retour sur le jour 2 et QCM du jour 2 | Évaluation | 15 |
+| 09:15 | Cours : superviser et détecter (métriques, alertes, appels système) | Cours | 10 |
+| 09:25 | **Atelier 11** : supervision de sécurité, Prometheus, Grafana et alertes | Pratique | 60 |
+| 10:25 | **Atelier 12** : Falco et alertes | Pratique | 60 |
+| 11:25 | Cours : la chaîne DevSecOps avec Bitbucket (SonarQube, signature Cosign) | Cours | 10 |
+| 11:35 | **Atelier 13, fil rouge M4** : chaîne DevSecOps Bitbucket Pipelines (étape 0, exercices 1 à 3 : runner, secrets SonarQube et Cosign, pipeline rouge) | Pratique | 55 |
 | 12:30 | *Déjeuner* (le runner continue de tourner) | | |
-| 14:00 | **Atelier 13, suite** (exercice 4 : protéger `main`, livrer, livrable) | Pratique | 25 |
-| 14:25 | Cours, module 5 : compromission, mises à jour, audits | Cours | 15 |
-| 14:40 | **Atelier 14, fil rouge final M5** : audits et plan de durcissement | Pratique | 90 |
-| 16:10 | Présentation des plans par les stagiaires | Pratique | 35 |
-| 16:45 | QCM final | Évaluation | 25 |
-| 17:10 | Bilan et évaluation à chaud | Échange | 20 |
+| 14:00 | **Atelier 13, suite** (exercices 4 et 5 : pipeline vert, protéger `main`, livrer une image signée, livrable) | Pratique | 55 |
+| 14:55 | Cours, module 5 : compromission, mises à jour, audits | Cours | 15 |
+| 15:10 | **Atelier 14, fil rouge final M5** : audits et plan de durcissement | Pratique | 90 |
+| 16:40 | Présentation des plans par les stagiaires (deux stagiaires) | Pratique | 20 |
+| 17:00 | QCM final | Évaluation | 20 |
+| 17:20 | Bilan et évaluation à chaud | Échange | 10 |
 
-Pratique : 335 min · Cours, échanges, QCM : 85 min.
+Pratique : 340 min · Cours, échanges, QCM : 80 min.
 
 ---
 
@@ -132,11 +131,11 @@ Pratique : 335 min · Cours, échanges, QCM : 85 min.
 | | Pratique | Cours, échanges, QCM | Total |
 | :--- | :---: | :---: | :---: |
 | Jour 1 | 295 min | 125 min | 420 min (7 h) |
-| Jour 2 | 335 min | 85 min | 420 min (7 h) |
-| Jour 3 | 335 min | 85 min | 420 min (7 h) |
-| **Total** | **965 min (16 h 05)** | **295 min (4 h 55)** | **1 260 min (21 h)** |
+| Jour 2 | 345 min | 75 min | 420 min (7 h) |
+| Jour 3 | 340 min | 80 min | 420 min (7 h) |
+| **Total** | **980 min (16 h 20)** | **280 min (4 h 40)** | **1 260 min (21 h)** |
 
-Soit **77 % de pratique** (objectif : au moins 70 %).
+Soit **78 % de pratique** (objectif : au moins 70 %).
 
 ## Si le temps manque
 

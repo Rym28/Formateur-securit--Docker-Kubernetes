@@ -5,9 +5,10 @@
 * **Analyser** un chart Helm à partir de son rendu, et **repérer** ce que les scanners ne voient pas.
 * **Lire** un fichier Terraform, **comparer** avec sa version corrigée et **justifier** une exception.
 * **Transformer** un scan en barrière : un code de retour qui arrête le pipeline.
+* **Lancer** votre premier pipeline Bitbucket : rouge sur le Terraform d'origine, vert sur la version corrigée.
 * **Comparer** avec SonarQube, le serveur d'analyse partagé de la session.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · Durée : 70 min
+> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · Durée : 80 min
 >
 > Points traités : scans de configuration (manifests, charts Helm, YAML) · outils d'analyse statique Kubernetes / IaC (Kubernetes, Terraform), dont SonarQube.
 
@@ -20,6 +21,14 @@
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **Terraform n'est pas installé, et c'est voulu :** rien n'est créé sur AWS. Les scanners **lisent** les fichiers.
 * **Pour l'exercice 4 :** votre identifiant et votre mot de passe SonarQube, remis par le formateur en message privé.
+* **À créer avant l'atelier, pour l'exercice 5 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel, **et la vérification en deux étapes activée** (avatar → *Personal Bitbucket settings* → *Two-step verification*). Sans elle, Bitbucket refuse d'activer Pipelines. Le même compte servira à l'Atelier 13.
+    1. Choisissez **Authenticator app**, puis scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy et saisissez le code à 6 chiffres.
+
+        ![Page Two-step verification methods : les choix Authenticator app et Security key](images/atelier09-01-2fa-choix-methode.png)
+
+    2. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
+
+        ![Méthodes de validation en deux étapes : App d'authentification marquée Activé, clé de récupération disponible](images/atelier09-02-2fa-activee.png)
 
 </div>
 
@@ -61,11 +70,11 @@ cp ~/formation/ateliers/commun/campus-depart.yaml .
 ls
 ```
 
-Résultat attendu : `analyse-sonar.sh  campus-chart  campus-depart.yaml  manifests  terraform  terraform-corrige`.
+Résultat attendu : `analyse-sonar.sh  bitbucket-pipelines.yml  campus-chart  campus-depart.yaml  manifests  ssh-config-bitbucket  terraform  terraform-corrige`.
 
 ---
 
-## Exercice 1 : Scanner les manifests (20 min)
+## Exercice 1 : Scanner les manifests (17 min)
 
 **Résumé :** vous scannez le Campus de départ avec les trois outils : une note (kubesec), des règles (Checkov), des gravités (Trivy).
 
@@ -190,7 +199,7 @@ Résultat attendu : Trivy n'affiche **rien**, mais `grep` trouve `password: camp
 
 ---
 
-## Exercice 3 : Lire et corriger le Terraform de l'hébergement (18 min)
+## Exercice 3 : Lire et corriger le Terraform de l'hébergement (16 min)
 
 **Résumé :** vous lisez le fichier **avant** de le scanner, et vous notez ce qui vous choque. Cherchez des **ports ouverts**, des **disques non chiffrés**, des **accès publics**. Quatre blocs : le pare-feu, le rôle IAM, la machine, le bucket des sauvegardes.
 
@@ -311,25 +320,135 @@ SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` 
 
 ---
 
-## Exercice 5 : Où placer la barrière (5 min)
+## Exercice 5 : Votre premier pipeline : les scans deviennent une barrière (20 min)
 
-**Résumé :** dans Bitbucket Pipelines, ces scans deviennent une étape qui échoue au premier problème grave. Lisez-la : vous l'écrirez à l'Atelier 13.
+Jusqu'ici, vous avez lancé les scans **à la main**. Un pipeline les lance **tout seul, à chaque push**, et refuse la suite au premier problème grave. Vous allez le voir dans Bitbucket : d'abord rouge, puis vert.
 
-```yaml
-- step:
-    name: Analyse statique des configurations
-    script:
-      - helm template campus ./campus-chart --set database.credentials.password=factice > rendu.yaml
-      - trivy config --severity HIGH,CRITICAL --exit-code 1 rendu.yaml
-      - trivy config --severity HIGH,CRITICAL --exit-code 1 terraform/
+```text
+ vous ──git push──► Bitbucket ──► pipeline : trivy config manifests/ ──► trivy config terraform/
+                                   (sur les machines de Bitbucket)        un échec = pipeline rouge
 ```
+
+### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
+
+**Résumé :** vous créez un dépôt vide dans Bitbucket et vous y activez Pipelines.
+
+**Navigateur (Bitbucket)**
+
+1. **Create** → **Repository**. Project : créez `campus` si on vous en demande un.
+2. Repository name : `campus-iac`. Laissez **Private repository** coché.
+3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
+4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines**.
+
+**Résumé :** vous créez une clé SSH sur `lab`, réservée à Bitbucket, puis vous affichez sa partie publique. Elle resservira à l'Atelier 13.
+
+**Terminal `lab`**
+
+```bash
+# Crée une paire de clés (sans phrase secrète : machine de lab, détruite après la formation)
+ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
+
+# Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org (l'adresse SSH de Bitbucket)
+cat ~/atelier09/ssh-config-bitbucket >> ~/.ssh/config
+
+# Protège le fichier de configuration SSH
+chmod 600 ~/.ssh/config
+
+# Affiche la clé publique, à copier
+cat ~/.ssh/bitbucket.pub
+```
+
+**Résumé :** vous donnez cette clé publique à Bitbucket.
+
+**Navigateur (Bitbucket)**
+
+1. Roue dentée → **Personal Bitbucket settings** → **SSH keys** → **Add key** (*Ajouter une clé*).
+2. Name : `lab-formation`. Collez la clé (la ligne `ssh-ed25519 …`), laissez **Aucune expiration**, puis validez.
+
+    ![Fenêtre Ajouter une clé SSH : nom lab-formation, clé publique collée, aucune expiration](images/atelier09-03-cle-ssh-ajout.png)
+
+### Étape 2 : Pousser : le pipeline est rouge
+
+**Résumé :** vous préparez le dépôt avec le backend durci, le Terraform **d'origine** et le pipeline fourni, puis vous lisez le pipeline. Remplacez `<prenom>`.
+
+**Terminal `lab`**
+
+```bash
+# Crée le dossier du dépôt et s'y place
+mkdir ~/campus-iac
+cd ~/campus-iac
+
+# Copie le manifest durci, le Terraform d'origine et le pipeline
+cp -r ~/atelier09/manifests ~/atelier09/terraform .
+cp ~/atelier09/bitbucket-pipelines.yml .
+
+# Affiche le pipeline (chaque ligne est commentée)
+cat bitbucket-pipelines.yml
+
+# Crée le dépôt Git, avec main comme branche, et indique votre nom pour les commits
+git init -b main
+git config user.name "<prenom>"
+git config user.email "<prenom>@example.com"
+
+# Ajoute tous les fichiers, puis crée le premier commit
+git add .
+git commit -m "Analyse statique : manifests et Terraform"
+```
+
+**Résumé :** vous reliez le dépôt à Bitbucket, puis vous poussez. Remplacez `<espace>` par le nom de votre workspace.
+
+**Terminal `lab`**
+
+```bash
+# Déclare le dépôt Bitbucket comme destination « origin »
+git remote add origin git@ssh.bitbucket.org:<espace>/campus-iac.git
+
+# Pousse la branche main (répondez yes à la première connexion)
+git push -u origin main
+```
+
+**Navigateur (Bitbucket, dépôt `campus-iac`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul, puis devient **rouge** (1 à 2 minutes). Cliquez dessus et lisez le journal.
+
+<details class="example" markdown>
+<summary><strong>Résultat attendu : le pipeline #1 est rouge</strong></summary>
+
+* La première commande (`manifests/`) passe : le backend durci n'a aucun problème grave.
+* La seconde (`terraform/`) affiche `Failures: 10 (HIGH: 9, CRITICAL: 1)`, les mêmes règles qu'à l'exercice 3 (dont `AWS-0104`), puis `exit status 1`.
+* Le step est rouge : rien de ce qui suivrait (déploiement, publication) ne serait lancé.
+
+</details>
+
+### Étape 3 : Corriger : le pipeline est vert
+
+**Résumé :** vous remplacez le Terraform par sa version corrigée (exercice 3), vous enregistrez, vous poussez.
+
+**Terminal `lab`**
+
+```bash
+# Remplace le Terraform par la version corrigée (main.tf et complements.tf)
+cp ~/atelier09/terraform-corrige/*.tf terraform/
+
+# Affiche ce qui va être enregistré
+git status --short
+
+# Enregistre la correction et la pousse : le pipeline #2 démarre
+git add terraform/
+git commit -m "fix: Terraform corrige, une exception justifiee et datee"
+git push
+```
+
+Résultat attendu : dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commandes terminées sans échec.
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Un manifest appliqué à la main avec `kubectl` passe-t-il par cette barrière ? Quel contrôle, vu à l'Atelier 08, l'arrêterait ?
+1. Qu'est-ce qui a rendu le pipeline rouge : le rapport de Trivy, ou son code de retour ?
+2. Ajoutez par la pensée `trivy config --exit-code 1 campus-chart/` au pipeline : il redevient rouge (exercice 2). Corriger le chart, ou écrire une exception datée ? Vous trancherez à l'Atelier 13.
+3. Un manifest appliqué à la main avec `kubectl` passe-t-il par cette barrière ? Quel contrôle, vu à l'Atelier 08, l'arrêterait ?
 
 </div>
+
+À l'Atelier 13, le même principe devient une **chaîne DevSecOps complète** : secrets, Dockerfiles, configurations, image, code (SonarQube), signature (Cosign), jusqu'au déploiement en production.
 
 ---
 
@@ -338,6 +457,7 @@ SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` 
 * Manifests, charts et Terraform se **scannent comme du code**, avant le déploiement.
 * On scanne le **rendu** d'un chart. Les scanners ne trouvent pas tout (mot de passe banal, ports ouverts « voulus »).
 * Une barrière ne vaut que par son **code de retour**. Une exception vise **une règle, à un endroit**, avec une raison et une date.
+* Un pipeline, c'est ces mêmes scans, lancés **automatiquement à chaque push** : rouge, rien ne passe.
 
 ---
 
@@ -348,12 +468,13 @@ SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` 
 - [ ] Vous avez trouvé le mot de passe du chart, que les scanners n'ont pas vu.
 - [ ] La barrière renvoie `0` sur le Terraform corrigé, avec **une** exception justifiée.
 - [ ] Votre projet `campus-iac-<prenom>` apparaît dans SonarQube, avec des problèmes IaC.
+- [ ] Dans Bitbucket, le pipeline **#1** de `campus-iac` est rouge et le **#2** est vert.
 
 ---
 
 ## Nettoyage
 
-**Résumé :** vous supprimez le dossier de l'atelier.
+**Résumé :** vous supprimez le dossier de l'atelier. Gardez la clé SSH `~/.ssh/bitbucket` et le dépôt `campus-iac` : l'Atelier 13 les réutilise.
 
 **Terminal `lab`**
 
@@ -361,8 +482,8 @@ SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` 
 # Revient au dossier personnel
 cd ~
 
-# Supprime le dossier de l'atelier
-rm -rf ~/atelier09
+# Supprime le dossier de l'atelier et la copie locale du dépôt (il reste dans Bitbucket)
+rm -rf ~/atelier09 ~/campus-iac
 
 # Oublie le jeton SonarQube
 unset SONAR_TOKEN

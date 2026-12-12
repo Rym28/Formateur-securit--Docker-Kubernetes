@@ -8,6 +8,7 @@
 # Ce qu'il met en place (idempotent : on peut le relancer sans risque) :
 #   1. vérifie les outils de l'atelier 00 (docker, kubectl, trivy, hadolint, yq, git, tmux) ;
 #   2. installe gitleaks (version épinglée, somme SHA-256 vérifiée) ;
+#   2 bis. installe cosign (signature des images, version épinglée, somme SHA-256 vérifiée) ;
 #   3. installe Java (prérequis du runner Bitbucket Linux Shell) ;
 #   4. crée l'utilisateur dédié « bbrunner » (il fera tourner le runner) ;
 #   5. démarre un registre local registry:2.8.3 sur 127.0.0.1:5000 (boucle locale seulement)
@@ -23,6 +24,7 @@
 set -euo pipefail
 
 GITLEAKS_VERSION="8.30.1"
+COSIGN_VERSION="2.4.1"
 REGISTRY_IMAGE="registry:2.8.3"
 REGISTRY_NAME="campus-registry"
 RUNNER_USER="bbrunner"
@@ -47,7 +49,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # -----------------------------------------------------------------------------
-etape "1/8 Outils de l'atelier 00"
+etape "1/9 Outils de l'atelier 00"
 for outil in docker kubectl trivy hadolint yq git tmux curl sha256sum; do
   command -v "$outil" >/dev/null 2>&1 || echec "$outil introuvable : relancez l'installation de l'atelier 00."
 done
@@ -61,7 +63,7 @@ docker info >/dev/null 2>&1 || echec "docker ne répond pas (ubuntu est-il dans 
 ok "docker, kubectl, trivy, hadolint, yq, git, tmux présents ; cluster joignable"
 
 # -----------------------------------------------------------------------------
-etape "2/8 gitleaks v${GITLEAKS_VERSION}"
+etape "2/9 gitleaks v${GITLEAKS_VERSION}"
 if gitleaks version 2>/dev/null | grep -q "${GITLEAKS_VERSION}"; then
   ok "gitleaks ${GITLEAKS_VERSION} déjà installé"
 else
@@ -78,7 +80,22 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-etape "3/8 Java pour le runner Bitbucket (OpenJDK 25, paquet Ubuntu noble-updates)"
+etape "3/9 cosign v${COSIGN_VERSION} (signature des images)"
+if cosign version 2>/dev/null | grep -q "v${COSIGN_VERSION}"; then
+  ok "cosign ${COSIGN_VERSION} déjà installé"
+else
+  BASE="https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}"
+  curl -fsSL -o "${TMP}/cosign-linux-amd64" "${BASE}/cosign-linux-amd64"
+  curl -fsSL -o "${TMP}/cosign_checksums.txt" "${BASE}/cosign_checksums.txt"
+  # Vérifie l'intégrité du binaire avant de l'installer
+  (cd "$TMP" && grep " cosign-linux-amd64\$" cosign_checksums.txt | sha256sum -c -) \
+    || echec "somme SHA-256 de cosign incorrecte : binaire refusé."
+  sudo install -m 0755 "${TMP}/cosign-linux-amd64" /usr/local/bin/cosign
+  ok "cosign v${COSIGN_VERSION} installé dans /usr/local/bin"
+fi
+
+# -----------------------------------------------------------------------------
+etape "4/9 Java pour le runner Bitbucket (OpenJDK 25, paquet Ubuntu noble-updates)"
 if java -version 2>&1 | grep -q 'version "25'; then
   ok "Java 25 déjà présent"
 else
@@ -91,7 +108,7 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-etape "4/8 Utilisateur dédié au runner : ${RUNNER_USER}"
+etape "5/9 Utilisateur dédié au runner : ${RUNNER_USER}"
 if id "$RUNNER_USER" >/dev/null 2>&1; then
   ok "${RUNNER_USER} existe déjà"
 else
@@ -103,7 +120,7 @@ sudo usermod -aG docker "$RUNNER_USER"
 ok "${RUNNER_USER} ajouté au groupe docker"
 
 # -----------------------------------------------------------------------------
-etape "5/8 Registre local ${REGISTRY_IMAGE} sur 127.0.0.1:5000"
+etape "6/9 Registre local ${REGISTRY_IMAGE} sur 127.0.0.1:5000"
 if docker ps --format '{{.Names}}' | grep -qx "$REGISTRY_NAME"; then
   ok "conteneur ${REGISTRY_NAME} déjà démarré"
 else
@@ -150,7 +167,7 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-etape "6/8 Campus de départ (namespace campus)"
+etape "7/9 Campus de départ (namespace campus)"
 [ -f "$CAMPUS_DEPART" ] || echec "fichier introuvable : ${CAMPUS_DEPART}"
 kubectl apply -f "$CAMPUS_DEPART" >/dev/null
 info "attente des trois Deployments (jusqu'à 3 min au premier lancement)"
@@ -160,7 +177,7 @@ kubectl -n campus rollout status deployment/campus-frontend --timeout=120s >/dev
 ok "campus-postgres, campus-backend et campus-frontend prêts"
 
 # -----------------------------------------------------------------------------
-etape "7/8 ServiceAccount bitbucket-deployer et kubeconfig limité (${DUREE_JETON})"
+etape "8/9 ServiceAccount bitbucket-deployer et kubeconfig limité (${DUREE_JETON})"
 [ -f "$RBAC_MANIFEST" ] || echec "fichier introuvable : ${RBAC_MANIFEST}"
 kubectl apply -f "$RBAC_MANIFEST" >/dev/null
 ok "ServiceAccount, Role et RoleBinding appliqués dans campus"
@@ -198,7 +215,7 @@ unset JETON
 ok "kubeconfig écrit dans /home/${RUNNER_USER}/.kube/campus-deployer.yaml (mode 600, propriétaire ${RUNNER_USER})"
 
 # -----------------------------------------------------------------------------
-etape "8/8 Pré-téléchargements (images de base, bases Trivy de ${RUNNER_USER})"
+etape "9/9 Pré-téléchargements (images de base, bases Trivy de ${RUNNER_USER})"
 docker pull -q maven:3.9.11-eclipse-temurin-21 >/dev/null && ok "maven:3.9.11-eclipse-temurin-21"
 docker pull -q eclipse-temurin:21-jre >/dev/null && ok "eclipse-temurin:21-jre"
 sudo -iu "$RUNNER_USER" trivy image --download-db-only --quiet && ok "base de vulnérabilités Trivy (${RUNNER_USER})"

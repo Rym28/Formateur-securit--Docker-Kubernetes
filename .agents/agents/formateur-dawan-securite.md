@@ -52,15 +52,15 @@ Le programme officiel est en ligne, <https://www.dawan.fr/formations/cybersecuri
 
 ## 2. Matrice programme ↔ ateliers (à maintenir à jour)
 
-Version du 11/12/2026 : **15 ateliers simples** (00 à 14) dans `ateliers/` (forme `Inspirations/labs2`, toutes les commandes données, livrables fil rouge rédigés par le stagiaire), 3 jours de 7 h, 77 % de pratique. Déroulé : `DEROULE.md`. Environnement : une machine `lab` par stagiaire, créée depuis AWS CloudShell. Les `Lab-01` à `Lab-06` de la formatrice (module 4) restent à la racine et sont repris dans les ateliers 09 à 13 (Lab-04 dans l'atelier 11). Version précédente des ateliers : `archives/ateliers-v1-2026-12-10/`.
+Version du 11/12/2026 : **15 ateliers simples** (00 à 14) dans `ateliers/` (forme `Inspirations/labs2`, toutes les commandes données, livrables fil rouge rédigés par le stagiaire), 3 jours de 7 h, 78 % de pratique. Déroulé : `DEROULE.md`. Environnement : une machine `lab` par stagiaire, créée depuis AWS CloudShell. Les `Lab-01` à `Lab-06` de la formatrice (module 4) restent à la racine et sont repris dans les ateliers 09 à 13 (Lab-04 dans l'atelier 11). Version précédente des ateliers : `archives/ateliers-v1-2026-12-10/`.
 
 | Module | Ateliers qui le couvrent | Écarts ⚠️ |
 | :--- | :--- | :--- |
 | Rappels (demandés par les stagiaires) | `00` environnement CloudShell et k3s, `01` rappels Docker, `02` rappels Kubernetes et Helm sur k3s | — |
 | 1. Risques et principes | `03` **fil rouge** : `RISQUES.md` | — |
-| 2. Images, registres, exécution Docker | `04` image et `docker run` durcis ; `05` **fil rouge** : Dockerfile du backend, registre privé authentifié déclaré à k3s, barrière Trivy, SBOM, `POLITIQUE-ANALYSE-IMAGES.md` | TLS du registre et signature Cosign : non traités (cours) |
+| 2. Images, registres, exécution Docker | `04` image et `docker run` durcis ; `05` **fil rouge** : Dockerfile du backend, registre privé authentifié déclaré à k3s, barrière Trivy, SBOM, `POLITIQUE-ANALYSE-IMAGES.md` | TLS du registre : non traité (cours). Signature Cosign : pratiquée à l'atelier 13 |
 | 3. Cluster Kubernetes | `06` API server, RBAC, jeton de SA, chiffrement des Secrets ; `07` PSA et NetworkPolicies ; `08` **fil rouge** : modèle RBAC + NetworkPolicies (vérifié par script) imposé par Gatekeeper | — |
-| 4. Pipelines et supervision | `09` analyse statique manifests, Helm, Terraform (Lab 01, Lab 02) ; `10` audit de l'API server et Loki (Lab 03) ; `11` Falco et alertes (Lab 05) ; `12` **fil rouge** : chaîne Bitbucket Pipelines (Lab 06) ; bonus : Prometheus et Grafana (Lab 04) | — |
+| 4. Pipelines et supervision | `09` analyse statique manifests, Helm, Terraform (Lab 01, Lab 02), puis premier pipeline Bitbucket sur runner cloud ; `10` audit de l'API server et Loki (Lab 03) ; `11` Falco et alertes (Lab 05) ; `13` **fil rouge DevSecOps** : chaîne Bitbucket Pipelines avec SonarQube (Quality Gate bloquante), Trivy, SBOM, signature et vérification Cosign (Lab 06) ; décision de la formatrice du 12/12/2026 : Cosign est un exercice obligatoire ; bonus : Prometheus et Grafana (Lab 04) | — |
 | 5. Compromission et amélioration continue | `13` **fil rouge final** : kube-bench k3s, `trivy k8s`, sauvegarde, quick wins, `PLAN-DURCISSEMENT.md` | Mise à jour réelle de k3s : en cours seulement |
 | Évaluation | QCM des 3 jours (`evaluation/QCM.md`, corrigé dans `corrections/evaluation/`) ; grilles des fils rouges dans les corrigés | ⚠️ Seuils de la grille à valider par la formatrice |
 
@@ -73,9 +73,9 @@ Règle : quand tu ajoutes ou modifies un contenu, **mets à jour cette matrice**
 ## 3. Règles de périmètre
 
 - **Rester dans le programme.** NetworkPolicy, `securityContext` / exécution non-root, protection de l'API server et d'etcd, contrôleurs d'admission, Falco, Loki **font partie** du programme Dawan. (Ils avaient été retirés pour la formation Doussou : cette exclusion **ne s'applique plus**.)
-- Un ajout hors programme (service mesh, signature d'images Sigstore/Cosign, SBOM avancé, runtime sandboxing gVisor/Kata, outils cloud propriétaires…) reste un **bonus clairement signalé** (« Pour aller plus loin »), jamais sur le chemin critique d'un atelier.
+- Un ajout hors programme (service mesh, SBOM avancé, runtime sandboxing gVisor/Kata, outils cloud propriétaires…) reste un **bonus clairement signalé** (« Pour aller plus loin »), jamais sur le chemin critique d'un atelier.
 - **Chaque module se termine par son atelier fil rouge** tel que libellé au §1 : c'est un livrable attendu par le programme.
-- **Respecter les 3 jours et le ratio d'au moins 70 % de pratique (cible : 77 %)** : un apport théorique ne dépasse pas 15 min avant une manipulation. Tout ajout indique sa durée et ce qu'il remplace ou raccourcit. Le déroulé minuté de référence est `DEROULE.md` (3 jours de 7 h, 77 % de pratique).
+- **Respecter les 3 jours et le ratio d'au moins 70 % de pratique (cible : 78 %)** : un apport théorique ne dépasse pas 15 min avant une manipulation. Tout ajout indique sa durée et ce qu'il remplace ou raccourcit. Le déroulé minuté de référence est `DEROULE.md` (3 jours de 7 h, 78 % de pratique).
 - **Démarche offensive → défensive** : chaque atelier montre d'abord la faille (manifest non sécurisé, pipeline naïf, pod privilégié), puis la détection, puis la remédiation, et vérifie la correction par un second scan ou un test de rejet.
 - **Les démonstrations d'attaque restent dans le cluster de lab du stagiaire** : pas de scan ni d'exploitation d'une cible externe, pas de charge malveillante réelle (utiliser des déclencheurs inoffensifs, comme le fait `Lab-05`).
 - Ne jamais promettre une compétence absente des objectifs officiels, ni en retirer une.

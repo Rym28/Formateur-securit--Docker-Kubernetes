@@ -1,6 +1,6 @@
 # Sécuriser Docker et Kubernetes
 
-> **Programme officiel :** [Dawan, réf. CYB102776-F](https://www.dawan.fr/formations/cybersecurite/cybersecurite-avance-cloud-devsecops/securiser-docker-et-kubernetes) (3 jours de 7 h, 21 h, 77 % de pratique)
+> **Programme officiel :** [Dawan, réf. CYB102776-F](https://www.dawan.fr/formations/cybersecurite/cybersecurite-avance-cloud-devsecops/securiser-docker-et-kubernetes) (3 jours de 7 h, 21 h, 78 % de pratique)
 > **Formatrice :** Rym Regaieg
 > **Fil rouge :** le *Campus Summer Portal* de l'Université Horizon (Nginx, Spring Boot, PostgreSQL), déployé sur **k3s** et livré par **Bitbucket Pipelines**
 
@@ -27,11 +27,11 @@ Toutes les commandes sont données : vous lisez, lancez, observez, et répondez 
 | 06 | [Accès au cluster : API server, RBAC, comptes de service, Secrets](ateliers/06-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 70 min |
 | 07 | [Pods durcis et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 80 min |
 | 08 | [**Fil rouge** : modèle RBAC et NetworkPolicies d'entreprise, imposé par Gatekeeper](ateliers/08-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 70 min |
-| 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 70 min |
+| 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube, premier pipeline](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 80 min |
 | 10 | [Journaux de sécurité : audit de l'API server et Loki](ateliers/10-Journaux-Audit-Loki/README.md) | 4 | 45 min |
 | 11 | [Supervision de sécurité : Prometheus, Grafana et alertes](ateliers/11-Supervision-Prometheus-Grafana/README.md) | 4 | 60 min |
 | 12 | [Détection d'intrusion : Falco et alertes](ateliers/12-Detection-Falco-Alertes/README.md) | 4 | 60 min |
-| 13 | [**Fil rouge** : chaîne de contrôle avec Bitbucket Pipelines](ateliers/13-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 90 min |
+| 13 | [**Fil rouge** : DevSecOps, chaîne de contrôle avec Bitbucket Pipelines](ateliers/13-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 110 min |
 | 14 | [**Fil rouge final** : audits et plan de durcissement par étapes](ateliers/14-Audits-Plan-Durcissement/README.md) | 5 | 90 min |
 
 Les `Lab-01` à `Lab-06` de la racine (module 4) sont repris dans les ateliers 09 à 13 (le `Lab-04`, Prometheus et Grafana, dans l'atelier 11).

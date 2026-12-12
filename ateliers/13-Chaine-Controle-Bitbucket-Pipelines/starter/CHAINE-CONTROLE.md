@@ -1,4 +1,4 @@
-# Chaîne de contrôle de sécurité, de la build à la production
+# Chaîne de contrôle DevSecOps, de la build à la production
 
 > Modèle à compléter : remplacez chaque `???`. Écrivez ce qui **est** en place et vérifié, pas ce que vous aimeriez avoir : la partie 6 est faite pour ce qui manque.
 
@@ -14,10 +14,11 @@ Complétez chaque case : l'outil, et ce qui se passe en cas de refus.
 
 ```text
  COMMIT          CONTRÔLES (toutes branches)        PUBLICATION (main)     PRODUCTION
- dev ─► PR ─► main ─► secrets : ???                 registre : ???         admission : ???
+ dev ─► PR ─► main ─► secrets : ???                 registre : ???         signature vérifiée par : ???
                       Dockerfiles : ???        ──►  référence : ???   ──►  (qui approuve ? ???)
-                      configurations : ???                                 runtime : ???
-                      image : ???
+                      configurations : ???          signature : ???        admission : ???
+                      image : ???                                          runtime : ???
+                      code : ???
 ```
 
 ## 2. Les contrôles, étape par étape
@@ -29,7 +30,9 @@ Complétez chaque case : l'outil, et ce qui se passe en cas de refus.
 | 3. Configurations | ??? | ??? | ??? | ??? |
 | 4. Image | ??? | ??? | ??? | ??? |
 | SBOM | ??? | ??? | — | ??? |
-| 6. Déploiement | ??? | ??? | ??? | ??? |
+| 5. Code | ??? | ??? | ??? | ??? |
+| 6. Publication et signature | ??? | ??? | — | ??? |
+| 7. Vérification de la signature et déploiement | ??? | ??? | ??? | ??? |
 
 * Preuve qu'un contrôle bloque (numéro du pipeline rouge, message) : ???
 * Comment je retrouve le commit d'une image qui tourne en production : ???
@@ -47,6 +50,8 @@ Complétez chaque case : l'outil, et ce qui se passe en cas de refus.
 | Jeton Kubernetes du déployeur | ??? | ??? | ??? |
 | Identifiants OAuth du runner | ??? | ??? | ??? |
 | Clé SSH de `lab` vers Bitbucket | ??? | ??? | ??? |
+| Jeton SonarQube (`SONAR_TOKEN`) | ??? | ??? | ??? |
+| Clé privée Cosign et son mot de passe | ??? | ??? | ??? |
 
 * Ce que peut faire dans le cluster quelqu'un qui vole le jeton du déployeur : ???
 
@@ -62,7 +67,7 @@ Complétez chaque case : l'outil, et ce qui se passe en cas de refus.
 
 | Manque | Risque qui reste | Réponse (atelier) | Priorité |
 | :--- | :--- | :--- | :---: |
-| ??? | ??? | Signature des images (Cosign) et sa vérification à l'admission | ??? |
+| ??? | ??? | Vérification des signatures à l'admission (policy-controller de Sigstore, Kyverno) | ??? |
 | ??? | ??? | Pod Security Admission, NetworkPolicies (atelier 07) | ??? |
 | ??? | ??? | Gatekeeper : registres autorisés, tag `latest` interdit (atelier 08) | ??? |
 | ??? | ??? | Audit logs et Loki (atelier 10), Falco et alertes (atelier 12) | ??? |
@@ -87,5 +92,7 @@ Un point par critère **que vous pouvez prouver** (journal, commande ou fichier)
 - [ ] 12. Le compte du pipeline est limité : il ne lit pas les Secrets (`kubectl auth can-i`).
 - [ ] 13. Aucun secret n'est dans le dépôt, et chacun a une durée de vie ou une rotation prévue.
 - [ ] 14. Les risques du runner et les contrôles manquants (admission, runtime) sont écrits, avec une priorité.
+- [ ] 15. Le code est jugé par une Quality Gate SonarQube **bloquante**.
+- [ ] 16. L'image publiée est signée, et le déploiement refuse une image non signée (`cosign verify`, image `pirate`).
 
-**Score : ??? / 14** — critère que je n'ai pas, et pourquoi : ???
+**Score : ??? / 16** — critère que je n'ai pas, et pourquoi : ???

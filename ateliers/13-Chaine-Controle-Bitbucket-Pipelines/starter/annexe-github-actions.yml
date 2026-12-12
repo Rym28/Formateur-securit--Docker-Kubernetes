@@ -13,6 +13,10 @@
 # deployment + trigger: manual               environment + « required reviewers » (dépôt privé : selon le plan)
 # variable Secured                           secret de dépôt ou d'environnement
 # Branch restrictions                        branch protection ou rulesets
+#
+# Cette annexe traduit les contrôles 1 à 4 et le déploiement. Pour les steps 5 (SonarQube) et 6-7
+# (cosign sign / cosign verify), les commandes sont identiques : ajoutez-les dans un job « code »
+# et dans les jobs de publication et de déploiement, avec SONAR_TOKEN et COSIGN_PASSWORD en secrets.
 name: Chaine de controle
 
 on:
