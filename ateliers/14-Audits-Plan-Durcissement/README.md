@@ -113,7 +113,12 @@ grep -n kubectl etat-securite.sh
 bash etat-securite.sh | tee etat-avant.txt
 ```
 
-Résultat attendu : une liste de contrôles `✔` ou `✘`, des indicateurs, puis une ligne `SCORE : …`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+une liste de contrôles `✔` ou `✘`, des indicateurs, puis une ligne `SCORE : …`.
+
+</div>
 
 **b) Objectif :** mesurer l'écart au benchmark CIS de k3s (le script télécharge kube-bench la première fois, puis lance toujours la même commande).
 
@@ -130,7 +135,12 @@ grep "^\[FAIL\]" cis-avant.txt
 grep -A6 "^1.2.30" cis-avant.txt
 ```
 
-Résultat attendu : deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier.
+
+</div>
 
 **c) Objectif :** mesurer le retard de version de k3s, puis lire le scan des images.
 
@@ -150,7 +160,12 @@ curl -sI https://update.k3s.io/v1-release/channels/stable | grep -i location
 cat trivy-campus.txt
 ```
 
-Résultat attendu : `v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (le 12/12/2026 : `v1.37.3` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (le 12/12/2026 : `v1.37.3` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
+
+</div>
 
 **À faire :** reportez ces mesures dans la partie 1 du plan, colonne « Lab, départ ».
 
@@ -199,7 +214,12 @@ sudo cp -a /var/lib/rancher/k3s/server/token /var/lib/rancher/k3s/server/cred /v
 sudo sqlite3 /root/sauvegarde-k3s/state.db 'PRAGMA integrity_check;'
 ```
 
-Résultat attendu : `ok`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`ok`.
+
+</div>
 
 **b) Objectif :** corriger un écart CIS par un fichier de configuration de k3s, sans perdre les réglages des ateliers précédents.
 
@@ -251,7 +271,12 @@ kubectl get nodes
 
 </details>
 
-Résultat attendu : `lab   Ready   control-plane …`. Le `+` de `kube-apiserver-arg+` **ajoute** ces arguments à ceux des autres fichiers : l'audit de l'Atelier 10 et le chiffrement de l'Atelier 06 sont conservés.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`lab   Ready   control-plane …`. Le `+` de `kube-apiserver-arg+` **ajoute** ces arguments à ceux des autres fichiers : l'audit de l'Atelier 10 et le chiffrement de l'Atelier 06 sont conservés.
+
+</div>
 
 ---
 
@@ -312,7 +337,12 @@ curl -sI http://localhost/ | head -n 1
 
 </details>
 
-Résultat attendu : `HTTP/1.1 200 OK`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`HTTP/1.1 200 OK`.
+
+</div>
 
 **b) Objectif :** B. protéger le namespace `campus` par Pod Security Admission.
 
@@ -370,7 +400,12 @@ kubectl rollout status deployment/campus-frontend -n campus --timeout=120s
 curl -sI http://localhost/ | head -n 1
 ```
 
-Résultat attendu : `HTTP/1.1 200 OK`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`HTTP/1.1 200 OK`.
+
+</div>
 
 **e) Objectif :** prouver les trois quick wins : trois refus attendus.
 
@@ -387,7 +422,7 @@ kubectl run essai -n campus --image=busybox:1.36 --privileged --dry-run=server
 kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -413,7 +448,12 @@ grep "^\[FAIL\]" cis-apres.txt
 bash etat-securite.sh | tee etat-apres.txt
 ```
 
-Résultat attendu : un seul `FAIL` reste, `1.2.26` (sans objet avec SQLite) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un seul `FAIL` reste, `1.2.26` (sans objet avec SQLite) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
+
+</div>
 
 **À faire :** reportez les mesures d'arrivée dans la partie 1 du plan (`micro ~/livrables/PLAN-DURCISSEMENT.md`).
 

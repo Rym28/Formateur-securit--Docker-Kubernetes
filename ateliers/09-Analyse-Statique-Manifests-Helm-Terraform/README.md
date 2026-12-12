@@ -68,7 +68,12 @@ cp ~/formation/ateliers/commun/campus-depart.yaml .
 ls
 ```
 
-Résultat attendu : `analyse-sonar.sh  bitbucket-pipelines.yml  campus-chart  campus-depart.yaml  manifests  ssh-config-bitbucket  terraform  terraform-corrige`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`analyse-sonar.sh  bitbucket-pipelines.yml  campus-chart  campus-depart.yaml  manifests  ssh-config-bitbucket  terraform  terraform-corrige`.
+
+</div>
 
 ---
 
@@ -95,7 +100,7 @@ grep "CKV_K8S_23" checkov.txt
 trivy config -q --severity HIGH,CRITICAL campus-depart.yaml | grep "^Failures"
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (extrait)</strong></summary>
 
 ```text
@@ -122,7 +127,12 @@ grep -B 4 -A 3 "allowPrivilegeEscalation" manifests/campus-backend-durci.yaml
 kubesec scan manifests/campus-backend-durci.yaml | jq -c '.[] | {object, score}' | grep Deployment
 ```
 
-Résultat attendu : `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` (le départ avait `0`).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` (le départ avait `0`).
+
+</div>
 
 **c) Objectif :** transformer un scan en **barrière** : seul son code de retour compte (`0` = le pipeline passe, autre chose = il s'arrête). Le rapport est jeté (`> /dev/null`).
 
@@ -149,7 +159,12 @@ echo $?
 
 </details>
 
-Résultat attendu : `1` pour le départ (refusé), puis `0` pour le backend durci (accepté).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`1` pour le départ (refusé), puis `0` pour le backend durci (accepté).
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -185,7 +200,12 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 
 </details>
 
-Résultat attendu : `9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)`.
+
+</div>
 
 **b) Objectif :** prouver que « aucune alerte » ne veut pas dire « aucun problème » : chercher un secret avec Trivy, puis à la main.
 
@@ -199,7 +219,12 @@ trivy fs -q --scanners secret ./campus-chart
 grep -n -i "password" ./campus-chart/values.yaml
 ```
 
-Résultat attendu : Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -228,7 +253,12 @@ trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^Failures"
 trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
 ```
 
-Résultat attendu : `Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis la liste des règles, dont `AWS-0104` (sortie vers Internet).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis la liste des règles, dont `AWS-0104` (sortie vers Internet).
+
+</div>
 
 **b) Objectif :** comparer avec la version corrigée, puis la faire passer par la barrière.
 
@@ -248,7 +278,12 @@ trivy config -q --severity HIGH,CRITICAL --exit-code 1 terraform-corrige/ > /dev
 echo $?
 ```
 
-Résultat attendu : `0` : la version corrigée passe la barrière.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`0` : la version corrigée passe la barrière.
+
+</div>
 
 | Correction | Le risque évité |
 | :--- | :--- |
@@ -299,7 +334,12 @@ cat analyse-sonar.sh
 bash analyse-sonar.sh <prenom>
 ```
 
-Résultat attendu : `ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse de votre tableau de bord.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse de votre tableau de bord.
+
+</div>
 
 **c) Objectif :** comparer, dans le navigateur, ce que SonarQube a trouvé avec Checkov et Trivy.
 
@@ -309,7 +349,7 @@ Résultat attendu : `ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse
 2. À gauche, filtrez **Software Quality → Security** (environ 20 problèmes).
 3. Toujours à gauche, ouvrez **Directory** et comparez `campus-depart.yaml`, `terraform` et `terraform-corrige`.
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (mesuré)</strong></summary>
 
 | Fichier | Ce que SonarQube signale |
@@ -361,7 +401,12 @@ Jusqu'ici, vous avez lancé ces scans **à la main**. À l'Atelier 05, votre pip
 ssh -T git@ssh.bitbucket.org
 ```
 
-Résultat attendu : `authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
+
+</div>
 
 <details class="tip" markdown>
 <summary><strong>La connexion est refusée : recréer la clé</strong></summary>
@@ -465,7 +510,7 @@ git push -u origin main
 
 **Navigateur (Bitbucket, dépôt `campus-iac`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul, puis devient **rouge** (1 à 2 minutes). Cliquez dessus et lisez le journal.
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #1 est rouge</strong></summary>
 
 * La première commande (`manifests/`) passe : le backend durci n'a aucun problème grave.
@@ -493,7 +538,12 @@ git commit -m "fix: Terraform corrige, une exception justifiee et datee"
 git push
 ```
 
-Résultat attendu : dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commandes terminées sans échec.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commandes terminées sans échec.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

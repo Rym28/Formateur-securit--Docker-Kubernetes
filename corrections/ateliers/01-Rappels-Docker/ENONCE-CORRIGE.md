@@ -63,7 +63,12 @@ cd ~/atelier01
 ls
 ```
 
-Résultat attendu : un numéro de version (`29.x.x`), puis `Dockerfile  index.html`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un numéro de version (`29.x.x`), puis `Dockerfile  index.html`.
+
+</div>
 
 ---
 
@@ -99,7 +104,7 @@ docker logs --tail 3 ping
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -129,7 +134,7 @@ docker top ping
 ps aux | grep "ping 127"
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -199,7 +204,12 @@ ss -tln | grep 8080
 
 </details>
 
-Résultat attendu : `<title>Welcome to nginx!</title>`, puis `0.0.0.0:8080` : le port écoute sur **toutes** les adresses de la machine.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`<title>Welcome to nginx!</title>`, puis `0.0.0.0:8080` : le port écoute sur **toutes** les adresses de la machine.
+
+</div>
 
 **b) Objectif :** publier le même serveur pour la machine elle-même seulement, sans l'exposer au réseau.
 
@@ -224,7 +234,12 @@ ss -tln | grep 8080
 
 </details>
 
-Résultat attendu : `127.0.0.1:8080` : seule la machine elle-même peut joindre le port.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`127.0.0.1:8080` : seule la machine elle-même peut joindre le port.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -289,7 +304,12 @@ docker history annonces:1.0
 
 </details>
 
-Résultat attendu : `docker history` montre en haut `COPY index.html`, puis `RUN apk add`, puis les couches de `nginx:1.27-alpine`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`docker history` montre en haut `COPY index.html`, puis `RUN apk add`, puis les couches de `nginx:1.27-alpine`.
+
+</div>
 
 **b) Objectif :** montrer que deux conteneurs d'une même image ont chacun leur **couche d'écriture** : ce qu'on modifie dans l'un ne touche ni l'autre, ni l'image.
 
@@ -326,7 +346,7 @@ docker diff web2 | grep html
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -391,7 +411,12 @@ docker run --rm -v donnees:/data alpine:3.20 cat /data/hello.txt
 
 </details>
 
-Résultat attendu : `bonjour`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`bonjour`.
+
+</div>
 
 **b) Objectif :** mesurer le danger d'un montage d'un dossier de la machine : lire, sans `sudo`, le fichier des mots de passe, réservé à root.
 
@@ -405,7 +430,8 @@ head -1 /etc/shadow
 docker run --rm -v /etc:/hote alpine:3.20 head -1 /hote/shadow
 ```
 
-Résultat attendu :
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 ```text
 head: cannot open '/etc/shadow' for reading: Permission denied
@@ -413,6 +439,8 @@ root:*:20798:0:99999:7:::
 ```
 
 `/etc/shadow` est le fichier où Linux range les **mots de passe** (chiffrés) de tous les comptes ; seul root peut le lire. `head -1` n'en affiche que la première ligne, celle du compte `root`. Le conteneur tourne en root : il lit pour vous ce que vous n'avez pas le droit de lire. Pouvoir lancer `docker run`, c'est donc être **root** sur la machine.
+
+</div>
 
 **c) Objectif :** limiter un conteneur à 64 Mo de mémoire, et constater que le noyau l'arrête quand il en demande plus, sans que la machine en souffre.
 
@@ -433,7 +461,12 @@ docker inspect gourmand | grep OOMKilled
 
 </details>
 
-Résultat attendu : `"OOMKilled": true` : le noyau a tué le conteneur (OOM = *out of memory*).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`"OOMKilled": true` : le noyau a tué le conteneur (OOM = *out of memory*).
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

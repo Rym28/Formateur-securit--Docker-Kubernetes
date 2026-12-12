@@ -140,7 +140,12 @@ kubectl -n falco rollout status daemonset/falco --timeout=240s
 
 </details>
 
-Résultat attendu : `daemon set "falco" successfully rolled out`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`daemon set "falco" successfully rolled out`.
+
+</div>
 
 | Réglage de `valeurs-falco.yaml` | Ce qu'il fait |
 | :--- | :--- |
@@ -209,7 +214,7 @@ cat pod-privilegie.yaml
 kubectl apply -f pod-privilegie.yaml
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (second terminal, extrait)</strong></summary>
 
 ```text
@@ -304,7 +309,12 @@ cat alertes-loki.sh
 bash alertes-loki.sh
 ```
 
-Résultat attendu : des lignes `Critical` avec `Outil reseau lance dans le Campus | outil=nc …`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `Critical` avec `Outil reseau lance dans le Campus | outil=nc …`.
+
+</div>
 
 **b) Objectif :** router les alertes graves vers un récepteur de test (il joue le rôle de Discord ou Teams : il écrit tout ce qu'il reçoit).
 
@@ -385,7 +395,12 @@ kubectl -n falco logs deployment/recepteur-alertes | grep -c "Campus - Outil de 
 kubectl -n falco logs deployment/recepteur-alertes | grep -c "Read sensitive file untrusted"
 ```
 
-Résultat attendu : `1` (ou plus), puis `0`. Seule l'alerte critique est arrivée. La lecture de `/etc/shadow` reste dans Loki, sans déranger personne.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`1` (ou plus), puis `0`. Seule l'alerte critique est arrivée. La lecture de `/etc/shadow` reste dans Loki, sans déranger personne.
+
+</div>
 
 > **Chez vous :** `falcosidekick.config.discord.webhookurl` (ou `slack`, `teams`) envoie vers un vrai salon. Cette adresse est un **secret** : qui la connaît peut écrire dans votre salon. Ne l'écrivez dans aucun fichier du dépôt.
 

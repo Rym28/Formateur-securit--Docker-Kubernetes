@@ -71,7 +71,12 @@ ls
 kubectl create namespace campus-dev
 ```
 
-Résultat attendu : `lab   Ready`, les 5 fichiers `1-…` à `5-…`, puis `namespace/campus-dev created`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`lab   Ready`, les 5 fichiers `1-…` à `5-…`, puis `namespace/campus-dev created`.
+
+</div>
 
 ---
 
@@ -105,7 +110,12 @@ kubectl logs frontend-test -n campus-dev --tail 5
 
 </details>
 
-Résultat attendu : `frontend-test   1/1   Running`, puis `Image: regaieg/campus:frontend-1.0.0`, puis les lignes de démarrage de Nginx.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`frontend-test   1/1   Running`, puis `Image: regaieg/campus:frontend-1.0.0`, puis les lignes de démarrage de Nginx.
+
+</div>
 
 **b) Objectif :** diagnostiquer un Pod qui ne démarre pas, en trouvant la cause exacte de l'erreur.
 
@@ -130,7 +140,7 @@ kubectl describe pod frontend-typo -n campus-dev
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -180,7 +190,12 @@ kubectl delete pod frontend-typo -n campus-dev
 kubectl get pods -n campus-dev
 ```
 
-Résultat attendu : `No resources found in campus-dev namespace.`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`No resources found in campus-dev namespace.`
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -289,7 +304,12 @@ kubectl rollout history deployment/campus-backend -n campus-dev
 
 Si `rollout status` ne se termine pas, relisez votre fichier : `kubectl apply` affiche l'erreur.
 
-Résultat attendu : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running`. Enfin, l'historique :
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running`. Enfin, l'historique :
+
+</div>
 
 ```text
 deployment.apps/campus-backend
@@ -325,7 +345,12 @@ kubectl get pods -n campus-dev -l app=campus-backend
 
 </details>
 
-Résultat attendu : 3 Pods `campus-backend-…`, dont un tout neuf (colonne `AGE`).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+3 Pods `campus-backend-…`, dont un tout neuf (colonne `AGE`).
+
+</div>
 
 **c) Objectif :** survivre à une mauvaise image : les anciens Pods continuent de servir, puis vous revenez à la version précédente.
 
@@ -358,7 +383,7 @@ kubectl get deployment campus-backend -n campus-dev -o wide
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -458,7 +483,12 @@ kubectl get endpoints campus-backend -n campus-dev
 
 </details>
 
-Résultat attendu : un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière.
+
+</div>
 
 **b) Objectif :** appeler l'API **par son nom** depuis un autre Pod, et mesurer que n'importe quel Pod du cluster peut le faire.
 
@@ -483,7 +513,12 @@ kubectl exec outil -n campus-dev -- curl -s campus-backend:8080/api/dashboard
 
 </details>
 
-Résultat attendu : `{"departments":3,"publishedOffers":3,…}` : les données du Campus, lues sans aucune autorisation.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`{"departments":3,"publishedOffers":3,…}` : les données du Campus, lues sans aucune autorisation.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -562,7 +597,12 @@ curl -s localhost:30088 | grep title
 curl -s localhost:30088/api/dashboard
 ```
 
-Résultat attendu : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1.
+
+</div>
 
 **b) Objectif :** découvrir que ce port est ouvert sur **toutes** les adresses de la machine, pas seulement sur `localhost`.
 
@@ -576,7 +616,12 @@ hostname -I
 curl -s <ADRESSE>:30088 | grep title
 ```
 
-Résultat attendu : une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+
+</div>
 
 Kubernetes n'ouvre pas ce port avec un programme qui écoute, mais avec des règles du noyau (iptables, posées par kube-proxy) : `ss` ne le montre pas, contrairement au `-p` de Docker à l'Atelier 01.
 

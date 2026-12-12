@@ -66,7 +66,12 @@ cd ~/atelier10
 ls
 ```
 
-Résultat attendu : `audit  loki  manifests  scripts`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`audit  loki  manifests  scripts`.
+
+</div>
 
 **b) Objectif :** installer Loki (le stockage) et Promtail (la collecte des journaux des pods **et** du fichier d'audit). Loki démarre pendant l'exercice 1.
 
@@ -83,7 +88,12 @@ helm repo update grafana
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f loki/valeurs-loki.yaml
 ```
 
-Résultat attendu : `STATUS: deployed`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`STATUS: deployed`.
+
+</div>
 
 ---
 
@@ -198,7 +208,12 @@ kubectl get nodes
 sudo ls -lh /var/lib/rancher/k3s/server/logs/
 ```
 
-Résultat attendu : le nœud `Ready`, puis un fichier `audit.log`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+le nœud `Ready`, puis un fichier `audit.log`.
+
+</div>
 
 <details class="tip" markdown>
 <summary><strong>Indice : k3s ne redémarre pas</strong></summary>
@@ -227,7 +242,12 @@ kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 bash scripts/lire-secrets-depuis-pod.sh
 ```
 
-Résultat attendu : `403 Forbidden` : le compte du pod n'a pas le droit.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`403 Forbidden` : le compte du pod n'a pas le droit.
+
+</div>
 
 **b) Objectif :** jouer l'attaque : avec un accès administrateur volé, ouvrir une porte dérobée, lire les Secrets, puis la refermer pour effacer sa trace.
 
@@ -244,7 +264,12 @@ bash scripts/lire-secrets-depuis-pod.sh
 kubectl delete clusterrolebinding porte-derobee
 ```
 
-Résultat attendu : le second essai affiche le début de la liste des Secrets (`SecretList`).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+le second essai affiche le début de la liste des Secrets (`SecretList`).
+
+</div>
 
 **c) Objectif :** reconstituer l'attaque dans le journal d'audit (le script `scripts/enquete-audit.sh` affiche une ligne courte par action).
 
@@ -258,7 +283,7 @@ sudo bash scripts/enquete-audit.sh secrets
 sudo bash scripts/enquete-audit.sh porte-derobee
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (extrait)</strong></summary>
 
 ```text
@@ -291,7 +316,12 @@ kubectl get events -A --field-selector type=Warning
 
 </details>
 
-Résultat attendu : des lignes `Normal` (`Scheduled`, `Pulled`, `Started`…), puis quelques `Warning` (ou `No resources found`). Kubernetes **efface les événements après une heure** : pour les garder, on les exporte vers Loki (par exemple avec *kubernetes-event-exporter*).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `Normal` (`Scheduled`, `Pulled`, `Started`…), puis quelques `Warning` (ou `No resources found`). Kubernetes **efface les événements après une heure** : pour les garder, on les exporte vers Loki (par exemple avec *kubernetes-event-exporter*).
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -337,7 +367,12 @@ kubectl -n monitoring port-forward svc/loki 3100:3100 > /dev/null 2>&1 &
 bash scripts/attendre-loki.sh
 ```
 
-Résultat attendu : `Loki est prêt.`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`Loki est prêt.`
+
+</div>
 
 **c) Objectif :** retrouver dans Loki ce qui a disparu du cluster (le script `scripts/requete-loki.sh` envoie une requête LogQL et affiche 5 lignes de la dernière heure).
 
@@ -358,7 +393,12 @@ bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'
 
 </details>
 
-Résultat attendu : `EVENEMENT 1 : tentative d acces suspecte…` à `EVENEMENT 5`, puis des lignes d'audit qui contiennent `porte-derobee`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`EVENEMENT 1 : tentative d acces suspecte…` à `EVENEMENT 5`, puis des lignes d'audit qui contiennent `porte-derobee`.
+
+</div>
 
 | Morceau de LogQL | Ce qu'il fait |
 | :--- | :--- |
@@ -380,7 +420,12 @@ sudo grep -c porte-derobee /var/lib/rancher/k3s/server/logs/audit.log
 bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'
 ```
 
-Résultat attendu : `0` dans le fichier, mais Loki affiche toujours les lignes.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`0` dans le fichier, mais Loki affiche toujours les lignes.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

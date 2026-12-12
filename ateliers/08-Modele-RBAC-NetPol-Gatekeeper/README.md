@@ -76,7 +76,12 @@ cp --update=none starter/MODELE-RBAC-NETPOL.md ~/livrables/
 bash scripts/verifier-modele.sh | tail -3
 ```
 
-Résultat attendu : un score bas (`Score : …/14`) : aucun droit, aucun flux n'est encore posé.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un score bas (`Score : …/14`) : aucun droit, aucun flux n'est encore posé.
+
+</div>
 
 ---
 
@@ -272,7 +277,12 @@ kubectl auth can-i create pods/exec -n campus-prod --as=system:serviceaccount:pe
 kubectl auth can-i patch deployments -n campus-prod --as=system:serviceaccount:campus-recette:runner-bitbucket
 ```
 
-Résultat attendu : `no` trois fois.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`no` trois fois.
+
+</div>
 
 **d) Objectif :** mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
 
@@ -283,7 +293,12 @@ Résultat attendu : `no` trois fois.
 bash scripts/verifier-modele.sh
 ```
 
-Résultat attendu : `Score : 14/14`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`Score : 14/14`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -397,7 +412,12 @@ kubectl run t2 -n campus-prod --image=nginx --dry-run=server
 kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 ```
 
-Résultat attendu : `denied the request: [tag-obligatoire] … le tag 'latest' est interdit`, puis `… n'a pas de tag`, puis `pod/t3 created (server dry run)`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`denied the request: [tag-obligatoire] … le tag 'latest' est interdit`, puis `… n'a pas de tag`, puis `pod/t3 created (server dry run)`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -481,7 +501,12 @@ sleep 60
 kubectl get campusressourcesobligatoires
 ```
 
-Résultat attendu : `ressources-obligatoires   dryrun   …` avec un nombre de violations non nul : les objets du Campus de production.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`ressources-obligatoires   dryrun   …` avec un nombre de violations non nul : les objets du Campus de production.
+
+</div>
 
 **c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
 
@@ -501,7 +526,12 @@ sleep 10
 kubectl run t4 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 ```
 
-Résultat attendu : des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (server dry run)`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (server dry run)`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

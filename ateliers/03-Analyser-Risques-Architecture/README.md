@@ -86,7 +86,12 @@ bash scan-backend.sh
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 ```
 
-Résultat attendu : `Scan lancé en arrière-plan…`, puis trois lignes `deployment.apps/… condition met`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`Scan lancé en arrière-plan…`, puis trois lignes `deployment.apps/… condition met`.
+
+</div>
 
 Ouvrez le livrable dans un **second** terminal (`ssh lab`, puis `micro ~/livrables/RISQUES.md`) et lisez la ligne d'exemple n° 0. Remplissez le registre **au fil des exercices**.
 
@@ -117,7 +122,12 @@ curl -sk https://localhost:___/version
 
 </details>
 
-Résultat attendu : l'API (`6443`) et le kubelet (`10250`) écoutent sur toutes les adresses ; `campus-postgres` est un `NodePort` (`5432:30432/TCP`).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+l'API (`6443`) et le kubelet (`10250`) écoutent sur toutes les adresses ; `campus-postgres` est un `NodePort` (`5432:30432/TCP`).
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
@@ -157,7 +167,12 @@ kubectl get deploy campus-backend -n campus -o yaml | grep resources
 
 </details>
 
-Résultat attendu : `uid=0(root)`, puis `ca.crt  namespace  token`, aucune erreur pour `touch`, et `resources: {}` (aucune limite).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`uid=0(root)`, puis `ca.crt  namespace  token`, aucune erreur pour `touch`, et `resources: {}` (aucune limite).
+
+</div>
 
 **b) Objectif :** savoir si, depuis le frontend, un attaquant peut joindre directement la base de données.
 
@@ -178,7 +193,12 @@ kubectl get ___ -A
 
 </details>
 
-Résultat attendu : `campus-postgres … open`, puis `No resources found`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`campus-postgres … open`, puis `No resources found`.
+
+</div>
 
 **c) Objectif :** vérifier que **n'importe quel** Pod du namespace, pas seulement le frontend, joint la base. Vous jouez l'attaquant qui a pu lancer son propre Pod.
 
@@ -227,7 +247,12 @@ kubectl exec -n campus espion -- nc -zv -w 3 campus-postgres 5432
 
 </details>
 
-Résultat attendu : `pod/espion created`, `condition met`, puis `campus-postgres (10.43.x.x:5432) open` : un Pod qui n'a rien à voir avec l'application joint la base.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`pod/espion created`, `condition met`, puis `campus-postgres (10.43.x.x:5432) open` : un Pod qui n'a rien à voir avec l'application joint la base.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
@@ -265,7 +290,12 @@ grep -n "password" ~/formation/campus-app/campus-chart/values.yaml
 
 </details>
 
-Résultat attendu : `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password` trois fois : décodé, dans `env`, dans `values.yaml`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password` trois fois : décodé, dans `env`, dans `values.yaml`.
+
+</div>
 
 **b) Objectif :** évaluer la chaîne d'approvisionnement et l'hôte : comment les images sont désignées, combien de failles elles portent, qui peut piloter Docker.
 
@@ -289,7 +319,12 @@ getent group ___
 
 </details>
 
-Résultat attendu : des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: … (HIGH: …, CRITICAL: …)`, puis la ligne `docker:x:…` suivie des comptes membres du groupe.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: … (HIGH: …, CRITICAL: …)`, puis la ligne `docker:x:…` suivie des comptes membres du groupe.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>

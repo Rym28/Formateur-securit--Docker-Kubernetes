@@ -88,7 +88,12 @@ ss -tln | grep 10250
 curl -sk https://127.0.0.1:6443/api
 ```
 
-Résultat attendu : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401`.
+
+</div>
 
 **b) Objectif :** savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
 
@@ -102,7 +107,12 @@ cat scripts/voir-identite-admin.sh
 bash scripts/voir-identite-admin.sh
 ```
 
-Résultat attendu : `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -139,7 +149,12 @@ cat scripts/voler-jeton.sh
 bash scripts/voler-jeton.sh
 ```
 
-Résultat attendu : `ca.crt  namespace  token`, puis `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…`. Le compte `default` n'a pas de droits.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`ca.crt  namespace  token`, puis `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…`. Le compte `default` n'a pas de droits.
+
+</div>
 
 **b) Objectif :** comprendre l'effet d'un seul binding trop large : créer le binding « de dépannage », puis rejouer l'attaque.
 
@@ -153,7 +168,12 @@ kubectl create clusterrolebinding debug-campus --clusterrole=cluster-admin --ser
 bash scripts/voler-jeton.sh
 ```
 
-Résultat attendu : la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé du serveur).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé du serveur).
+
+</div>
 
 **c) Objectif :** détecter le problème comme un auditeur, sans passer par le pod.
 
@@ -175,7 +195,12 @@ kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 
 </details>
 
-Résultat attendu : `yes`, puis une ligne `debug-campus … campus/default`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`yes`, puis une ligne `debug-campus … campus/default`.
+
+</div>
 
 **d) Objectif :** corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
@@ -253,7 +278,12 @@ kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus
 curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
-Résultat attendu : `No such file or directory`, `no`, puis `HTTP/1.1 200`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`No such file or directory`, `no`, puis `HTTP/1.1 200`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -367,7 +397,12 @@ kubectl auth can-i delete pods -n campus --as=system:serviceaccount:campus:dev-l
 kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:dev-lecteur
 ```
 
-Résultat attendu : `yes`, `no`, `no`, `no`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`yes`, `no`, `no`, `no`.
+
+</div>
 
 **c) Objectif :** jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
 
@@ -387,7 +422,7 @@ bash scripts/kubectl-dev.sh get secrets -n campus
 bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -427,7 +462,12 @@ Error from server (Forbidden): … cannot create resource "pods/exec" …
 sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 ```
 
-Résultat attendu : `campus_secure_password` apparaît dans les « Textes lisibles ».
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`campus_secure_password` apparaît dans les « Textes lisibles ».
+
+</div>
 
 **b) Objectif :** activer le chiffrement des Secrets (k3s redémarre, environ 30 secondes).
 
@@ -441,7 +481,12 @@ cat scripts/activer-chiffrement.sh
 bash scripts/activer-chiffrement.sh
 ```
 
-Résultat attendu : `secrets-encryption: true`, `L'API répond.`, puis `Encryption Status: Enabled`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`secrets-encryption: true`, `L'API répond.`, puis `Encryption Status: Enabled`.
+
+</div>
 
 **c) Objectif :** chiffrer aussi les Secrets déjà créés en les réécrivant, puis relire la base.
 
@@ -462,7 +507,7 @@ sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -486,7 +531,12 @@ kubectl get secret campus-postgres-secret -n campus -o yaml | grep POSTGRES_PASS
 echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
 ```
 
-Résultat attendu : `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

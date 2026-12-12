@@ -92,7 +92,12 @@ unset GRAFANA_MDP
 kubectl get pods -n supervision
 ```
 
-Résultat attendu : 5 pods `Running`, dont `prometheus-kube-prometheus-stack-prometheus-0`, `kube-prometheus-stack-grafana-…` et `…-node-exporter-…`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+5 pods `Running`, dont `prometheus-kube-prometheus-stack-prometheus-0`, `kube-prometheus-stack-grafana-…` et `…-node-exporter-…`.
+
+</div>
 
 <div class="admonition warning" markdown>
 <p class="admonition-title"><strong>Pourquoi un namespace à part ?</strong></p>
@@ -156,7 +161,12 @@ kubectl apply -f podmonitor-campus.yaml
 
 </details>
 
-Résultat attendu : des lignes `http_server_requests_seconds_count{…status="200",uri="/api/dashboard"…}`, puis `podmonitor.monitoring.coreos.com/campus-backend created`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `http_server_requests_seconds_count{…status="200",uri="/api/dashboard"…}`, puis `podmonitor.monitoring.coreos.com/campus-backend created`.
+
+</div>
 
 **b) Objectif :** vérifier en **PromQL** que Prometheus lit bien la nouvelle cible (une à deux minutes ; le script `requete-prometheus.sh` affiche une ligne par réponse).
 
@@ -180,7 +190,12 @@ bash requete-prometheus.sh '___{namespace="campus"}'
 
 </details>
 
-Résultat attendu : une ligne `… job=campus/campus-backend … pod=campus-backend-… => 1`. Relancez la dernière commande si elle n'affiche rien.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+une ligne `… job=campus/campus-backend … pod=campus-backend-… => 1`. Relancez la dernière commande si elle n'affiche rien.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -263,7 +278,12 @@ bash alertes.sh
 
 </details>
 
-Résultat attendu : `CampusBalayageAPI => inactive` et `JetonsRefusesAPIServer => inactive` : les règles sont chargées, rien d'anormal pour l'instant.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`CampusBalayageAPI => inactive` et `JetonsRefusesAPIServer => inactive` : les règles sont chargées, rien d'anormal pour l'instant.
+
+</div>
 
 | État | Sens |
 | :--- | :--- |
@@ -297,7 +317,12 @@ bash essayer-jetons.sh
 bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
 ```
 
-Résultat attendu : `30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande.
+
+</div>
 
 **b) Objectif :** jouer un balayage : depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus (`/admin`, `/.env`, `/backup.sql`…).
 
@@ -314,7 +339,12 @@ bash balayer-api.sh
 bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
 ```
 
-Résultat attendu : `Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**.
+
+</div>
 
 **c) Objectif :** voir les deux alertes se déclencher.
 
@@ -328,7 +358,12 @@ sleep 60
 bash alertes.sh
 ```
 
-Résultat attendu : `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

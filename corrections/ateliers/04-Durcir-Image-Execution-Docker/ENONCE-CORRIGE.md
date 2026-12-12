@@ -64,7 +64,12 @@ cp env.demo .env
 ls -a
 ```
 
-Résultat attendu : `.env`, `Dockerfile`, `Dockerfile.durci`, `app.py`, `jeton-prive.txt`…
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`.env`, `Dockerfile`, `Dockerfile.durci`, `app.py`, `jeton-prive.txt`…
+
+</div>
 
 ---
 
@@ -99,7 +104,12 @@ hadolint Dockerfile
 trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
 ```
 
-Résultat attendu : `1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles.
+
+</div>
 
 **b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers.
 
@@ -127,7 +137,7 @@ docker run --rm atelier04/app:avant cat /app/.env
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (extrait)</strong></summary>
 
 ```text
@@ -152,7 +162,12 @@ cat chercher-jeton.sh
 bash chercher-jeton.sh
 ```
 
-Résultat attendu : `FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien effacé.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien effacé.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -275,7 +290,12 @@ docker build -f Dockerfile.durci --secret id=jeton,src=jeton-prive.txt -t atelie
 hadolint Dockerfile.durci
 ```
 
-Résultat attendu : la construction se termine, puis hadolint n'affiche **rien** (aucune remarque).
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+la construction se termine, puis hadolint n'affiche **rien** (aucune remarque).
+
+</div>
 
 **c) Objectif :** vérifier l'intérieur de l'image durcie : son contenu, son utilisateur, et l'absence du jeton.
 
@@ -292,7 +312,12 @@ docker run --rm --entrypoint id atelier04/app:apres
 docker run --rm --entrypoint find atelier04/app:apres / -name "jeton*" 2>/dev/null
 ```
 
-Résultat attendu : `app.py` seul, puis `uid=10001(app) gid=10001(app) groups=10001(app)`, puis **aucune ligne** pour la recherche : le jeton n'est nulle part.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`app.py` seul, puis `uid=10001(app) gid=10001(app) groups=10001(app)`, puis **aucune ligne** pour la recherche : le jeton n'est nulle part.
+
+</div>
 
 **d) Objectif :** mesurer le gain : taille, utilisateur par défaut et failles graves des deux images.
 
@@ -309,7 +334,7 @@ docker inspect atelier04/app:apres | grep '"User"'
 trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:apres | grep "^Total"
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (extrait)</strong></summary>
 
 ```text
@@ -355,7 +380,12 @@ docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
 ss -tln | grep 8081
 ```
 
-Résultat attendu : `0.0.0.0:8081` : le port écoute sur toutes les adresses.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`0.0.0.0:8081` : le port écoute sur toutes les adresses.
+
+</div>
 
 **b) Objectif :** mesurer ce qu'un attaquant aurait dans ce conteneur : son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
 
@@ -375,7 +405,12 @@ docker exec app-avant sh -c 'echo "# modifié" >> /app/app.py'
 docker rm -f app-avant
 ```
 
-Résultat attendu : `uid=0(root)`, une valeur `CapEff` **non nulle**, et aucune erreur : le code est modifiable.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`uid=0(root)`, une valeur `CapEff` **non nulle**, et aucune erreur : le code est modifiable.
+
+</div>
 
 **c) Objectif :** ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
 
@@ -446,7 +481,12 @@ curl -s 127.0.0.1:8081/
 ss -tln | grep 8081
 ```
 
-Résultat attendu : `{"cle_api_configuree":true,"service":"atelier04-api","uid":10001}`, puis `127.0.0.1:8081`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`{"cle_api_configuree":true,"service":"atelier04-api","uid":10001}`, puis `127.0.0.1:8081`.
+
+</div>
 
 **f) Objectif :** prouver que chaque protection tient : aucune capability, code non modifiable, clé absente des variables.
 
@@ -466,7 +506,7 @@ docker exec app-durcie sh -c 'echo x >> /app/app.py'
 docker inspect app-durcie | grep API_KEY
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu (extrait)</strong></summary>
 
 ```text

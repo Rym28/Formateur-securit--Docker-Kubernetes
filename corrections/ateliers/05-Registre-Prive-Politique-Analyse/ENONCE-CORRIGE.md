@@ -89,7 +89,12 @@ cd ~/atelier05
 cat backend/Dockerfile
 ```
 
-Résultat attendu : un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimale.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimale.
+
+</div>
 
 ---
 
@@ -203,7 +208,12 @@ docker run --rm --entrypoint id campus/backend:1.1.0
 docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
 ```
 
-Résultat attendu : `uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
+
+</div>
 
 **e) Objectif :** mesurer le gain en failles graves corrigeables, dans le **système** (`os`) puis dans les **bibliothèques** (`library`), avant puis après.
 
@@ -220,7 +230,7 @@ bash compter-failles.sh regaieg/campus:backend-1.0.0
 bash compter-failles.sh campus/backend:1.1.0
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -301,7 +311,12 @@ docker rm -f -v registre-ouvert
 docker rmi 127.0.0.1:5000/campus/backend:1.1.0
 ```
 
-Résultat attendu : `NAME="Alpine Linux"`. Le registre n'a demandé l'identité de personne.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`NAME="Alpine Linux"`. Le registre n'a demandé l'identité de personne.
+
+</div>
 
 **d) Objectif :** lancer un registre privé, avec un compte `campus-ci` et un mot de passe aléatoire, et vérifier qu'il refuse les anonymes.
 
@@ -318,7 +333,12 @@ bash lancer-registre.sh
 curl -s -i http://127.0.0.1:5000/v2/_catalog | head -1
 ```
 
-Résultat attendu : `HTTP/1.1 401 Unauthorized` : le registre refuse.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`HTTP/1.1 401 Unauthorized` : le registre refuse.
+
+</div>
 
 **e) Objectif :** se connecter au registre sans exposer le mot de passe, puis y pousser le backend.
 
@@ -342,7 +362,12 @@ docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 
 </details>
 
-Résultat attendu : `Login Succeeded`, puis le nom de l'image poussée.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`Login Succeeded`, puis le nom de l'image poussée.
+
+</div>
 
 **f) Objectif :** apprendre à k3s où tirer les images du registre privé, et avec quel compte. Le script redémarre k3s ; les pods continuent de tourner.
 
@@ -391,7 +416,12 @@ bash declarer-registre-k3s.sh
 
 </details>
 
-Résultat attendu : `node/lab condition met`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`node/lab condition met`.
+
+</div>
 
 **g) Objectif :** faire tirer le backend du Campus depuis le registre privé, et vérifier qu'il tourne en non-root.
 
@@ -408,7 +438,12 @@ kubectl -n campus rollout status deployment/campus-backend --timeout=240s
 kubectl -n campus exec deploy/campus-backend -- id
 ```
 
-Résultat attendu : `successfully rolled out`, puis `uid=10001(campus)`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`successfully rolled out`, puis `uid=10001(campus)`.
+
+</div>
 
 <div class="admonition info" markdown>
 <p class="admonition-title"><strong>Authentification n'est pas autorisation</strong></p>
@@ -466,7 +501,12 @@ grep "^Total" rapport-trivy.txt
 
 </details>
 
-Résultat attendu : `1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13.
+
+</div>
 
 **b) Objectif :** lire une exception datée, puis produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
 
@@ -490,7 +530,12 @@ grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
 
 </details>
 
-Résultat attendu : des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -646,7 +691,7 @@ git push -u origin main
 
 **Navigateur (Bitbucket, dépôt `campus-backend`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul (3 à 5 minutes : il compile le backend), puis devient **rouge**. Cliquez dessus et lisez le journal.
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #1 est rouge, dès la barrière 1</strong></summary>
 
 * `docker build` et `docker save` passent.
@@ -677,7 +722,7 @@ git commit -m "fix: Dockerfile durci (non-root, JRE Alpine)"
 git push
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #2 passe la barrière 1, puis s'arrête à la barrière 2</strong></summary>
 
 * La barrière 1 n'affiche aucune faille du système : le Dockerfile durci a fait son travail.

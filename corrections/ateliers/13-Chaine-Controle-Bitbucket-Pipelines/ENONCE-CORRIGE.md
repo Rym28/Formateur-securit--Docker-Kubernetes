@@ -76,7 +76,7 @@ bash ~/formation/ateliers/13-Chaine-Controle-Bitbucket-Pipelines/scripts/prepare
 cp -r ~/formation/ateliers/13-Chaine-Controle-Bitbucket-Pipelines/starter ~/atelier13
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 Les lignes `[OK]` s'enchaînent de `1/9` à `9/9` (dont `cosign v2.4.1`), puis :
@@ -148,7 +148,12 @@ Le jeton du déployeur a expiré (après une nuit, par exemple) ? Relancer le sc
 ssh -T git@ssh.bitbucket.org
 ```
 
-Résultat attendu : `authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
+
+</div>
 
 <details class="tip" markdown>
 <summary><strong>La connexion est refusée : recréer la clé</strong></summary>
@@ -222,7 +227,12 @@ git remote add origin git@ssh.bitbucket.org:<espace>/campus-portal.git
 git push -u origin main
 ```
 
-Résultat attendu : dans **Bitbucket**, l'onglet **Source** montre `backend`, `frontend` et `campus-chart`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+dans **Bitbucket**, l'onglet **Source** montre `backend`, `frontend` et `campus-chart`.
+
+</div>
 
 ![Onglet Source du dépôt campus-portal : dossiers backend, campus-chart et frontend](images/atelier13-05-depot-source.png)
 
@@ -256,7 +266,12 @@ sudo -iu bbrunner
 1. Attendez la ligne `ONLINE` dans le journal du runner.
 2. Détachez la session tmux : `Ctrl+B`, puis `D`. Le runner continue de tourner (`tmux attach -t runner` pour y revenir).
 
-Résultat attendu : dans **Bitbucket**, page **Runners**, le runner `lab` est **ONLINE**, avec les étiquettes `self.hosted` et `linux.shell`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+dans **Bitbucket**, page **Runners**, le runner `lab` est **ONLINE**, avec les étiquettes `self.hosted` et `linux.shell`.
+
+</div>
 
 ![Page Runners : le runner de dépôt lab, étiquettes self.hosted et linux.shell, statut ONLINE](images/atelier13-07-runner-online.png)
 
@@ -292,7 +307,12 @@ kubectl --kubeconfig ~/.kube/campus-deployer.yaml auth can-i list pods -n kube-s
 exit
 ```
 
-Résultat attendu : `yes`, puis `no`, puis `no`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`yes`, puis `no`, puis `no`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -357,7 +377,7 @@ ls -l ~/.cosign
 exit
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -385,7 +405,12 @@ sudo cat /home/bbrunner/.cosign/cosign.pub > ~/campus-portal/cosign.pub
 cat ~/campus-portal/cosign.pub
 ```
 
-Résultat attendu : un bloc `-----BEGIN PUBLIC KEY-----` … `-----END PUBLIC KEY-----`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un bloc `-----BEGIN PUBLIC KEY-----` … `-----END PUBLIC KEY-----`.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -539,7 +564,7 @@ cp --update=none ~/atelier13/CHAINE-CONTROLE.md ~/livrables/
 micro ~/livrables/CHAINE-CONTROLE.md
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #1 échoue, à deux endroits</strong></summary>
 
 | Step | Verdict | Ce que dit le journal |
@@ -598,7 +623,12 @@ cp ~/atelier13/correctifs/backend.Dockerfile backend/Dockerfile
 cp ~/atelier13/correctifs/frontend.Dockerfile frontend/Dockerfile
 ```
 
-Résultat attendu : le `diff` montre l'ajout de `apt-get upgrade` et de `USER 10001:10001`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+le `diff` montre l'ajout de `apt-get upgrade` et de `USER 10001:10001`.
+
+</div>
 
 **b) Objectif :** corriger les bibliothèques Java par la montée de version Spring Boot `3.2.4` → `4.2.0`, préparée par l'équipe de développement.
 
@@ -627,7 +657,12 @@ cp ~/atelier13/correctifs/trivyignore .trivyignore
 micro .trivyignore
 ```
 
-Résultat attendu : deux lignes du type `KSV-0014 exp:2027-01-11`, chacune sous sa justification. À cette date, Trivy signalera de nouveau le problème : l'exception ne s'oublie pas.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+deux lignes du type `KSV-0014 exp:2027-01-11`, chacune sous sa justification. À cette date, Trivy signalera de nouveau le problème : l'exception ne s'oublie pas.
+
+</div>
 
 **d) Objectif :** pousser les corrections et voir le pipeline **#2** passer au vert.
 
@@ -646,7 +681,7 @@ git push
 
 Pendant le pipeline **#2**, remplissez les parties 2, 3 et 4 du livrable.
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #2 est vert</strong></summary>
 
 Les cinq steps sont verts. Le scan du step 4 n'affiche plus que le tableau `Report Summary`, avec `0` partout, et l'onglet **Artifacts** propose `sbom-backend.cdx.json`.
@@ -696,7 +731,7 @@ git reset --hard origin/main
 git switch dev
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -763,7 +798,7 @@ curl -s http://127.0.0.1:30080/api/dashboard
 
 </details>
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -811,7 +846,7 @@ REF=$(kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.templa
 cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -841,7 +876,8 @@ docker push -q 127.0.0.1:5000/campus/backend:pirate
 cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true 127.0.0.1:5000/campus/backend:pirate
 ```
 
-Résultat attendu (mesuré sur la machine de lab) :
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu (mesuré sur la machine de lab)</strong></p>
 
 ```text
 Error: no signatures found
@@ -849,6 +885,8 @@ main.go:69: error during command execution: no signatures found
 ```
 
 Le code de retour vaut `10`, différent de 0 : le step 7 aurait refusé de déployer cette image.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

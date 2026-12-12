@@ -89,7 +89,7 @@ curl -fsSL https://raw.githubusercontent.com/Rym28/-Dawan-Formation-S-curit-Dock
 
 **Laissez CloudShell ouvert** pendant ces 4 minutes : les étapes `[1/5]` à `[5/5]` défilent, puis l'installation sur `lab` (`1/9` à `9/9`).
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -168,7 +168,7 @@ bash ~/formation/ateliers/00-Environnement-k3s/scripts/verifier-lab.sh
 kubectl get pods -n kube-system
 ```
 
-<details class="example" markdown>
+<details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
@@ -255,7 +255,12 @@ Add-Content -Path $HOME\.ssh\config -Encoding ascii -Value "", "Host lab", "  Ho
 ssh lab
 ```
 
-Résultat attendu : l'invite devient `ubuntu@lab:~$`. C'est la même machine que depuis CloudShell : les blocs **Terminal `lab`** se tapent dans l'une ou l'autre session.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+l'invite devient `ubuntu@lab:~$`. C'est la même machine que depuis CloudShell : les blocs **Terminal `lab`** se tapent dans l'une ou l'autre session.
+
+</div>
 
 <details class="tip" markdown>
 <summary><strong>Indice : la connexion depuis le PC échoue</strong></summary>

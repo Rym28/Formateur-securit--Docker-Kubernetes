@@ -62,7 +62,12 @@ kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=240s
 ```
 
-Résultat attendu : `deployment.apps/… condition met` pour chaque composant.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`deployment.apps/… condition met` pour chaque composant.
+
+</div>
 
 ---
 
@@ -106,7 +111,12 @@ kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un
 kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s/k3s.yaml
 ```
 
-Résultat attendu : `lab`, `root`, `1`. Depuis un pod, vous êtes root sur le nœud.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`lab`, `root`, `1`. Depuis un pod, vous êtes root sur le nœud.
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -155,7 +165,12 @@ kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted
 
 </details>
 
-Résultat attendu : la simulation affiche `Warning: existing pods in namespace "campus" violate…` avec la liste des pods non conformes ; le passage en `baseline` signale le pod `evasion`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+la simulation affiche `Warning: existing pods in namespace "campus" violate…` avec la liste des pods non conformes ; le passage en `baseline` signale le pod `evasion`.
+
+</div>
 
 **b) Objectif :** vérifier que le pod d'évasion ne peut plus être créé.
 
@@ -169,7 +184,12 @@ kubectl delete pod evasion -n campus --grace-period=1
 kubectl apply -f manifests/pod-evasion.yaml
 ```
 
-Résultat attendu : `pods "evasion" is forbidden: violates PodSecurity "baseline:latest": host namespaces (hostPID=true), hostPath volumes…`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`pods "evasion" is forbidden: violates PodSecurity "baseline:latest": host namespaces (hostPID=true), hostPath volumes…`
+
+</div>
 
 ---
 
@@ -282,7 +302,12 @@ kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
 curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
 ```
 
-Résultat attendu : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `200`.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`10001`, puis `touch: /app/pirate: Read-only file system`, puis `200`.
+
+</div>
 
 **c) Objectif :** verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
 
@@ -299,7 +324,12 @@ kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricte
 kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
 ```
 
-Résultat attendu : `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…`
+
+</div>
 
 **d) Objectif :** comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
 
@@ -319,7 +349,12 @@ kubectl get events -n campus | grep FailedCreate
 kubectl delete deployment test-deploy -n campus
 ```
 
-Résultat attendu : `test-deploy   0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`test-deploy   0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`
+
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -371,7 +406,12 @@ bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
-Résultat attendu : `OUVERT` deux fois.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`OUVERT` deux fois.
+
+</div>
 
 **c) Objectif :** tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
 
@@ -394,7 +434,12 @@ bash scripts/tester.sh pirate campus-postgres 5432
 curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
 ```
 
-Résultat attendu : `fermé`, puis `000` ou `50x` : tout est coupé, Campus compris.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`fermé`, puis `000` ou `50x` : tout est coupé, Campus compris.
+
+</div>
 
 **d) Objectif :** rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
 
@@ -494,7 +539,12 @@ bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
-Résultat attendu : `200`, puis `fermé` deux fois.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`200`, puis `fermé` deux fois.
+
+</div>
 
 <div class="admonition warning" markdown>
 <p class="admonition-title"><strong>Le piège des labels</strong></p>
