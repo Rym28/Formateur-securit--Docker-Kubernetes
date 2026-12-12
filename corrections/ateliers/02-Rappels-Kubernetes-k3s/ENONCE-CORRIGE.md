@@ -13,7 +13,7 @@
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
 * Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
-* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau sous la consigne dit ce qu'il faut écrire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau dit ce qu'il faut écrire, et l'**Indice** replié montre le squelette du fichier.
 * Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
 * Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
@@ -196,15 +196,39 @@ Résultat attendu : `No resources found in campus-dev namespace.`
 
 **a) Objectif :** faire tourner la base, puis l'API en deux copies surveillées par un Deployment. L'API met environ une minute à démarrer.
 
-Dans `3-backend.yaml`, trois valeurs ont été remplacées par `???` :
+**1. Créer la base de données**
 
-| Ligne avec `???` | Ce qu'il faut écrire |
+**Terminal `lab`**
+
+```bash
+# Affiche le fichier de la base (un Deployment et un Service « postgres »)
+cat 2-postgres-dev.yaml
+
+# Crée la base et son Service
+kubectl apply -n campus-dev -f 2-postgres-dev.yaml
+```
+
+**2. Compléter le fichier de l'API**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier de l'API dans l'éditeur micro
+micro 3-backend.yaml
+```
+
+**À faire :** dans `micro`, remplacez les trois `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
 | :--- | :--- |
-| `replicas: ???` | l'API doit tourner en **deux** copies |
-| `maxUnavailable: ???` | pendant une mise à jour, **aucune** copie prête ne doit manquer |
-| `app: ???` (sous `matchLabels`) | l'étiquette que portent les Pods de l'API (regardez le `template`, plus bas dans le fichier) |
+| `replicas: ???` | le nombre de copies voulu : l'API doit tourner en **deux** copies |
+| `maxUnavailable: ???` | le nombre de copies prêtes qui peuvent manquer pendant une mise à jour : **aucune** |
+| `app: ???` (sous `matchLabels`) | l'étiquette des Pods de l'API, écrite plus bas dans le fichier, sous `template` |
 
-**À faire :** ouvrez `3-backend.yaml` dans `micro` (commande ci-dessous). Le début du fichier ressemble à ce squelette : remplacez chaque `???`, sans toucher à l'indentation.
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
+
+Le début de `3-backend.yaml` ressemble à ceci. Les trois lignes à compléter sont marquées `???`.
 
 ```yaml
 apiVersion: apps/v1
@@ -226,7 +250,7 @@ spec:
   template:                     # modèle des Pods
     metadata:
       labels:
-        app: campus-backend
+        app: campus-backend     # ← l'étiquette des Pods
     spec:
       containers:
       - name: campus-backend
@@ -234,18 +258,16 @@ spec:
         …
 ```
 
+* `replicas` et `maxUnavailable` attendent des **nombres**.
+* Le `selector` doit reprendre **exactement** l'étiquette du `template` : sinon, `kubectl apply` refuse le fichier.
+
+</details>
+
+**3. Créer l'API et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Affiche le fichier de la base (un Deployment et un Service « postgres »)
-cat 2-postgres-dev.yaml
-
-# Crée la base et son Service
-kubectl apply -n campus-dev -f 2-postgres-dev.yaml
-
-# Ouvre le fichier de l'API : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
-micro 3-backend.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' 3-backend.yaml
 
@@ -259,14 +281,7 @@ kubectl rollout status deployment/campus-backend -n campus-dev --timeout=180s
 kubectl get deployment,replicaset,pods -n campus-dev
 ```
 
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Le `selector` d'un Deployment doit reprendre **exactement** l'étiquette écrite dans `template.metadata.labels` : sinon, `kubectl apply` refuse le fichier.
-* `maxUnavailable` compte des Pods : la valeur cherchée est un nombre.
-* Si `rollout status` ne se termine pas, relisez votre fichier : `kubectl apply` affiche l'erreur.
-
-</details>
+Si `rollout status` ne se termine pas, relisez votre fichier : `kubectl apply` affiche l'erreur.
 
 Résultat attendu : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running`.
 
@@ -360,12 +375,26 @@ campus-backend   3/3     …   regaieg/campus:backend-1.0.0
 
 **a) Objectif :** donner à l'API un nom et une adresse stables, le Service `campus-backend`, et voir quels Pods il a trouvés.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
-| :--- | :--- |
-| `app: ???` (sous `selector`) | l'étiquette des Pods de l'API, celle de l'exercice 2 |
-| `targetPort: ???` | le port sur lequel le conteneur de l'API écoute (`containerPort` dans `3-backend.yaml`) |
+**1. Compléter le fichier du Service**
 
-**À faire :** ouvrez `4-service-backend.yaml` dans `micro`. Le fichier ressemble à ce squelette : remplacez chaque `???`.
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier du Service dans l'éditeur micro
+micro 4-service-backend.yaml
+```
+
+**À faire :** dans `micro`, remplacez les deux `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
+| :--- | :--- |
+| `app: ???` (sous `selector`) | l'étiquette des Pods de l'API, la même qu'à l'exercice 2 |
+| `targetPort: ???` | le port où le conteneur de l'API écoute (`containerPort` dans `3-backend.yaml`) |
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
+
+`4-service-backend.yaml` ressemble à ceci. Les deux lignes à compléter sont marquées `???`.
 
 ```yaml
 apiVersion: v1
@@ -381,12 +410,16 @@ spec:
     targetPort: 8080             # port du conteneur
 ```
 
+* Pour retrouver le port du conteneur : `grep containerPort 3-backend.yaml`.
+* Un Service sans Pod derrière ne répond pas : c'est presque toujours un `selector` qui ne correspond à aucune étiquette.
+
+</details>
+
+**2. Créer le Service et voir les Pods qu'il a trouvés**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre le fichier du Service : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
-micro 4-service-backend.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' 4-service-backend.yaml
 
@@ -403,7 +436,6 @@ kubectl get endpoints campus-backend -n campus-dev
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Un Service sans Pod derrière ne répond pas : c'est presque toujours un `selector` qui ne correspond à aucune étiquette.
 * La liste des adresses réelles derrière un Service s'appelle ses **points de terminaison**, en anglais (au pluriel).
 
 </details>
@@ -448,12 +480,26 @@ Résultat attendu : `{"departments":3,"publishedOffers":3,…}` : les données d
 
 **a) Objectif :** ouvrir le site du Campus hors du cluster, sur le port 30088 de la machine.
 
-| Ligne avec `???` | Ce qu'il faut écrire |
-| :--- | :--- |
-| `type: ???` | le type de Service qui ouvre un port **sur le nœud** |
-| `nodePort: ???` | le port ouvert sur le nœud, celui que la suite de l'exercice appelle |
+**1. Compléter le fichier du frontend**
 
-**À faire :** ouvrez `5-frontend.yaml` dans `micro`. Le Deployment du frontend est complet ; le Service, à la fin du fichier, ressemble à ce squelette : remplacez chaque `???`.
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier du frontend dans l'éditeur micro
+micro 5-frontend.yaml
+```
+
+**À faire :** le Deployment du frontend est complet. Descendez jusqu'au **Service**, à la fin du fichier : remplacez ses deux `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
+| :--- | :--- |
+| `type: ???` | le type de Service qui ouvre un port **sur la machine** |
+| `nodePort: ???` | le port à ouvrir sur la machine : **30088** |
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du Service</strong></summary>
+
+La fin de `5-frontend.yaml` ressemble à ceci. Les deux lignes à compléter sont marquées `???`.
 
 ```yaml
 apiVersion: v1
@@ -470,12 +516,15 @@ spec:
     nodePort: 30088               # 3. port ouvert sur le nœud (plage 30000-32767)
 ```
 
+* Quatre types d'ouverture, du plus fermé au plus ouvert : ClusterIP, celui qui ouvre un port sur le nœud, LoadBalancer, puis l'Ingress.
+
+</details>
+
+**2. Créer le frontend et l'appeler**
+
 **Terminal `lab`**
 
 ```bash
-# Ouvre le fichier du frontend : remplacez les deux ??? du Service, puis Ctrl+S et Ctrl+Q
-micro 5-frontend.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' 5-frontend.yaml
 
@@ -494,14 +543,6 @@ curl -s localhost:30088 | grep title
 # Appelle l'API à travers le frontend
 curl -s localhost:30088/api/dashboard
 ```
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Quatre types d'ouverture, du plus fermé au plus ouvert : ClusterIP, celui qui ouvre un port sur le nœud, LoadBalancer, puis l'Ingress.
-* Le port du nœud est choisi entre 30000 et 32767 : la commande `curl` de ce bloc vous le donne.
-
-</details>
 
 Résultat attendu : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1.
 
