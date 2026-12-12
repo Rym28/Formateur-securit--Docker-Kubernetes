@@ -632,14 +632,14 @@ Chaque adresse appartient à une carte réseau. Seule la première est une vraie
 | `10.42.0.1` | `cni0` | la même chose pour Kubernetes : chaque Pod de la machine reçoit une adresse `10.42.0.x` (celles de `kubectl get pods -o wide`), et celle-ci est sa porte de sortie |
 | `10.42.0.0` | `flannel.1` | le tunnel de Flannel, le réseau de k3s : il relie les Pods de machines **différentes** du cluster ; avec une seule machine, il est là mais sert peu |
 
-Pour voir le nom de chaque carte à côté de son adresse : `ip -br addr`.
+Pour voir le nom de chaque carte à côté de son adresse : `ip -br -4 addr` (`-br` : une ligne par carte ; `-4` : adresses IPv4 seulement). Mesuré sur la machine de lab :
 
 ```text
-lo         UNKNOWN  127.0.0.1/8
-ens5       UP       172.31.43.154/20
-docker0    UP       172.17.0.1/16
-flannel.1  UNKNOWN  10.42.0.0/32
-cni0       UP       10.42.0.1/24
+lo               UNKNOWN        127.0.0.1/8
+ens5             UP             172.31.43.154/20 metric 100
+docker0          UP             172.17.0.1/16
+flannel.1        UNKNOWN        10.42.0.0/32
+cni0             UP             10.42.0.1/24
 ```
 
 Puis `curl` sur la première adresse affiche le titre `Campus Summer Portal`. Jusqu'ici, vous appeliez `localhost` (« moi-même ») ; le site répond aussi sur l'adresse tournée vers le réseau. Le NodePort est donc ouvert sur **toutes** les adresses de la machine, à l'inverse du `127.0.0.1:8080` de l'Atelier 01. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.

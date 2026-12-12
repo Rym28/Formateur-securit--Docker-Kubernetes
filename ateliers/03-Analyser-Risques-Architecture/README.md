@@ -117,22 +117,50 @@ curl -sk https://localhost:___/version
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* L'objet qui donne une adresse stable à des Pods s'écrit en entier ou en abrégé (trois lettres) dans `kubectl get`.
-* Le port de l'API Kubernetes fait partie des ports à reconnaître du rappel Linux et réseau : quatre chiffres, qui commencent par 6.
+* Les Services : `kubectl get services`, ou en abrégé `kubectl get svc` (Atelier 02, exercice 3).
+* Le port de l'API Kubernetes est `6443` (cours, « Linux et réseau : l’essentiel »).
 
 </details>
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-l'API (`6443`) et le kubelet (`10250`) écoutent sur toutes les adresses ; `campus-postgres` est un `NodePort` (`5432:30432/TCP`).
+`ss -tln` : l'API (`6443`) et le kubelet (`10250`) écoutent sur toutes les adresses (`*` ou `0.0.0.0`).
+
+`kubectl get svc -A` (mesuré sur une machine de lab ; les adresses `10.43.x.x` changent) :
+
+```text
+NAMESPACE     NAME              TYPE           CLUSTER-IP      EXTERNAL-IP     PORT(S)                      AGE
+campus        campus-backend    ClusterIP      10.43.77.244    <none>          8080/TCP                     8m10s
+campus        campus-frontend   NodePort       10.43.5.233     <none>          8080:30080/TCP               8m10s
+campus        campus-postgres   NodePort       10.43.214.143   <none>          5432:30432/TCP               8m10s
+default       kubernetes        ClusterIP      10.43.0.1       <none>          443/TCP                      3h21m
+kube-system   kube-dns          ClusterIP      10.43.0.10      <none>          53/UDP,53/TCP,9153/TCP       3h21m
+kube-system   metrics-server    ClusterIP      10.43.177.119   <none>          443/TCP                      3h21m
+kube-system   traefik           LoadBalancer   10.43.164.240   172.31.33.123   80:31556/TCP,443:32678/TCP   3h21m
+```
+
+| Service | Type | Publié sur la machine ? |
+| :--- | :--- | :--- |
+| `campus-backend`, `kubernetes`, `kube-dns`, `metrics-server` | `ClusterIP` | **non** : joignables seulement dans le cluster |
+| `campus-frontend` | `NodePort` | **oui**, port `30080` |
+| `campus-postgres` | `NodePort` | **oui**, port `30432` : la **base de données** est publiée |
+| `traefik` | `LoadBalancer` | **oui**, ports `80` et `443`, sur l'adresse de la machine (`EXTERNAL-IP`) |
+
+`curl …/version` : `"message": "Unauthorized"`, `"code": 401`. L'API refuse sans identifiant, mais elle **répond** : un robot sait qu'elle est là.
 
 </div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-Quels services seraient joignables si le pare-feu AWS s'ouvrait par erreur ? Lequel est le plus dangereux ?
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de `~/livrables/RISQUES.md` : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+
+| Commande | Ce que vous voyez | La question de l'expert |
+| :--- | :--- | :--- |
+| `ss -tln` | `6443` (API) et `10250` (kubelet) écoutent sur **toutes** les adresses | Si le pare-feu AWS s'ouvre par erreur, qui peut frapper à ces portes ? |
+| `kubectl get svc -A` | `campus-postgres` en `NodePort` `30432`, `campus-frontend` en `30080`, `traefik` sur `80`/`443` | Lequel de ces Services ne devrait **jamais** sortir du cluster ? Que tente un robot qui le trouve ? |
+| `curl …/version` | `401 Unauthorized`, mais l'API **répond** | Que gagne un robot à savoir que l'API Kubernetes est là ? Que tentera-t-il ensuite ? |
 
 </div>
 
@@ -257,7 +285,16 @@ kubectl exec -n campus espion -- nc -zv -w 3 campus-postgres 5432
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-Root, jeton monté, écriture possible, aucune limite, réseau ouvert : pour chacun, qu'en fait l'attaquant ?
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de `~/livrables/RISQUES.md` : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+
+| Commande | Ce que vous voyez | La question de l'expert |
+| :--- | :--- | :--- |
+| `kubectl exec … id` | `uid=0(root)` | Que peut faire root dans le conteneur ? Et si une faille du noyau le laisse sortir ? |
+| `ls …/serviceaccount/` | `ca.crt  namespace  token` : le jeton est monté | Avec ce jeton, que peut demander l'attaquant à l'API Kubernetes ? |
+| `touch /app-modifiee` | aucune erreur : la racine du conteneur est modifiable | Que peut-il déposer ou modifier : un outil, un script, le code de l'application ? |
+| `grep resources` | `resources: {}` : aucune limite | S'il lance un mineur de cryptomonnaie, qui en souffre ? |
+| `nc … campus-postgres 5432` (frontend, puis espion) | `open` depuis **n'importe quel** Pod | Une fois dans un Pod, que tente-t-il sur la base ? |
+| `kubectl get networkpolicy -A` | `No resources found` | Quelle barrière manque pour l'arrêter ? |
 
 </div>
 
@@ -329,7 +366,16 @@ des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: �
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-Le chemin du mot de passe, les images par tag, le nombre de failles HIGH et CRITICAL, le groupe `docker`.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de `~/livrables/RISQUES.md` : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+
+| Commande | Ce que vous voyez | La question de l'expert |
+| :--- | :--- | :--- |
+| `kubectl get secret …`, puis le décodage `base64 -d` | le mot de passe en base64, lisible en une commande | Qui peut lire ce Secret ? Que fait-il de ce mot de passe ? |
+| `kubectl exec … env` (filtré sur `password`) | le mot de passe en clair dans les variables du backend | Un attaquant dans le Pod le voit-il ? Et `kubectl describe`, les journaux ? |
+| `grep -n "password" …/values.yaml` | le mot de passe écrit dans Git | Qui a accès au dépôt, et à tout son historique ? |
+| images des Deployments | des **tags** (`backend-1.0.0`), pas de digest | Si quelqu'un remplace l'image dans le registre sous le même tag, qui s'en aperçoit ? |
+| bilan du scan Trivy | des failles `HIGH` et `CRITICAL` | Lesquelles sont exploitables depuis Internet ? |
+| `getent group docker` | les comptes membres du groupe `docker` | Ces comptes sont-ils root sur la machine ? Pourquoi ? |
 
 </div>
 

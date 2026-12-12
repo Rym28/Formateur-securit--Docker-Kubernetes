@@ -76,6 +76,31 @@ Réponses :
 
 ---
 
+## Questions de l'expert : réponses attendues (encadrés « À noter dans le registre »)
+
+**Exercice 1**
+* `6443` / `10250` sur toutes les adresses : seul le pare-feu AWS les protège ; ouvert par erreur, un robot les trouve en minutes et tente les failles connues de l'API et du kubelet.
+* `campus-postgres` en NodePort : la base ne doit **jamais** sortir du cluster ; un robot tente les mots de passe par défaut (`postgres`/`postgres`…), puis vole les données.
+* `401` sur `/version` : l'API se signale ; le robot sait que c'est un Kubernetes et cherche une version vulnérable ou un accès anonyme mal fermé.
+  > *À dire :* « Un robot ne cherche pas votre entreprise : il cherche des portes ouvertes. Chaque port qui répond, même par un refus, le fait rester. »
+
+**Exercice 2**
+* root : il lit tout dans le conteneur, installe des outils, et une faille du noyau ou de runc le fait sortir sur la machine.
+* jeton monté : il parle à l'API avec l'identité du Pod ; selon le RBAC, il lit des Secrets ou crée des Pods.
+* écriture possible : il dépose un outil (scanner, mineur) ou modifie l'application pour piéger les utilisateurs.
+* aucune limite : un mineur prend toute la machine, tous les services ralentissent.
+* `open` sur 5432 depuis n'importe quel Pod, aucune NetworkPolicy : il rebondit sur la base et teste le mot de passe ; il manque un default-deny réseau.
+  > *À dire :* « Entrer dans un Pod, c'est le début. Ce qui compte, c'est ce qu'il peut faire ensuite : chaque réglage absent est une marche de plus pour l'attaquant. »
+
+**Exercice 3**
+* Secret en base64 : quiconque peut lire le Secret (RBAC trop large) a le mot de passe.
+* mot de passe en variable d'environnement : visible par un attaquant dans le Pod, et dans `kubectl describe` ou certains journaux.
+* mot de passe dans `values.yaml` : publié à tous ceux qui lisent le dépôt, pour toujours dans l'historique Git.
+* images par tag : une image remplacée dans le registre passe inaperçue ; seul le digest le garantit.
+* failles HIGH/CRITICAL : celles des composants exposés (Tomcat, bibliothèques web) sont exploitables à distance.
+* groupe `docker` : ses membres lancent `docker run -v /:/hote` et sont donc root sur la machine.
+  > *À dire :* « Un mot de passe qu'on retrouve à trois endroits, c'est trois fuites possibles. L'expert suit le secret partout où il passe. »
+
 ## Pour le formateur
 
 ### Registre attendu (au moins 8 risques)
