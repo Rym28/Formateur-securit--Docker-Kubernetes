@@ -123,7 +123,7 @@ docker run --rm atelier04/app:avant cat /app/.env
 <summary><strong>Indice</strong></summary>
 
 * Une instruction `ENV` est gravée dans les **métadonnées** de l'image : la commande qui affiche tout le détail d'une image ou d'un conteneur les montre en clair.
-* La commande qui liste les couches d'une image porte le nom anglais de l'**historique**.
+* `docker history` liste les couches d'une image.
 
 </details>
 

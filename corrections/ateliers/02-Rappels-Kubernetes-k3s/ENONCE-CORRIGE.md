@@ -101,7 +101,7 @@ kubectl logs frontend-test -n campus-dev --tail 5
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Façon **déclarative** : on donne un fichier, Kubernetes calcule ce qu'il faut créer ou changer. Le verbe veut dire « appliquer » en anglais.
+* Façon **déclarative** : `kubectl apply -f <fichier>`. Kubernetes calcule ce qu'il faut créer ou changer (cours, « Pas 5 · Impératif ou déclaratif »).
 
 </details>
 
@@ -321,7 +321,7 @@ kubectl get pods -n campus-dev -l app=campus-backend
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Changer le nombre de copies, c'est changer l'**échelle** du Deployment : le verbe en porte le nom anglais.
+* Changer le nombre de copies : `kubectl scale` (cours, « Pas 7 · Scaler, mettre à jour, revenir »).
 
 </details>
 
@@ -354,7 +354,7 @@ kubectl get deployment campus-backend -n campus-dev -o wide
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* `rollout status` suit un déploiement, `rollout history` liste les versions. Pour **annuler** le dernier changement, le mot anglais est celui de « défaire ».
+* `rollout status` suit un déploiement, `rollout history` liste les versions, `rollout undo` revient à la version précédente (cours, « Pas 7 »).
 
 </details>
 
@@ -454,7 +454,7 @@ kubectl get endpoints campus-backend -n campus-dev
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* La liste des adresses réelles derrière un Service s'appelle ses **points de terminaison**, en anglais (au pluriel).
+* Les adresses des Pods derrière un Service : `kubectl get endpoints` (cours, « Pas 9 · Lire un Service »).
 
 </details>
 

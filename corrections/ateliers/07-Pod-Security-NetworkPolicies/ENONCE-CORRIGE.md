@@ -150,7 +150,7 @@ kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Pod Security Admission a trois modes : l'un **bloque**, l'un **avertit** (`warn`, ligne suivante), l'un **note dans l'audit** (`audit`). Celui qui bloque veut dire « faire respecter » en anglais.
+* Pod Security Admission a trois modes : `enforce` **bloque**, `warn` **avertit**, `audit` **note dans l'audit** (cours, « Pod Security Admission »).
 * La simulation de la ligne précédente utilise déjà ce mode.
 
 </details>
@@ -468,7 +468,7 @@ kubectl apply -f manifests/netpol-03-base.yaml
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Les deux sens s'écrivent en anglais, avec une majuscule : la sortie et l'entrée. Le socle (`netpol-01-socle.yaml`) les cite tous les deux.
+* Les deux sens sont `Ingress` (entrée) et `Egress` (sortie). Le socle (`netpol-01-socle.yaml`) les cite tous les deux.
 * Une NetworkPolicy désigne des Pods par leur **étiquette** : celle du backend apparaît déjà dans la première règle du fichier.
 
 </details>

@@ -424,8 +424,8 @@ grep -c '???' bitbucket-pipelines.yml
 <summary><strong>Indice</strong></summary>
 
 * Relisez la slide « La chaîne DevSecOps en sept steps » : chaque step y figure avec sa commande.
-* Cosign a deux sous-commandes en anglais : l'une pour **signer**, l'autre pour **vérifier**. Vous les avez lues dans le cours de module 2.
-* Dans Bitbucket, un step qui attend un clic se déclenche « à la main » : le mot anglais va après `trigger:`.
+* Cosign a deux sous-commandes : `cosign sign` pour signer, `cosign verify` pour vérifier (cours, « Prouver la provenance avec Cosign »).
+* Dans Bitbucket, un step qui attend un clic s'écrit `trigger: manual` (cours, « CI/CD avec Bitbucket Pipelines »).
 * Un booléen YAML s'écrit `true` ou `false`.
 
 </details>
@@ -759,7 +759,7 @@ curl -s http://127.0.0.1:30080/api/dashboard
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Par défaut, `docker images` n'affiche pas les empreintes. L'option porte le nom anglais de l'empreinte, au pluriel.
+* Par défaut, `docker images` n'affiche pas les empreintes : ajoutez `--digests`.
 
 </details>
 

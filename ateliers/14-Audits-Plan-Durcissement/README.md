@@ -326,7 +326,7 @@ kubectl label namespace campus pod-security.kubernetes.io/enforce=___ pod-securi
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Les deux profils PSA du cours : le profil de **base**, puis le profil **restreint**. Leurs noms anglais s'écrivent en minuscules (tableau des quick wins ci-dessus, ligne B).
+* Les deux profils PSA du cours : `baseline`, puis `restricted` (tableau des quick wins ci-dessus, ligne B).
 
 </details>
 

@@ -176,7 +176,7 @@ bash requete-prometheus.sh '___{namespace="campus"}'
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Pour chaque cible, Prometheus crée lui-même une métrique de deux lettres : 1 si la cible répond, 0 sinon. Son nom veut dire « debout, en marche » en anglais.
+* Pour chaque cible, Prometheus crée lui-même la métrique `up` : 1 si la cible répond, 0 sinon.
 
 </details>
 

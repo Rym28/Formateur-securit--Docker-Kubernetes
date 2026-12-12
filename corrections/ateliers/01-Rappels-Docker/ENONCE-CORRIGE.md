@@ -285,7 +285,7 @@ docker history annonces:1.0
 
 * `docker build` : une option d'**une lettre** (pour *tag*) donne le nom et la version de l'image.
 * Le dernier argument est le **dossier envoyé au build**. Le dossier courant s'écrit avec un seul caractère.
-* La commande qui raconte l'image couche par couche porte le nom anglais de l'**historique**.
+* `docker history` affiche l'image couche par couche (cours, « Pas 4 · Construire »).
 
 </details>
 
@@ -321,7 +321,7 @@ docker diff web2 | grep html
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Vous voulez la **différence** entre la couche d'écriture de `web1` et son image : la commande en porte le nom anglais, en quatre lettres.
+* `docker diff` montre ce qui a changé dans la couche d'écriture d'un conteneur (cours, « Pas 6 · Entrer, comparer, inspecter »).
 * Elle affiche `A` (ajouté), `C` (changé) ou `D` (supprimé) devant chaque fichier.
 
 </details>
@@ -429,7 +429,7 @@ docker inspect gourmand | grep OOMKilled
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* L'option de limite porte le nom anglais de la **mémoire**, avec deux tirets devant.
+* L'option est `--memory` (cours, « Pas 8 · Limiter mémoire, CPU, processus »).
 
 </details>
 

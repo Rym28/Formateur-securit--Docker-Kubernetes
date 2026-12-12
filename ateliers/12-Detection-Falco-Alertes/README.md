@@ -363,7 +363,7 @@ kubectl -n falco rollout status deployment/falco-falcosidekick --timeout=90s
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Sans cette option, `helm upgrade` repartirait des valeurs par défaut du chart et oublierait vos réglages de l'étape 0. L'option veut dire « réutiliser » en anglais.
+* L'option est `--reuse-values` : sans elle, `helm upgrade` repartirait des valeurs par défaut du chart et oublierait vos réglages de l'étape 0.
 
 </details>
 

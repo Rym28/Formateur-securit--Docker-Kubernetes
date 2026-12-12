@@ -174,7 +174,7 @@ kubectl get ___ -A
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* L'objet Kubernetes qui filtre le trafic entre pods est la **politique réseau** : son nom anglais, en un seul mot, sans majuscule.
+* L'objet qui filtre le trafic entre pods est la NetworkPolicy : dans `kubectl get`, on écrit `networkpolicy`.
 
 </details>
 
@@ -285,7 +285,7 @@ getent group ___
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Le socket `/var/run/docker.sock` appartient à un groupe Linux qui porte le nom du logiciel : tout membre peut lancer `docker run -v /:/hote`.
+* Le socket `/var/run/docker.sock` appartient au groupe Linux `docker` : tout membre peut lancer `docker run -v /:/hote`.
 
 </details>
 

@@ -287,7 +287,7 @@ kubectl get events -A --field-selector type=Warning
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Les événements Kubernetes ont deux types : `Normal`, et un second, celui des alertes. Il s'écrit en anglais, avec une majuscule.
+* Les événements Kubernetes ont deux types : `Normal` et `Warning` (les alertes).
 
 </details>
 

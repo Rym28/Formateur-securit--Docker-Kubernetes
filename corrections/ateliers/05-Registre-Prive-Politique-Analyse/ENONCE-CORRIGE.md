@@ -338,7 +338,7 @@ docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Un mot de passe passé en argument reste dans l'historique et dans la liste des processus. L'option de `docker login` qui le lit sur l'**entrée standard** se termine par l'abréviation anglaise de *standard input*.
+* Un mot de passe passé en argument reste dans l'historique et dans la liste des processus. L'option qui le lit sur l'entrée standard est `--password-stdin` (cours, « Registre privé, barrière et exceptions datées »).
 
 </details>
 

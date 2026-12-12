@@ -181,7 +181,7 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Templates + values = les manifests réellement envoyés au cluster. La commande Helm qui les **affiche sans rien installer** porte le nom des fichiers du dossier `templates/`, au singulier.
+* Templates + values = les manifests réellement envoyés au cluster. `helm template` les affiche sans rien installer (cours, « Helm : commandes et cycle de vie d’une release »).
 
 </details>
 

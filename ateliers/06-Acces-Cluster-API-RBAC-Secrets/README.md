@@ -345,7 +345,7 @@ kubectl apply -f starter/rbac-dev-lecteur.yaml
 
 * RBAC = **qui** (`subjects`) + **quoi** (le Role : ressources et verbes) + **où** (le namespace), reliés par le RoleBinding.
 * Deux sortes de Role : l'un vaut pour un namespace, l'autre (préfixé *Cluster*) pour tout le cluster. Pour un développeur, le plus petit.
-* Lire, c'est obtenir un objet, lister les objets, et suivre leurs changements : trois verbes anglais, en minuscules.
+* Lire, c'est trois verbes : `get` (un objet), `list` (tous), `watch` (suivre les changements).
 
 </details>
 
