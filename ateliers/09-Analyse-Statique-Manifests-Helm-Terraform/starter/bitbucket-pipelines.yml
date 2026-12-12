@@ -1,4 +1,4 @@
-# Atelier 09 : votre premier pipeline.
+# Atelier 09 : le pipeline de l'infrastructure.
 # Il tourne sur les machines de Bitbucket (runner « cloud »), dans un conteneur Trivy :
 # rien à installer, et aucun accès à votre cluster.
 image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats

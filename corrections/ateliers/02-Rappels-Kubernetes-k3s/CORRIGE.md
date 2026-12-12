@@ -16,13 +16,23 @@ kubectl describe pod frontend-test -n campus-dev | grep Image:
 kubectl logs frontend-test -n campus-dev --tail 5
 kubectl run frontend-typo -n campus-dev --image=regaieg/campus:frontend-9.9.9
 kubectl get pods -n campus-dev
-kubectl describe pod frontend-typo -n campus-dev | grep Failed
+kubectl describe pod frontend-typo -n campus-dev
 kubectl delete -n campus-dev -f 1-pod-frontend-test.yaml
 kubectl delete pod frontend-typo -n campus-dev
 kubectl get pods -n campus-dev
 ```
 
 Résultat : `frontend-test 1/1 Running`, puis `Image: regaieg/campus:frontend-1.0.0`, puis les lignes de démarrage de Nginx ; `No resources found in campus-dev namespace.`.
+
+Réponses (b, lire les Events) :
+1. `Scheduled … Successfully assigned campus-dev/frontend-typo to lab` : le Pod est placé sur la machine `lab`. Le problème n'est donc pas la place.
+   > *À dire :* « Le Pod a trouvé sa machine. Ce n'est pas un problème de place : c'est après que ça coince. »
+2. `Failed to pull image "regaieg/campus:frontend-9.9.9": … not found` : l'image n'existe pas. Le mot clé : **not found**.
+   > *À dire :* « not found, c'est la réponse du registre : cette version n'existe pas. Une faute de frappe dans le tag, tout simplement. »
+3. Kubernetes a déjà essayé deux fois en 25 secondes. Entre deux essais, il attend de plus en plus longtemps : c'est le **BackOff**, d'où `ImagePullBackOff`.
+   > *À dire :* « Kubernetes n'abandonne jamais : il réessaie, en espaçant les essais. BackOff veut dire : je recule un peu, puis je réessaie. »
+4. Corriger le tag de l'image (`frontend-1.0.0`) et recréer le Pod.
+   > *À dire :* « On ne répare pas le Pod : on corrige ce qu'on lui demande, l'image, et on le recrée. »
 
 Réponses :
 1. `logs` lit ce que l'application a écrit : le conteneur n'a jamais démarré, il n'y a rien. On utilise `kubectl describe pod`, section **Events**.

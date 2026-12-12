@@ -4,6 +4,7 @@
 * **Durcir** le Dockerfile du vrai backend du Campus et **mesurer** le gain.
 * **Montrer** pourquoi un registre sans mot de passe est dangereux, puis **monter** un registre privé, déclaré à k3s.
 * **Poser** une barrière d'analyse qui bloque une image vulnérable, et **produire** son inventaire (SBOM).
+* **Intégrer** ce scan d'image dans un vrai pipeline Bitbucket : il tourne seul à chaque push, et refuse l'image.
 * **Rédiger** la politique d'analyse d'images de votre équipe.
 
 <div class="admonition note" markdown>
@@ -17,6 +18,14 @@
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
 * Le livrable `~/livrables/POLITIQUE-ANALYSE-IMAGES.md` est rédigé par vous.
 * Le registre écoute sur `127.0.0.1` seulement, sans TLS : acceptable pour un lab. **En production, TLS est obligatoire.**
+* **À créer avant l'atelier, pour l'exercice 4 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel, **et la vérification en deux étapes activée** (avatar → *Personal Bitbucket settings* → *Two-step verification*). Sans elle, Bitbucket refuse d'activer Pipelines. Le même compte servira jusqu'à la fin de la formation.
+    1. Choisissez **Authenticator app**, puis scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy et saisissez le code à 6 chiffres.
+
+        ![Page Two-step verification methods : les choix Authenticator app et Security key](images/atelier05-01-2fa-choix-methode.png)
+
+    2. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
+
+        ![Méthodes de validation en deux étapes : App d'authentification marquée Activé, clé de récupération disponible](images/atelier05-02-2fa-activee.png)
 
 </div>
 
@@ -37,6 +46,8 @@ Le backend Spring Boot du Campus est construit par un Dockerfile minimal : JRE c
  Dockerfile ──► hadolint ──► build ──► trivy (barrière) ──► registre privé ──► k3s
                                          │ refus si HIGH/CRITICAL            (mot de passe)
                                          └──► SBOM (inventaire)
+
+ puis la même barrière, automatique :   git push ──► Bitbucket Pipelines ──► build ──► trivy
 ```
 
 ---
@@ -488,7 +499,204 @@ Résultat attendu : des lignes `pkg:maven/org.postgresql/postgresql@…` : la ve
 
 ---
 
-## Exercice 4 : Rédiger la politique d'analyse d'images
+## Exercice 4 : Votre premier pipeline : le scan d'image devient automatique
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* Un pipeline lance **les mêmes commandes** que vous, mais **tout seul, à chaque push** : personne ne peut oublier le scan.
+* Une commande qui rend un code d'erreur rend le pipeline **rouge** : l'image ne va pas plus loin.
+
+</div>
+
+```text
+ vous ──git push──► Bitbucket ──► pipeline : docker build ──► trivy (système) ──► trivy (bibliothèques)
+                                   (sur les machines de Bitbucket)   un échec = pipeline rouge
+```
+
+### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
+
+**a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
+
+**Navigateur (Bitbucket)**
+
+1. **Create** → **Repository**. Project : créez `campus` si on vous en demande un.
+2. Repository name : `campus-backend`. Laissez **Private repository** coché.
+3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
+4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines**.
+
+**b) Objectif :** créer une clé SSH réservée à Bitbucket (elle resservira dans les ateliers suivants).
+
+**Terminal `lab`**
+
+```bash
+# Crée une paire de clés (sans phrase secrète : machine de lab, détruite après la formation)
+ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
+
+# Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org (l'adresse SSH de Bitbucket)
+cat ~/atelier05/ssh-config-bitbucket >> ~/.ssh/config
+
+# Protège le fichier de configuration SSH
+chmod 600 ~/.ssh/config
+
+# Affiche la clé publique, à copier
+cat ~/.ssh/bitbucket.pub
+```
+
+**c) Objectif :** faire connaître cette clé à Bitbucket.
+
+**Navigateur (Bitbucket)**
+
+1. Roue dentée → **Personal Bitbucket settings** → **SSH keys** → **Add key** (*Ajouter une clé*).
+2. Name : `lab-formation`. Collez la clé (la ligne `ssh-ed25519 …`), laissez **Aucune expiration**, puis validez.
+
+    ![Fenêtre Ajouter une clé SSH : nom lab-formation, clé publique collée, aucune expiration](images/atelier05-03-cle-ssh-ajout.png)
+
+### Étape 2 : Pousser le backend d'origine : le pipeline est rouge
+
+**d) Objectif :** préparer le dépôt : le code du backend avec son Dockerfile **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
+
+Le pipeline reprend votre barrière de l'exercice 3, coupée en deux : d'abord le **système** de l'image, puis les **bibliothèques**. Trois valeurs sont à écrire :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `--severity ???` (barrière 1) | les deux niveaux de gravité qui bloquent, comme à l'exercice 3 |
+| `--exit-code ???` (barrière 1) | le code qui rend le pipeline **rouge** quand Trivy trouve une faille |
+| `--pkg-types ???` (barrière 2) | le type de paquets des bibliothèques, vu à l'exercice 1 e) |
+
+**À faire :** ouvrez `bitbucket-pipelines.yml` dans `micro` (commande ci-dessous). Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Atelier 05 : votre premier pipeline.
+# Il tourne sur les machines de Bitbucket (runner « cloud ») : rien à installer,
+# et aucun accès à votre cluster.
+image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
+
+definitions:
+  services:
+    docker:
+      memory: 2048               # la compilation Maven du backend a besoin de mémoire
+
+pipelines:
+  default:                       # à chaque push, sur toutes les branches
+    - step:
+        name: "Construire l'image, puis la barrière Trivy"
+        services:
+          - docker               # Bitbucket prête un moteur Docker pour construire l'image
+        script:
+          # Construit l'image du backend, comme vous l'avez fait sur lab
+          - docker build -t campus/backend:ci backend/
+          # Enregistre l'image dans un fichier, que Trivy va lire
+          - docker save campus/backend:ci -o image.tar
+          # Barrière 1 : le système de l'image (Ubuntu, Alpine…), que le Dockerfile corrige
+          - trivy image -q --input image.tar --scanners vuln --pkg-types os --severity ??? --ignore-unfixed --exit-code ???
+          # Barrière 2 : les bibliothèques Java, que les développeurs corrigent
+          - trivy image -q --input image.tar --scanners vuln --pkg-types ??? --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+```
+
+**Terminal `lab`**
+
+```bash
+# Crée le dossier du dépôt et s'y place
+mkdir ~/campus-backend
+cd ~/campus-backend
+
+# Copie le code du backend d'origine (avec son Dockerfile d'origine) et le pipeline
+cp -r ~/formation/campus-app/backend .
+cp ~/atelier05/bitbucket-pipelines.yml .
+
+# Ouvre le pipeline : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro bitbucket-pipelines.yml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' bitbucket-pipelines.yml
+
+# Crée le dépôt Git, avec main comme branche, et indique votre nom pour les commits
+git init -b main
+git config user.name "<prenom>"
+git config user.email "<prenom>@example.com"
+
+# Ajoute tous les fichiers, puis crée le premier commit
+git add .
+git commit -m "Backend et pipeline : scan de l'image"
+```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 3.
+* Le script `compter-failles.sh` de l'exercice 1 e) compte les failles par type de paquets : relisez-le.
+* Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
+
+</details>
+
+**e) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
+
+**Terminal `lab`**
+
+```bash
+# Déclare le dépôt Bitbucket comme destination « origin »
+git remote add origin git@ssh.bitbucket.org:<espace>/campus-backend.git
+
+# Pousse la branche main (répondez yes à la première connexion)
+git push -u origin main
+```
+
+**Navigateur (Bitbucket, dépôt `campus-backend`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul (3 à 5 minutes : il compile le backend), puis devient **rouge**. Cliquez dessus et lisez le journal.
+
+<details class="example" markdown>
+<summary><strong>Résultat attendu : le pipeline #1 est rouge, dès la barrière 1</strong></summary>
+
+* `docker build` et `docker save` passent.
+* La barrière 1 affiche des failles graves corrigeables du **système** (`Total: 4 (HIGH: 4, CRITICAL: 0)` le jour du test), puis `exit status 1`.
+* La barrière 2 n'est même pas lancée : au premier échec, le pipeline s'arrête.
+
+Les nombres changent avec la base de Trivy.
+
+</details>
+
+### Étape 3 : Pousser le Dockerfile durci : la barrière 1 passe
+
+**f) Objectif :** remplacer le Dockerfile par votre version durcie de l'exercice 1, pousser, et voir jusqu'où va le pipeline **#2**.
+
+**Terminal `lab`**
+
+```bash
+# Remplace le Dockerfile et le .dockerignore par vos versions durcies
+cp ~/atelier05/backend/Dockerfile backend/Dockerfile
+cp ~/atelier05/backend/.dockerignore backend/.dockerignore
+
+# Affiche ce qui va être enregistré
+git status --short
+
+# Enregistre la correction et la pousse : le pipeline #2 démarre
+git add backend/
+git commit -m "fix: Dockerfile durci (non-root, JRE Alpine)"
+git push
+```
+
+<details class="example" markdown>
+<summary><strong>Résultat attendu : le pipeline #2 passe la barrière 1, puis s'arrête à la barrière 2</strong></summary>
+
+* La barrière 1 n'affiche aucune faille du système : le Dockerfile durci a fait son travail.
+* La barrière 2 affiche les failles des **bibliothèques** Java (`Total: 45 (HIGH: 35, CRITICAL: 10)` le jour du test), puis `exit status 1`. Le pipeline reste **rouge**.
+
+C'est le même refus qu'à l'exercice 3, mais il est maintenant **automatique** : aucune image vulnérable ne peut passer sans que quelqu'un le voie.
+
+</details>
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Qu'est-ce qui a rendu le pipeline rouge : le rapport de Trivy, ou son code de retour ?
+2. Le pipeline #2 est encore rouge. Baisser le seuil à `CRITICAL` le rendrait vert : pourquoi est-ce une mauvaise idée ? Que faut-il faire à la place ?
+3. Pourquoi deux barrières séparées plutôt qu'une seule : qu'est-ce que cela dit à l'équipe qui lit le journal ?
+
+</div>
+
+---
+
+## Exercice 5 : Rédiger la politique d'analyse d'images
 
 **À faire :** complétez le livrable pour **votre** équipe. Ouvrez-le avec la commande ci-dessous. Appuyez-vous sur ce que vous venez de faire.
 
@@ -503,7 +711,7 @@ micro ~/livrables/POLITIQUE-ANALYSE-IMAGES.md
 | :--- | :--- |
 | 1. Images de base | `eclipse-temurin:21-jre-alpine`, `nginx-unprivileged`, `postgres:16-alpine` |
 | 2. Dockerfile | les règles de l'Atelier 04, `hadolint` |
-| 3. Quand analyser | `hadolint` avant, `trivy image --exit-code 1` avant le push, un scan chaque nuit |
+| 3. Quand analyser | `hadolint` avant, `trivy image --exit-code 1` dans le pipeline à chaque push (exercice 4), un scan chaque nuit |
 | 4. Seuils | `--severity HIGH,CRITICAL --ignore-unfixed` |
 | 5. Exceptions | le modèle `trivyignore.exemple` |
 | 6. Registre | compte `campus-ci`, port sur la boucle locale |
@@ -516,6 +724,7 @@ micro ~/livrables/POLITIQUE-ANALYSE-IMAGES.md
 * Un Dockerfile durci règle les failles du **système** ; les **bibliothèques** se corrigent en montant les versions de l'application.
 * Un registre doit **demander un mot de passe** à qui pousse et à qui tire ; k3s le connaît par `registries.yaml`.
 * Une barrière renvoie un **code d'erreur** ; une exception a une **date de fin** ; un SBOM répond à « sommes-nous touchés ? ».
+* Dans un **pipeline**, la barrière tourne seule à chaque push : rouge, l'image ne va pas plus loin.
 
 ---
 
@@ -525,13 +734,14 @@ micro ~/livrables/POLITIQUE-ANALYSE-IMAGES.md
 - [ ] Le registre répond `401` sans mot de passe, et le backend du Campus vient de `127.0.0.1:5000`.
 - [ ] La barrière Trivy renvoie `1` sur l'image, et vous savez expliquer pourquoi.
 - [ ] `~/livrables/sbom-backend-1.1.0.cdx.json` existe.
+- [ ] Dans Bitbucket, le pipeline **#1** de `campus-backend` s'arrête à la barrière 1, le **#2** à la barrière 2.
 - [ ] **Livrable :** `~/livrables/POLITIQUE-ANALYSE-IMAGES.md` n'a plus de `???`.
 
 ---
 
 ## Nettoyage
 
-**Objectif :** remettre la machine propre (registre, déclaration à k3s, images, Campus, dossiers), en gardant `~/livrables`.
+**Objectif :** remettre la machine propre (registre, déclaration à k3s, images, Campus, dossiers), en gardant `~/livrables` et la clé SSH `~/.ssh/bitbucket` (elle resservira).
 
 **Terminal `lab`**
 
@@ -541,4 +751,7 @@ bash ~/formation/ateliers/05-Registre-Prive-Politique-Analyse/scripts/nettoyer-a
 
 # Supprime le volume du registre
 docker volume rm registre-data
+
+# Supprime la copie locale du dépôt (il reste dans Bitbucket)
+rm -rf ~/campus-backend
 ```

@@ -31,11 +31,11 @@
 | 02 | Rappels Kubernetes par la pratique sur k3s | Rappels | 50 min | — | — |
 | 03 | **Fil rouge M1** : analyser une architecture et lister ses risques | 1 | 45 min | `RISQUES.md` | — |
 | 04 | Durcir l'image et l'exécution Docker | 2 | 65 min | — | — |
-| 05 | **Fil rouge M2** : Dockerfile durci, registre, politique d'analyse | 2 | 65 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
+| 05 | **Fil rouge M2** : Dockerfile durci, registre, premier pipeline Bitbucket (scan d'image), politique d'analyse | 2 | 80 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
-| 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, premier pipeline Bitbucket | 4 | 80 min | — | Lab 01, Lab 02 |
+| 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, pipeline de l'infrastructure | 4 | 65 min | — | Lab 01, Lab 02 |
 | 10 | Journaux de sécurité : audit et Loki | 4 | 45 min | — | Lab 03 |
 | 11 | Supervision de sécurité : Prometheus, Grafana et alertes | 4 | 60 min | — | Lab 04, atelier 08-bis (formation DevOps) |
 | 12 | Détection d'intrusion : Falco et alertes | 4 | 60 min | — | Lab 05 |
@@ -55,12 +55,11 @@
 | 12:10 | Cours, module 1 : risques, CIS, attaques assistées par IA | Cours | 20 |
 | 12:30 | *Déjeuner* | | |
 | 14:00 | **Atelier 03, fil rouge M1** : analyser les risques du Campus | Pratique | 45 |
-| 14:45 | Cours, module 2 : images, exécution, registres | Cours | 15 |
-| 15:00 | **Atelier 04** : durcir l'image et l'exécution Docker | Pratique | 65 |
-| 16:05 | **Atelier 05, fil rouge M2** : Dockerfile durci, registre, politique d'analyse | Pratique | 65 |
-| 17:10 | QCM du jour 1 et questions | Évaluation | 20 |
+| 14:45 | Cours, module 2 : images, exécution, registres, puis rappel Git et Bitbucket Pipelines | Cours | 20 |
+| 15:05 | **Atelier 04** : durcir l'image et l'exécution Docker | Pratique | 65 |
+| 16:10 | **Atelier 05, fil rouge M2** : Dockerfile durci, registre, **premier pipeline Bitbucket** (le scan d'image à chaque push), politique d'analyse | Pratique | 80 |
 
-Pratique : 295 min · Cours, échanges, QCM : 125 min.
+Pratique : 310 min · Cours, échanges : 110 min. Le QCM du jour 1 passe au début du jour 2.
 
 ### Détail des rappels : allers-retours cours / atelier
 
@@ -83,26 +82,27 @@ Aucune tranche de cours ne dépasse 10 minutes : chaque slide « Pas » du suppo
 | Pas 10 (NodePort, LoadBalancer, Ingress), Ingress, réseau → exercice 4 | 3 | 10 |
 | Pas 11 (ConfigMap, Secret), ressources, kubeconfig, kubectl : le pont vers le module 3 | 5 | — |
 
-Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Helm à l'atelier 09, Git et Bitbucket juste avant le premier pipeline (atelier 09, exercice 5), supervision aux ateliers 10 à 12.
+Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Git et Bitbucket juste avant le premier pipeline (atelier 05, exercice 4), Helm et Terraform au début du module 4 (atelier 09), supervision juste avant les ateliers 10 à 12.
 
 ## Jour 2 : module 3 et début du module 4
 
 | Horaire | Séquence | Type | Durée |
 | :--- | :--- | :---: | :---: |
-| 09:00 | Retour sur le jour 1 | Échange | 5 |
-| 09:05 | Cours, module 3 : API server, RBAC, Secrets | Cours | 25 |
-| 09:30 | **Atelier 06** : accès au cluster, RBAC, comptes de service, Secrets | Pratique | 70 |
-| 10:40 | Cours : sécurité des pods et réseau | Cours | 10 |
-| 10:50 | **Atelier 07** : pods durcis et NetworkPolicies | Pratique | 80 |
-| 12:10 | Cours : contrôle d'admission, modèle d'entreprise | Cours | 20 |
+| 09:00 | Retour sur le jour 1 et QCM du jour 1 | Évaluation | 15 |
+| 09:15 | Cours, module 3 : API server, RBAC, Secrets | Cours | 25 |
+| 09:40 | **Atelier 06** : accès au cluster, RBAC, comptes de service, Secrets | Pratique | 70 |
+| 10:50 | Cours : sécurité des pods et réseau | Cours | 10 |
+| 11:00 | **Atelier 07** : pods durcis et NetworkPolicies | Pratique | 80 |
+| 12:20 | Cours : contrôle d'admission (Gatekeeper) | Cours | 10 |
 | 12:30 | *Déjeuner* | | |
-| 14:00 | **Atelier 08, fil rouge M3** : modèle RBAC et NetworkPolicies, Gatekeeper | Pratique | 70 |
-| 15:10 | Cours, module 4 : analyse statique | Cours | 10 |
-| 15:20 | **Atelier 09** : manifests, chart Helm, Terraform, SonarQube, puis **premier pipeline Bitbucket** (rouge, puis vert) | Pratique | 80 |
+| 14:00 | Cours : le modèle d'entreprise (RBAC et réseau d'un cluster partagé) | Cours | 10 |
+| 14:10 | **Atelier 08, fil rouge M3** : modèle RBAC et NetworkPolicies, Gatekeeper | Pratique | 70 |
+| 15:20 | Cours, module 4 : rappels Helm et Terraform, analyse statique | Cours | 15 |
+| 15:35 | **Atelier 09** : manifests, chart Helm, Terraform, SonarQube, puis le **pipeline de l'infrastructure** (rouge, puis vert) | Pratique | 65 |
 | 16:40 | Cours : centraliser les journaux | Cours | 5 |
 | 16:45 | **Atelier 10** : audit de l'API server, événements et Loki | Pratique | 45 |
 
-Pratique : 345 min · Cours, échanges : 75 min. Le QCM du jour 2 passe au début du jour 3.
+Pratique : 330 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au début du jour 3.
 
 ## Jour 3 : fin du module 4 et module 5
 
@@ -130,8 +130,8 @@ Pratique : 340 min · Cours, échanges, QCM : 80 min.
 
 | | Pratique | Cours, échanges, QCM | Total |
 | :--- | :---: | :---: | :---: |
-| Jour 1 | 295 min | 125 min | 420 min (7 h) |
-| Jour 2 | 345 min | 75 min | 420 min (7 h) |
+| Jour 1 | 310 min | 110 min | 420 min (7 h) |
+| Jour 2 | 330 min | 90 min | 420 min (7 h) |
 | Jour 3 | 340 min | 80 min | 420 min (7 h) |
 | **Total** | **980 min (16 h 20)** | **280 min (4 h 40)** | **1 260 min (21 h)** |
 

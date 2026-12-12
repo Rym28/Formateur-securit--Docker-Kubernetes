@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (65 min)** : Étape 0 : 3 · Ex. 1 : 20 (build 3 à 5 min, en parallèle dans le second terminal) · Ex. 2 : 20 · Ex. 3 : 10 · Ex. 4 politique : 12.
+**Timing (80 min)** : Étape 0 : 3 · Ex. 1 : 20 (build 3 à 5 min, en parallèle dans le second terminal) · Ex. 2 : 20 · Ex. 3 : 10 · Ex. 4 premier pipeline : 20 (dont 2 × 4 min de build sur Bitbucket, à mettre à profit pour l'exercice 5) · Ex. 5 politique : 7.
 
 ---
 
@@ -93,7 +93,49 @@ Réponses :
 
 ---
 
-## Exercice 4 : Rédiger la politique d'analyse d'images
+## Exercice 4 : Votre premier pipeline : le scan d'image devient automatique
+
+Fichiers : `bitbucket-pipelines.yml` : `--severity HIGH,CRITICAL`, `--exit-code 1` (barrière 1), `--pkg-types library` (barrière 2)
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
+cat ~/atelier05/ssh-config-bitbucket >> ~/.ssh/config
+chmod 600 ~/.ssh/config
+cat ~/.ssh/bitbucket.pub
+mkdir ~/campus-backend
+cd ~/campus-backend
+cp -r ~/formation/campus-app/backend .
+cp ~/atelier05/bitbucket-pipelines.yml .
+micro bitbucket-pipelines.yml
+grep -c '???' bitbucket-pipelines.yml
+git init -b main
+git config user.name "<prenom>"
+git config user.email "<prenom>@example.com"
+git add .
+git commit -m "Backend et pipeline : scan de l'image"
+git remote add origin git@ssh.bitbucket.org:<espace>/campus-backend.git
+git push -u origin main
+cp ~/atelier05/backend/Dockerfile backend/Dockerfile
+cp ~/atelier05/backend/.dockerignore backend/.dockerignore
+git status --short
+git add backend/
+git commit -m "fix: Dockerfile durci (non-root, JRE Alpine)"
+git push
+```
+
+Résultat : pipeline **#1** rouge à la barrière 1 (système : `Total: 4 (HIGH: 4, CRITICAL: 0)`, mesuré le 12/12/2026) ; pipeline **#2** : barrière 1 passée (0 faille système), rouge à la barrière 2 (bibliothèques : `Total: 45 (HIGH: 35, CRITICAL: 10)`).
+
+Réponses :
+1. Le **code de retour** (`--exit-code 1`), pas le rapport.
+   > *À dire :* « Le pipeline ne lit pas les rapports, il lit un seul chiffre : 0 ou pas 0. C'est ce chiffre qui fait la barrière. »
+2. Baisser le seuil cache le problème au lieu de le régler : les failles HIGH restent en production. On corrige (montée de version des bibliothèques, par les développeurs) ou on écrit une exception **justifiée et datée** dans `.trivyignore`.
+   > *À dire :* « Le seuil, c'est la règle de l'équipe. On ne baisse pas la barre pour passer : on corrige, ou on signe une exception avec une date de fin. »
+3. Le journal dit **qui** doit agir : barrière 1 rouge, c'est le Dockerfile (l'équipe ops) ; barrière 2 rouge, ce sont les bibliothèques (les développeurs).
+   > *À dire :* « Deux barrières, deux responsables. Celui qui lit le journal sait tout de suite à qui passer le ticket. »
+
+---
+
+## Exercice 5 : Rédiger la politique d'analyse d'images
 
 ---
 
@@ -108,6 +150,13 @@ Réponses :
 ### Politique attendue (points clés)
 
 Images de base nommées et épinglées ; `hadolint` avant build ; `trivy --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed` avant push ; scan nocturne ; délais CRITICAL 7 j exposé / 30 j interne, HIGH 30 / 90 j ; exceptions datées par un responsable sécurité ; registre authentifié, comptes séparés ; SBOM CycloneDX conservé.
+
+### Exercice 4 : premier pipeline Bitbucket (20 min)
+
+* Comptes **Bitbucket Cloud** créés **avant** le jour 1 (vérification en deux étapes obligatoire pour activer Pipelines) : le rappeler dans la convocation.
+* Runner **cloud** de Bitbucket : 50 minutes de build gratuites par mois et par workspace. Chaque pipeline compile le backend (3 à 5 min) : environ 10 minutes pour l'atelier 05, 2 minutes pour l'atelier 09.
+* Commandes testées sur `lab` le 12/12/2026 (même image `aquasec/trivy:0.76.2`, `docker save` puis `trivy image --input`) : origine `os` exit 1 (4 HIGH), durci `os` exit 0, durci `library` exit 1 (45). Le pipeline reste **rouge** à la fin de l'atelier : c'est voulu, la montée de version des bibliothèques est faite à l'atelier 13.
+* Si `docker build` manque de mémoire sur Bitbucket : augmenter `memory` du service docker (3072) ou passer le step en `size: 2x` (double les minutes consommées).
 
 ### Ce qui peut casser
 

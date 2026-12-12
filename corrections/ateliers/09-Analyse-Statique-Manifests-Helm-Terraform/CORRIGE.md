@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (80 min)** : Étape 0 : 2 · Ex. 1 : 17 · Ex. 2 : 15 · Ex. 3 : 16 · Ex. 4 : 10 · Ex. 5 (premier pipeline Bitbucket) : 20.
+**Timing (65 min)** : Étape 0 : 2 · Ex. 1 : 14 · Ex. 2 : 12 · Ex. 3 : 14 · Ex. 4 : 10 · Ex. 5 (pipeline de l'infrastructure) : 13.
 
 ---
 
@@ -93,15 +93,12 @@ Réponses :
 
 ---
 
-## Exercice 5 : Votre premier pipeline : les scans deviennent une barrière
+## Exercice 5 : Un pipeline pour l'infrastructure : les scans deviennent une barrière
 
 Fichiers : `bitbucket-pipelines.yml` : `--exit-code 1` (deux fois), `--severity HIGH,CRITICAL`, dossier `terraform/`
 
 ```bash
-ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
-cat ~/atelier09/ssh-config-bitbucket >> ~/.ssh/config
-chmod 600 ~/.ssh/config
-cat ~/.ssh/bitbucket.pub
+ssh -T git@ssh.bitbucket.org
 mkdir ~/campus-iac
 cd ~/campus-iac
 cp -r ~/atelier09/manifests ~/atelier09/terraform .
@@ -140,9 +137,9 @@ Réponses :
 
 ## Pour le formateur
 
-### Exercice 5 : premier pipeline Bitbucket (20 min)
+### Exercice 5 : pipeline de l'infrastructure (10 min)
 
-* Runner **cloud** de Bitbucket (aucune installation) : 50 minutes de build gratuites par mois et par workspace, largement assez.
+* Compte et clé SSH créés à l'atelier 05 (exercice 4) : ici, seulement un nouveau dépôt `campus-iac`. Runner **cloud** : 2 pipelines d'environ 1 minute.
 * Pipeline #1 rouge sur `terraform/` (10 failures), pipeline #2 vert après `cp terraform-corrige/*.tf terraform/`.
 * Réponses : 1. le **code de retour** (`--exit-code 1`), pas le rapport ; 2. corriger le chart (`securityContext`) ou exception datée dans `.trivyignore` : c'est le débat de l'atelier 13 ; 3. non : un `kubectl apply` manuel ne passe pas par Git. Gatekeeper (atelier 08) l'arrête à l'admission.
 

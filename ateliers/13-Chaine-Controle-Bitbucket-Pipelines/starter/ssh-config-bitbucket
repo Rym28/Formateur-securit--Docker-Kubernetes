@@ -1,5 +1,5 @@
 
-# Clé SSH réservée à Bitbucket (ateliers 09 et 13)
+# Clé SSH réservée à Bitbucket (ateliers 05, 09 et 13)
 Host ssh.bitbucket.org
   IdentityFile ~/.ssh/bitbucket
   IdentitiesOnly yes

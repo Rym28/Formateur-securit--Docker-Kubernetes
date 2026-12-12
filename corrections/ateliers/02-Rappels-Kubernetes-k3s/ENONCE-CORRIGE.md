@@ -118,8 +118,8 @@ kubectl run frontend-typo -n campus-dev --image=regaieg/campus:frontend-9.9.9
 # Liste les Pods (relancez après 10 secondes)
 kubectl get pods -n campus-dev
 
-# À compléter : cherche la cause dans les événements (Events) du Pod
-kubectl describe pod frontend-typo -n campus-dev | grep Failed
+# À compléter : décrit le Pod en détail ; lisez la section Events, tout en bas
+kubectl describe pod frontend-typo -n campus-dev
 ```
 
 <details class="tip" markdown>
@@ -137,10 +137,33 @@ kubectl describe pod frontend-typo -n campus-dev | grep Failed
 NAME            READY   STATUS             RESTARTS   AGE
 frontend-test   1/1     Running            0          2m
 frontend-typo   0/1     ImagePullBackOff   0          15s
-  Warning  Failed  …  Failed to pull image "regaieg/campus:frontend-9.9.9": … not found
+```
+
+Puis, tout en bas de `describe` :
+
+```text
+Events:
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  25s                default-scheduler  Successfully assigned campus-dev/frontend-typo to lab
+  Normal   Pulling    11s (x2 over 25s)  kubelet            Pulling image "regaieg/campus:frontend-9.9.9"
+  Warning  Failed     11s (x2 over 25s)  kubelet            Failed to pull image "regaieg/campus:frontend-9.9.9": … not found
+  Warning  Failed     11s (x2 over 25s)  kubelet            Error: ErrImagePull
+  Normal   BackOff    24s                kubelet            Back-off pulling image "regaieg/campus:frontend-9.9.9"
+  Warning  Failed     24s                kubelet            Error: ImagePullBackOff
 ```
 
 </details>
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Dans **Events**, quelle ligne dit que le Pod a bien été placé sur une machine ? Laquelle ?
+2. Quelle ligne donne la **cause exacte** de l'erreur ? Quel mot, à la fin, le dit ?
+3. Que veut dire `(x2 over 25s)` ? Que fait Kubernetes en attendant ?
+4. Que faudrait-il changer pour que ce Pod démarre ?
+
+</div>
 
 **c) Objectif :** constater qu'un Pod seul, une fois supprimé, n'est recréé par personne.
 

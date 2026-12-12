@@ -13,7 +13,7 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). Gardez aussi **Bitbucket** ouvert dans votre navigateur.
-* **Créés à l'Atelier 09 (exercice 5) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
+* **Créés à l'Atelier 05 (exercice 4) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
 * **Pour l'exercice 2 :** votre identifiant et votre mot de passe SonarQube (ceux de l'Atelier 09).
 * Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
 * Dans le pipeline (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
@@ -139,7 +139,7 @@ Le jeton du déployeur a expiré (après une nuit, par exemple) ? Relancer le sc
 2. Repository name : `campus-portal`. Laissez **Private repository** coché.
 3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
 
-**b) Objectif :** vérifier que la clé SSH de l'Atelier 09 ouvre bien Bitbucket.
+**b) Objectif :** vérifier que la clé SSH de l'Atelier 05 ouvre bien Bitbucket.
 
 **Terminal `lab`**
 
@@ -151,7 +151,7 @@ ssh -T git@ssh.bitbucket.org
 Résultat attendu : `authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
 
 <details class="tip" markdown>
-<summary><strong>Vous n'avez pas fait l'exercice 5 de l'Atelier 09 : créer la clé maintenant</strong></summary>
+<summary><strong>La connexion est refusée : recréer la clé</strong></summary>
 
 Activez d'abord la vérification en deux étapes de votre compte Bitbucket (avatar → *Personal Bitbucket settings* → *Two-step verification*, choix **Authenticator app**) : sans elle, Pipelines ne s'active pas.
 

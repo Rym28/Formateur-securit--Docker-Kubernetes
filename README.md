@@ -23,11 +23,11 @@ Toutes les commandes sont données : vous lisez, lancez, observez, et répondez 
 | 02 | [Rappels Kubernetes par la pratique sur k3s](ateliers/02-Rappels-Kubernetes-k3s/README.md) | Rappels | 50 min |
 | 03 | [**Fil rouge** : analyser une architecture conteneurisée et lister ses risques](ateliers/03-Analyser-Risques-Architecture/README.md) | 1 | 45 min |
 | 04 | [Durcir l'image et l'exécution Docker](ateliers/04-Durcir-Image-Execution-Docker/README.md) | 2 | 65 min |
-| 05 | [**Fil rouge** : Dockerfile durci, registre privé, politique d'analyse d'images](ateliers/05-Registre-Prive-Politique-Analyse/README.md) | 2 | 65 min |
+| 05 | [**Fil rouge** : Dockerfile durci, registre privé, premier pipeline (scan d'image), politique d'analyse](ateliers/05-Registre-Prive-Politique-Analyse/README.md) | 2 | 80 min |
 | 06 | [Accès au cluster : API server, RBAC, comptes de service, Secrets](ateliers/06-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 70 min |
 | 07 | [Pods durcis et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 80 min |
 | 08 | [**Fil rouge** : modèle RBAC et NetworkPolicies d'entreprise, imposé par Gatekeeper](ateliers/08-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 70 min |
-| 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube, premier pipeline](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 80 min |
+| 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube, pipeline de l'infrastructure](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 65 min |
 | 10 | [Journaux de sécurité : audit de l'API server et Loki](ateliers/10-Journaux-Audit-Loki/README.md) | 4 | 45 min |
 | 11 | [Supervision de sécurité : Prometheus, Grafana et alertes](ateliers/11-Supervision-Prometheus-Grafana/README.md) | 4 | 60 min |
 | 12 | [Détection d'intrusion : Falco et alertes](ateliers/12-Detection-Falco-Alertes/README.md) | 4 | 60 min |

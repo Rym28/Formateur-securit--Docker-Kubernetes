@@ -5,7 +5,7 @@
 * **Analyser** un chart Helm à partir de son rendu, et **repérer** ce que les scanners ne voient pas.
 * **Lire** un fichier Terraform, **comparer** avec sa version corrigée et **justifier** une exception.
 * **Transformer** un scan en barrière : un code de retour qui arrête le pipeline.
-* **Lancer** votre premier pipeline Bitbucket : rouge sur le Terraform d'origine, vert sur la version corrigée.
+* **Ajouter** l'analyse statique à un pipeline Bitbucket : rouge sur le Terraform d'origine, vert sur la version corrigée.
 * **Comparer** avec SonarQube, le serveur d'analyse partagé de la session.
 
 <div class="admonition note" markdown>
@@ -19,14 +19,7 @@
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **Terraform n'est pas installé, et c'est voulu :** rien n'est créé sur AWS. Les scanners **lisent** les fichiers.
 * **Pour l'exercice 4 :** votre identifiant et votre mot de passe SonarQube, remis par le formateur en message privé.
-* **À créer avant l'atelier, pour l'exercice 5 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel, **et la vérification en deux étapes activée** (avatar → *Personal Bitbucket settings* → *Two-step verification*). Sans elle, Bitbucket refuse d'activer Pipelines. Le même compte servira à l'Atelier 13.
-    1. Choisissez **Authenticator app**, puis scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy et saisissez le code à 6 chiffres.
-
-        ![Page Two-step verification methods : les choix Authenticator app et Security key](images/atelier09-01-2fa-choix-methode.png)
-
-    2. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
-
-        ![Méthodes de validation en deux étapes : App d'authentification marquée Activé, clé de récupération disponible](images/atelier09-02-2fa-activee.png)
+* **Pour l'exercice 5 :** votre compte **Bitbucket Cloud** et la clé SSH `~/.ssh/bitbucket`, créés à l'Atelier 05.
 
 </div>
 
@@ -339,56 +332,61 @@ SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` 
 
 ---
 
-## Exercice 5 : Votre premier pipeline : les scans deviennent une barrière
+## Exercice 5 : Un pipeline pour l'infrastructure : les scans deviennent une barrière
 
-Jusqu'ici, vous avez lancé les scans **à la main**. Un pipeline les lance **tout seul, à chaque push**, et refuse la suite au premier problème grave. Vous allez le voir dans Bitbucket : d'abord rouge, puis vert.
+Jusqu'ici, vous avez lancé ces scans **à la main**. À l'Atelier 05, votre pipeline scannait l'**image** à chaque push. Celui-ci scanne ce qui décrit l'**infrastructure** : manifests et Terraform. D'abord rouge, puis vert.
 
 ```text
  vous ──git push──► Bitbucket ──► pipeline : trivy config manifests/ ──► trivy config terraform/
                                    (sur les machines de Bitbucket)        un échec = pipeline rouge
 ```
 
-### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
+### Étape 1 : Créer le dépôt
 
 **a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
 
 **Navigateur (Bitbucket)**
 
-1. **Create** → **Repository**. Project : créez `campus` si on vous en demande un.
+1. **Create** → **Repository**. Project : `campus`.
 2. Repository name : `campus-iac`. Laissez **Private repository** coché.
 3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
 4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines**.
 
-**b) Objectif :** créer une clé SSH réservée à Bitbucket (elle resservira à l'Atelier 13).
+**b) Objectif :** vérifier que la clé SSH de l'Atelier 05 ouvre bien Bitbucket.
 
 **Terminal `lab`**
 
 ```bash
-# Crée une paire de clés (sans phrase secrète : machine de lab, détruite après la formation)
+# Teste la connexion SSH à Bitbucket (répondez yes si on vous le demande)
+ssh -T git@ssh.bitbucket.org
+```
+
+Résultat attendu : `authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
+
+<details class="tip" markdown>
+<summary><strong>La connexion est refusée : recréer la clé</strong></summary>
+
+**Terminal `lab`**
+
+```bash
+# Crée une paire de clés réservée à Bitbucket
 ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
 
-# Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org (l'adresse SSH de Bitbucket)
+# Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org
 cat ~/atelier09/ssh-config-bitbucket >> ~/.ssh/config
-
-# Protège le fichier de configuration SSH
 chmod 600 ~/.ssh/config
 
 # Affiche la clé publique, à copier
 cat ~/.ssh/bitbucket.pub
 ```
 
-**c) Objectif :** faire connaître cette clé à Bitbucket.
+Dans Bitbucket : roue dentée → **Personal Bitbucket settings** → **SSH keys** → **Add key**, nom `lab-formation`, collez la clé, validez.
 
-**Navigateur (Bitbucket)**
-
-1. Roue dentée → **Personal Bitbucket settings** → **SSH keys** → **Add key** (*Ajouter une clé*).
-2. Name : `lab-formation`. Collez la clé (la ligne `ssh-ed25519 …`), laissez **Aucune expiration**, puis validez.
-
-    ![Fenêtre Ajouter une clé SSH : nom lab-formation, clé publique collée, aucune expiration](images/atelier09-03-cle-ssh-ajout.png)
+</details>
 
 ### Étape 2 : Pousser : le pipeline est rouge
 
-**d) Objectif :** préparer le dépôt : le backend durci, le Terraform **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
+**c) Objectif :** préparer le dépôt : le manifest durci, le Terraform **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
 
 Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire :
 
@@ -401,7 +399,7 @@ Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire
 **À faire :** ouvrez `bitbucket-pipelines.yml` dans `micro` (commande ci-dessous). Il ressemble à ce squelette : remplacez chaque `???`.
 
 ```yaml
-# Atelier 09 : votre premier pipeline.
+# Atelier 09 : le pipeline de l'infrastructure.
 # Il tourne sur les machines de Bitbucket (runner « cloud »), dans un conteneur Trivy :
 # rien à installer, et aucun accès à votre cluster.
 image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
@@ -453,7 +451,7 @@ git commit -m "Analyse statique : manifests et Terraform"
 
 </details>
 
-**e) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
+**d) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
 
 **Terminal `lab`**
 
@@ -461,7 +459,7 @@ git commit -m "Analyse statique : manifests et Terraform"
 # Déclare le dépôt Bitbucket comme destination « origin »
 git remote add origin git@ssh.bitbucket.org:<espace>/campus-iac.git
 
-# Pousse la branche main (répondez yes à la première connexion)
+# Pousse la branche main
 git push -u origin main
 ```
 
@@ -478,7 +476,7 @@ git push -u origin main
 
 ### Étape 3 : Corriger : le pipeline est vert
 
-**f) Objectif :** corriger le Terraform (version de l'exercice 3), pousser, et voir le pipeline passer au vert.
+**e) Objectif :** corriger le Terraform (version de l'exercice 3), pousser, et voir le pipeline passer au vert.
 
 **Terminal `lab`**
 
@@ -515,7 +513,7 @@ Résultat attendu : dans **Pipelines**, le **#2** est **vert**. Son journal mont
 * Manifests, charts et Terraform se **scannent comme du code**, avant le déploiement.
 * On scanne le **rendu** d'un chart. Les scanners ne trouvent pas tout (mot de passe banal, ports ouverts « voulus »).
 * Une barrière ne vaut que par son **code de retour**. Une exception vise **une règle, à un endroit**, avec une raison et une date.
-* Un pipeline, c'est ces mêmes scans, lancés **automatiquement à chaque push** : rouge, rien ne passe.
+* Un pipeline lance ces mêmes scans **automatiquement à chaque push**, pour l'image (Atelier 05) comme pour l'infrastructure : rouge, rien ne passe.
 
 ---
 
