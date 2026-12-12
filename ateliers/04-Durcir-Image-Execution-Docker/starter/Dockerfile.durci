@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # --- Étape 1 : construction (installe les dépendances dans un environnement virtuel) ---
-FROM python:3.13-alpine3.22 AS ???
+FROM ??? AS ???
 WORKDIR /build
 COPY requirements.txt .
 # Le jeton n'existe que le temps de ce RUN, dans /run/secrets/jeton : il n'entre dans aucune couche
@@ -10,14 +10,14 @@ RUN --mount=type=secret,id=jeton,required=true \
  && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # --- Étape 2 : exécution (Python, l'environnement virtuel et app.py, rien d'autre) ---
-FROM python:3.13-alpine3.22
+FROM ???
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 # Applique les correctifs Alpine publiés depuis la fabrication de l'image de base, puis crée l'utilisateur
 RUN apk upgrade --no-cache \
  && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
 WORKDIR /app
 COPY --from=??? /opt/venv /opt/venv
-COPY app.py .
+COPY ??? .
 USER ???
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
