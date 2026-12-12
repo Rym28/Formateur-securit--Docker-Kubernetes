@@ -609,7 +609,7 @@ le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le fronten
 **Terminal `lab`**
 
 ```bash
-# Affiche les adresses de la machine : la première est son adresse sur le réseau AWS
+# Affiche toutes les adresses IP de la machine, une par carte réseau (-I : i majuscule, pour IP)
 hostname -I
 
 # Appelle le site par cette adresse au lieu de localhost (remplacez <ADRESSE> par la première adresse affichée)
@@ -619,7 +619,19 @@ curl -s <ADRESSE>:30088 | grep title
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+`hostname -I` affiche une adresse par carte réseau de la machine, par exemple :
+
+```text
+172.31.43.154 172.17.0.1 10.42.0.0 10.42.0.1
+```
+
+| Adresse | Ce que c'est |
+| :--- | :--- |
+| `172.31.x.x` (la **première**) | l'adresse de la machine sur le réseau AWS : sa « vraie » carte réseau |
+| `172.17.0.1` | le réseau interne de Docker (Atelier 01) |
+| `10.42.0.x` | le réseau interne de Kubernetes, celui des Pods |
+
+Puis `curl` sur la première adresse affiche le titre `Campus Summer Portal`. Jusqu'ici, vous appeliez `localhost` (« moi-même ») ; le site répond aussi sur l'adresse tournée vers le réseau. Le NodePort est donc ouvert sur **toutes** les adresses de la machine, à l'inverse du `127.0.0.1:8080` de l'Atelier 01. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
 
 </div>
 
