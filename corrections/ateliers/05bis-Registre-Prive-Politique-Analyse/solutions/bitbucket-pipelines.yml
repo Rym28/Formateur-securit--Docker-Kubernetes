@@ -1,0 +1,25 @@
+# Atelier 05 : votre premier pipeline.
+# Il tourne sur les machines de Bitbucket (runner « cloud ») : rien à installer,
+# et aucun accès à votre cluster.
+image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
+
+definitions:
+  services:
+    docker:
+      memory: 2048               # la compilation Maven du backend a besoin de mémoire
+
+pipelines:
+  default:                       # à chaque push, sur toutes les branches
+    - step:
+        name: "Construire l'image, puis la barrière Trivy"
+        services:
+          - docker               # Bitbucket prête un moteur Docker pour construire l'image
+        script:
+          # Construit l'image du backend, comme vous l'avez fait sur lab
+          - docker build -t campus/backend:ci backend/
+          # Enregistre l'image dans un fichier, que Trivy va lire
+          - docker save campus/backend:ci -o image.tar
+          # Barrière 1 : le système de l'image (Ubuntu, Alpine…), que le Dockerfile corrige
+          - trivy image -q --input image.tar --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          # Barrière 2 : les bibliothèques Java, que les développeurs corrigent
+          - trivy image -q --input image.tar --scanners vuln --pkg-types library --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1

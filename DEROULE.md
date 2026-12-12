@@ -33,6 +33,7 @@
 | 04 | Durcir l'image et l'exécution Docker | 2 | 65 min | — | — |
 | 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 65 min | — | — |
 | 05 | **Fil rouge M2** : Dockerfile durci, registre, premier pipeline Bitbucket (scan d'image), politique d'analyse | 2 | 80 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
+| 05bis | *Au choix* : l'atelier 05 en **version mission** (missions avec tests, attaque du registre, prédictions) | 2 | 90 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
