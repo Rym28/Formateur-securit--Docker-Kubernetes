@@ -1,7 +1,7 @@
 # Déroulé : Sécuriser Docker et Kubernetes (Dawan CYB102776-F)
 
 > **Durée :** 3 jours, **7 h de formation par jour** (9 h 00 – 12 h 30, 14 h 00 – 17 h 30), soit **21 h**. Pause déjeuner d'1 h 30 ; les courtes pauses se prennent pendant les ateliers.
-> **Pédagogie :** **79 % de pratique** (objectif : au moins 70 %). Chaque cours dure au plus 25 minutes et débouche sur un atelier.
+> **Pédagogie :** **77 % de pratique** (objectif : au moins 70 %). Chaque cours dure au plus 25 minutes et débouche sur un atelier.
 > **Ateliers :** simples, toutes les commandes sont données ; le stagiaire lit, lance, observe et répond aux questions. Les quatre livrables fil rouge sont, eux, rédigés par le stagiaire.
 > **Environnement :** une machine `lab` par stagiaire (EC2, k3s), créée depuis AWS CloudShell (Atelier 00).
 > **Fil rouge :** le *Campus Summer Portal* de l'Université Horizon, déployé sur **k3s** et livré par **Bitbucket Pipelines**.
@@ -12,7 +12,7 @@
 
 | Constat dans les deux questionnaires | Conséquence dans la formation |
 | :--- | :--- |
-| Deux responsables développement, autoformés, qui administrent eux-mêmes leur cluster ; demande d'un rappel des bases | **Rappels Docker et Kubernetes par la pratique** le matin du jour 1 (ateliers 01 et 02) |
+| Deux responsables développement, autoformés, qui administrent eux-mêmes leur cluster ; demande d'un rappel des bases | **Rappels Docker et Kubernetes pas à pas** le matin du jour 1 : chaque notion du cours est vérifiée aussitôt dans l'atelier 01 ou 02 (allers-retours de 3 à 10 min de cours) |
 | Production sur **k3s** | Lab en k3s **réglages par défaut**, puis durci : chiffrement des Secrets, audit, NetworkPolicies, `registries.yaml`, kube-bench profil k3s |
 | CI/CD sur **Bitbucket Pipelines** | Chaîne de contrôle (atelier 13) en `bitbucket-pipelines.yml` avec un runner auto-hébergé ; GitHub Actions en annexe |
 | Helm 1-2 / 3, Terraform 0 / 3 | Helm lu et rendu (atelier 09) ; Terraform seulement **lu et scanné** (atelier 09) |
@@ -27,8 +27,8 @@
 | # | Atelier | Module | Durée | Livrable | Source |
 | :---: | :--- | :---: | :---: | :--- | :--- |
 | 00 | Créer sa machine de lab depuis CloudShell | — | 20 min | — | — |
-| 01 | Rappels Docker par la pratique | Rappels | 65 min | — | — |
-| 02 | Rappels Kubernetes par la pratique sur k3s | Rappels | 65 min | — | — |
+| 01 | Rappels Docker par la pratique | Rappels | 50 min | — | — |
+| 02 | Rappels Kubernetes par la pratique sur k3s | Rappels | 50 min | — | — |
 | 03 | **Fil rouge M1** : analyser une architecture et lister ses risques | 1 | 45 min | `RISQUES.md` | — |
 | 04 | Durcir l'image et l'exécution Docker | 2 | 65 min | — | — |
 | 05 | **Fil rouge M2** : Dockerfile durci, registre, politique d'analyse | 2 | 65 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
@@ -50,10 +50,8 @@
 | :--- | :--- | :---: | :---: |
 | 09:00 | Accueil, tour de table, attentes des stagiaires | Échange | 15 |
 | 09:15 | **Atelier 00** : créer sa machine et s'y connecter | Pratique | 20 |
-| 09:35 | Cours : rappels Docker | Cours | 10 |
-| 09:45 | **Atelier 01** : rappels Docker | Pratique | 65 |
-| 10:50 | Cours : rappels Kubernetes et k3s | Cours | 15 |
-| 11:05 | **Atelier 02** : rappels Kubernetes sur k3s | Pratique | 65 |
+| 09:35 | Rappels Docker pas à pas, en alternance avec l'**atelier 01** (détail ci-dessous) | Cours 25 + pratique 50 | 75 |
+| 10:50 | Rappels Kubernetes pas à pas, en alternance avec l'**atelier 02** (détail ci-dessous) | Cours 30 + pratique 50 | 80 |
 | 12:10 | Cours, module 1 : risques, CIS, attaques assistées par IA | Cours | 20 |
 | 12:30 | *Déjeuner* | | |
 | 14:00 | **Atelier 03, fil rouge M1** : analyser les risques du Campus | Pratique | 45 |
@@ -62,7 +60,30 @@
 | 16:05 | **Atelier 05, fil rouge M2** : Dockerfile durci, registre, politique d'analyse | Pratique | 65 |
 | 17:10 | QCM du jour 1 et questions | Évaluation | 20 |
 
-Pratique : 325 min · Cours, échanges, QCM : 95 min.
+Pratique : 295 min · Cours, échanges, QCM : 125 min.
+
+### Détail des rappels : allers-retours cours / atelier
+
+Aucune tranche de cours ne dépasse 10 minutes : chaque slide « Pas » du support indique l'exercice où la notion se vérifie.
+
+| Rappels Docker (75 min) | Cours | Pratique |
+| :--- | :---: | :---: |
+| Étape 0 de l'atelier 01, lancée pendant la présentation du plan | — | 2 |
+| Vocabulaire, processus isolé, architecture, pas 1 (lancer) → exercice 1 | 10 | 12 |
+| Pas 2 (publier un port) → exercice 2 | 3 | 8 |
+| Pas 3 à 6 (Dockerfile, couches, build, multi-stage, exec, inspect) → exercice 3 | 8 | 16 |
+| Pas 7 et 8 (volumes, limites), aide-mémoire → exercice 4 | 4 | 12 |
+
+| Rappels Kubernetes (80 min) | Cours | Pratique |
+| :--- | :---: | :---: |
+| Pourquoi orchestrer, architecture, k3s, objets, pas 1 (namespaces) → étape 0 | 7 | 3 |
+| Pas 2 à 4 (Pod, STATUS, describe) → exercice 1 | 5 | 10 |
+| YAML, pas 5 à 8 (déclaratif, Deployment, rollout, sondes), DaemonSet → exercice 2 | 7 | 17 |
+| Labels, pas 9 (Service) → exercice 3 | 3 | 10 |
+| Pas 10 (NodePort, LoadBalancer, Ingress), Ingress, réseau → exercice 4 | 3 | 10 |
+| Pas 11 (ConfigMap, Secret), ressources, kubeconfig, kubectl : le pont vers le module 3 | 5 | — |
+
+Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Helm à l'atelier 09, Git et Bitbucket à l'atelier 13, supervision aux ateliers 10 à 12.
 
 ## Jour 2 : module 3 et début du module 4
 
@@ -110,12 +131,12 @@ Pratique : 335 min · Cours, échanges, QCM : 85 min.
 
 | | Pratique | Cours, échanges, QCM | Total |
 | :--- | :---: | :---: | :---: |
-| Jour 1 | 325 min | 95 min | 420 min (7 h) |
+| Jour 1 | 295 min | 125 min | 420 min (7 h) |
 | Jour 2 | 335 min | 85 min | 420 min (7 h) |
 | Jour 3 | 335 min | 85 min | 420 min (7 h) |
-| **Total** | **995 min (16 h 35)** | **265 min (4 h 25)** | **1 260 min (21 h)** |
+| **Total** | **965 min (16 h 05)** | **295 min (4 h 55)** | **1 260 min (21 h)** |
 
-Soit **79 % de pratique** (objectif : au moins 70 %).
+Soit **77 % de pratique** (objectif : au moins 70 %).
 
 ## Si le temps manque
 

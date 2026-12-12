@@ -6,7 +6,7 @@
 * **Construire** une image et relier ses couches au Dockerfile.
 * **Conserver** des données avec un volume, et **limiter** la mémoire d'un conteneur.
 
-> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis des modules 1 et 2 · Durée : 65 min
+> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis des modules 1 et 2 · Durée : 50 min, en alternance avec le cours (slides « Pas 1 » à « Pas 8 »)
 
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
@@ -57,7 +57,7 @@ Résultat attendu : un numéro de version (`29.x.x`), puis `Dockerfile  index.ht
 
 ---
 
-## Exercice 1 : Lancer et lister des conteneurs (15 min)
+## Exercice 1 : Lancer et lister des conteneurs (12 min)
 
 **Résumé :** vous lancez un conteneur qui s'arrête tout de suite, puis un conteneur qui tourne en arrière-plan. Vous les listez, lisez leur journal, et retrouvez le second parmi les processus de la machine.
 
@@ -119,7 +119,7 @@ root       4321  4300  0 10:02 ?   00:00:00 ping 127.0.0.1    ← vu depuis la m
 
 ---
 
-## Exercice 2 : Publier un port (10 min)
+## Exercice 2 : Publier un port (8 min)
 
 **Résumé :** vous publiez le port 80 d'un serveur Nginx sur le port 8080 de la machine, vous le testez, puis vous regardez sur quelle adresse il écoute.
 
@@ -165,7 +165,7 @@ Résultat attendu : `127.0.0.1:8080` : seule la machine elle-même peut joindre 
 
 ---
 
-## Exercice 3 : Construire une image et voir ses couches (20 min)
+## Exercice 3 : Construire une image et voir ses couches (16 min)
 
 **Résumé :** vous lisez un Dockerfile de 4 instructions, vous construisez l'image, puis vous affichez ses couches.
 
@@ -233,7 +233,7 @@ web2 n'est pas touché : chaque conteneur a sa propre couche d'écriture.
 
 ---
 
-## Exercice 4 : Volumes et limite de mémoire (15 min)
+## Exercice 4 : Volumes et limite de mémoire (12 min)
 
 **Résumé :** vous écrivez un fichier dans un volume, supprimez le conteneur, et retrouvez le fichier avec un nouveau conteneur.
 

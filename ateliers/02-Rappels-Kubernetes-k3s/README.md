@@ -6,7 +6,7 @@
 * **Relier** les Pods par un Service et par son nom DNS.
 * **Ouvrir** le frontend hors du cluster avec un Service NodePort.
 
-> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis du module 3 · Durée : 65 min
+> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis du module 3 · Durée : 50 min, en alternance avec le cours (slides « Pas 1 » à « Pas 11 »)
 
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
@@ -65,7 +65,7 @@ Résultat attendu : `lab   Ready`, les 5 fichiers `1-…` à `5-…`, puis `name
 
 ---
 
-## Exercice 1 : Un premier Pod, et une erreur d'image (12 min)
+## Exercice 1 : Un premier Pod, et une erreur d'image (10 min)
 
 **Résumé :** vous lisez le fichier d'un Pod de test du frontend, vous le créez, puis vous l'inspectez.
 
@@ -144,7 +144,7 @@ Résultat attendu : `No resources found in campus-dev namespace.`
 
 ---
 
-## Exercice 2 : Deployments, mise à l'échelle et retour arrière (20 min)
+## Exercice 2 : Deployments, mise à l'échelle et retour arrière (17 min)
 
 **Résumé :** vous déployez la base de développement, puis l'API en 2 copies. L'API met environ une minute à démarrer.
 
@@ -241,7 +241,7 @@ campus-backend   3/3     …   regaieg/campus:backend-1.0.0
 
 ---
 
-## Exercice 3 : Un Service et son nom DNS (15 min)
+## Exercice 3 : Un Service et son nom DNS (10 min)
 
 **Résumé :** vous créez le Service `campus-backend` devant les Pods de l'API, puis vous regardez les adresses qu'il a choisies.
 
@@ -289,7 +289,7 @@ Résultat attendu : `{"departments":3,"publishedOffers":3,…}` : les données d
 
 ---
 
-## Exercice 4 : Ouvrir le frontend hors du cluster (12 min)
+## Exercice 4 : Ouvrir le frontend hors du cluster (10 min)
 
 **Résumé :** vous déployez le frontend (2 copies) avec un Service NodePort sur le port 30088, puis vous l'appelez depuis la machine.
 
