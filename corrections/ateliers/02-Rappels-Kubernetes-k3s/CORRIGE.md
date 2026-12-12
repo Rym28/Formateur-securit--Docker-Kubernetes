@@ -52,9 +52,12 @@ kubectl apply -n campus-dev -f 2-postgres-dev.yaml
 kubectl apply -n campus-dev -f 3-backend.yaml
 kubectl rollout status deployment/campus-backend -n campus-dev --timeout=180s
 kubectl get deployment,replicaset,pods -n campus-dev
+kubectl annotate deployment/campus-backend -n campus-dev kubernetes.io/change-cause="version 1.0.0 : premier déploiement"
+kubectl rollout history deployment/campus-backend -n campus-dev
 kubectl scale deployment campus-backend -n campus-dev --replicas=3
 kubectl get pods -n campus-dev -l app=campus-backend
 kubectl set image deployment/campus-backend campus-backend=regaieg/campus:backend-9.9.9 -n campus-dev
+kubectl annotate deployment/campus-backend -n campus-dev kubernetes.io/change-cause="version 9.9.9 : nouvelle image" --overwrite
 kubectl get pods -n campus-dev -l app=campus-backend
 kubectl rollout history deployment/campus-backend -n campus-dev
 kubectl rollout undo deployment/campus-backend -n campus-dev
@@ -66,7 +69,9 @@ Résultat : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgr
 Réponses :
 1. `kubectl rollout undo deployment/campus-backend -n campus-dev`.
    > *À dire :* « C'est le bouton retour arrière : Kubernetes garde la version précédente sous la main, on y revient en une commande. »
-2. Un Pod seul n'a pas de « gardien ». Un Pod de Deployment appartient à un ReplicaSet, qui recrée toute copie manquante.
+2. Les versions **2** et **3** : le retour arrière ne revient pas en arrière dans la liste, il **republie** la version 1 sous un nouveau numéro, 3, avec sa raison (`version 1.0.0 : premier déploiement`).
+   > *À dire :* « Un retour arrière est une nouvelle version, qui reprend l'ancienne. L'historique ne s'efface jamais : on voit qu'on est revenu, et pourquoi. »
+3. Un Pod seul n'a pas de « gardien ». Un Pod de Deployment appartient à un ReplicaSet, qui recrée toute copie manquante.
    > *À dire :* « Le Deployment, c'est un contrat : je veux deux copies. Un Pod disparaît, il en refait un. Un Pod seul n'a signé aucun contrat. »
 
 ---

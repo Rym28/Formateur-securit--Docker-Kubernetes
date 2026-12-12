@@ -277,11 +277,25 @@ kubectl rollout status deployment/campus-backend -n campus-dev --timeout=180s
 
 # Liste les Deployments, leurs ReplicaSets et leurs Pods
 kubectl get deployment,replicaset,pods -n campus-dev
+
+# Note la raison de cette version : une annotation que l'historique affichera
+kubectl annotate deployment/campus-backend -n campus-dev kubernetes.io/change-cause="version 1.0.0 : premier déploiement"
+
+# Affiche l'historique des versions du Deployment
+kubectl rollout history deployment/campus-backend -n campus-dev
 ```
 
 Si `rollout status` ne se termine pas, relisez votre fichier : `kubectl apply` affiche l'erreur.
 
-Résultat attendu : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running`.
+Résultat attendu : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running`. Enfin, l'historique :
+
+```text
+deployment.apps/campus-backend
+REVISION  CHANGE-CAUSE
+1         version 1.0.0 : premier déploiement
+```
+
+Sans l'annotation, la colonne `CHANGE-CAUSE` affiche `<none>` : on ne sait plus pourquoi chaque version existe.
 
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Un redémarrage au premier lancement est normal</strong></p>
@@ -319,6 +333,9 @@ Résultat attendu : 3 Pods `campus-backend-…`, dont un tout neuf (colonne `AGE
 # Change l'image de l'API pour une version qui n'existe pas
 kubectl set image deployment/campus-backend campus-backend=regaieg/campus:backend-9.9.9 -n campus-dev
 
+# Note la raison de cette nouvelle version (--overwrite remplace l'ancienne raison)
+kubectl annotate deployment/campus-backend -n campus-dev kubernetes.io/change-cause="version 9.9.9 : nouvelle image" --overwrite
+
 # Liste les Pods : le nouveau Pod échoue, les 3 anciens tournent toujours
 kubectl get pods -n campus-dev -l app=campus-backend
 
@@ -348,8 +365,8 @@ campus-backend-6d9c…-fghij   1/1   Running            0   3m
 campus-backend-6d9c…-klmno   1/1   Running            0   1m
 campus-backend-7f4b…-pqrst   0/1   ImagePullBackOff   0   10s
 REVISION  CHANGE-CAUSE
-1         <none>
-2         <none>
+1         version 1.0.0 : premier déploiement
+2         version 9.9.9 : nouvelle image
 deployment.apps/campus-backend rolled back
 NAME             READY   …   IMAGES
 campus-backend   3/3     …   regaieg/campus:backend-1.0.0
@@ -363,7 +380,8 @@ campus-backend   3/3     …   regaieg/campus:backend-1.0.0
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Une image vulnérable est déployée en production. Quelle commande la retire en quelques secondes ?
-2. Pourquoi un Pod seul (exercice 1) n'est-il pas recréé, alors qu'un Pod de Deployment l'est ?
+2. Relancez `kubectl rollout history` après le retour arrière : quels numéros de version voyez-vous ? Pourquoi la version 1 a-t-elle disparu ?
+3. Pourquoi un Pod seul (exercice 1) n'est-il pas recréé, alors qu'un Pod de Deployment l'est ?
 
 </div>
 
