@@ -100,7 +100,7 @@ Ouvrez le livrable dans un **second** terminal (`ssh lab`, puis `micro ~/livrabl
 
 ```bash
 # Liste les ports en écoute ; colonne « Local Address » : 0.0.0.0 ou * = toutes les adresses
-sudo ss -tlnp
+ss -tln
 
 # À compléter : liste les Services de tous les namespaces ; colonne TYPE : NodePort et LoadBalancer sont publiés sur la machine
 kubectl get ___ -A

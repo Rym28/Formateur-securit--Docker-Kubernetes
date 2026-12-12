@@ -1,44 +1,108 @@
 # Corrigé — Atelier 14 : Audits et plan de durcissement
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-## Timing (90 min + 35 min de restitution)
+**Timing (90 min + 35 min de restitution)** : Étape 0 : 5 · Ex. 1 mesure : 20 · Ex. 2 sauvegarde et écart CIS : 15 · Ex. 3 quick wins et remesure : 20 · Ex. 4 plan : 30 · restitution : 3 min par stagiaire, puis échanges.
 
-Étape 0 : 5 · Ex. 1 mesure : 20 · Ex. 2 sauvegarde et écart CIS : 15 · Ex. 3 quick wins et remesure : 20 · Ex. 4 plan : 30 · restitution : 3 min par stagiaire, puis échanges.
+---
 
-Scripts de l'atelier : `etat-securite.sh` (indicateurs), `lancer-kube-bench.sh <sortie>` (télécharge kube-bench v0.17.0 la première fois, profil `k3s-cis-1.11`, affiche le bilan), `scanner-images.sh` (`trivy k8s` en arrière-plan vers `trivy-campus.txt`). Fichiers : `30-cis.yaml` (copié dans `/etc/rancher/k3s/config.yaml.d/`), `patch-clusterip.json` (quick win A).
+## Exercice 1 : Mesurer l'état de départ
 
-## Trous à compléter
+```bash
+grep -n kubectl etat-securite.sh
+bash etat-securite.sh | tee etat-avant.txt
+bash lancer-kube-bench.sh cis-avant.txt
+grep "^\[FAIL\]" cis-avant.txt
+grep -A6 "^1.2.30" cis-avant.txt
+kubectl get nodes
+curl -sI https://update.k3s.io/v1-release/channels/v1.37 | grep -i location
+curl -sI https://update.k3s.io/v1-release/channels/stable | grep -i location
+cat trivy-campus.txt
+```
 
-Fichiers complets dans `solutions/`.
+Résultat : une liste de contrôles `✔` ou `✘`, des indicateurs, puis une ligne `SCORE : …` ; deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier ; `v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (le 12/12/2026 : `v1.37.3` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
 
-| Exercice | Attendu |
-| :--- | :--- |
-| 2 | `30-cis.yaml` : `kube-apiserver-arg+:` et `service-account-extend-token-expiration=false` |
-| 3 A | `patch-clusterip.json` : `"value": "ClusterIP"` |
-| 3 B | `kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite` |
-| 3 C | `kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": false}'` |
+Réponses :
+1. Comparer `kubectl get nodes` au canal `stable` : viser au plus une version mineure de retard et les correctifs du mois.
+   > *À dire :* « Un cluster qui n'est pas mis à jour accumule les failles connues : celles que les robots cherchent en premier. »
+2. Les failles sont publiées **après** la construction : une image se rescanne et se reconstruit régulièrement.
+   > *À dire :* « Une image ne s'abîme pas, mais nos connaissances changent : ce qui était sain hier a une faille connue aujourd'hui. »
 
-Erreurs fréquentes : `kube-apiserver-arg:` sans `+` (k3s redémarre, mais les arguments de l'audit de l'atelier 10 sont remplacés : plus de journal d'audit) ; `"false"` entre guillemets dans le patch (`cannot unmarshal string into … bool`).
+---
 
-## Valeurs mesurées (lab du 11/12/2026)
+## Exercice 2 : Sauvegarder, puis corriger l'écart CIS
+
+Fichiers : `30-cis.yaml` : `kube-apiserver-arg+:` et `service-account-extend-token-expiration=false`
+
+```bash
+sudo install -d -m 700 /root/sauvegarde-k3s
+sudo sqlite3 /var/lib/rancher/k3s/server/db/state.db ".backup '/root/sauvegarde-k3s/state.db'"
+sudo cp -a /var/lib/rancher/k3s/server/token /var/lib/rancher/k3s/server/cred /var/lib/rancher/k3s/server/tls /etc/rancher/k3s /root/sauvegarde-k3s/
+sudo sqlite3 /root/sauvegarde-k3s/state.db 'PRAGMA integrity_check;'
+sudo mkdir -p /etc/rancher/k3s/config.yaml.d
+sudo cp 30-cis.yaml /etc/rancher/k3s/config.yaml.d/
+sudo systemctl restart k3s
+kubectl get nodes
+```
+
+Résultat : `ok` ; `lab Ready control-plane …`. Le `+` de `kube-apiserver-arg+` **ajoute** ces arguments à ceux des autres fichiers : l'audit de l'Atelier 10 et le chiffrement de l'Atelier 06 sont conservés.
+
+---
+
+## Exercice 3 : Trois quick wins, puis remesurer
+
+Fichiers : `patch-clusterip.json` : `"value": "ClusterIP"`
+
+```bash
+kubectl patch service campus-postgres -n campus --type=json --patch-file=patch-clusterip.json
+kubectl patch service campus-frontend -n campus --type=json --patch-file=patch-clusterip.json
+curl -sI http://localhost/ | head -n 1
+kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite
+kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": false}'
+kubectl rollout restart deployment/campus-postgres -n campus
+kubectl rollout status deployment/campus-postgres -n campus
+kubectl rollout restart deployment/campus-backend deployment/campus-frontend -n campus
+kubectl rollout status deployment/campus-backend -n campus --timeout=180s
+kubectl rollout status deployment/campus-frontend -n campus --timeout=120s
+curl -sI http://localhost/ | head -n 1
+curl --max-time 3 http://localhost:30432
+kubectl run essai -n campus --image=busybox:1.36 --privileged --dry-run=server
+kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
+bash lancer-kube-bench.sh cis-apres.txt
+grep "^\[FAIL\]" cis-apres.txt
+bash etat-securite.sh | tee etat-apres.txt
+```
+
+Résultat : `HTTP/1.1 200 OK` ; `HTTP/1.1 200 OK` ; un seul `FAIL` reste, `1.2.26` (sans objet avec SQLite) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
+
+---
+
+## Exercice 4 : Écrire votre plan
+
+Réponses :
+1. Ouverte : souvent la fermeture d'une exposition (API, NodePort de la base) ou la sauvegarde testée.
+   > *À dire :* « Si on ne fait qu'une chose, on ferme ce qui est ouvert sur Internet. »
+2. Ouverte : viser **7 jours** pour une CRITICAL exposée.
+   > *À dire :* « Le délai de correction, c'est la durée pendant laquelle la porte reste ouverte. »
+
+---
+
+## Pièges fréquents
+
+* `kube-apiserver-arg:` sans `+` (k3s redémarre, mais les arguments de l'audit de l'atelier 10 sont remplacés : plus de journal d'audit) ; `"false"` entre guillemets dans le patch (`cannot unmarshal string into … bool`).
+
+---
+
+## Pour le formateur
+
+### Valeurs mesurées (lab du 11/12/2026)
 
 * `etat-securite.sh` : 4/11 au départ, 7/11 après les quick wins.
 * kube-bench `k3s-cis-1.11` : 2 FAIL (1.2.26 sans objet en SQLite, 1.2.30 corrigé), 33 WARN.
 * `trivy k8s` : backend 10 C / 48 H, frontend 3 C / 75 H, postgres 1 C / 25 H.
 * k3s v1.37.3 installé, à jour le 12/12/2026 (branche 1.37 et `stable` : v1.37.3). Discussion : une branche est maintenue environ un an ; la version vieillit dès la fin de la formation (veille, montée planifiée).
 
-## Réponses
-
-**Exercice 1**
-1. Comparer `kubectl get nodes` au canal de la branche : une branche mineure est maintenue environ un an ; viser au plus une mineure de retard et les correctifs du mois. Dans six mois : surveiller la fin de maintenance de la branche 1.37 et les CVE de l'API server.
-2. Les failles sont publiées **après** la construction : une image se rescanne et se reconstruit régulièrement.
-
-**Exercice 4**
-1. Ouverte : souvent la fermeture d'une exposition (API, NodePort de base) ou la sauvegarde testée.
-2. Ouverte : objectif de 7 jours pour une CRITICAL exposée.
-
-## Grille du plan
+### Grille du plan
 
 | Critère | Acquis si |
 | :--- | :--- |
@@ -47,7 +111,7 @@ Erreurs fréquentes : `kube-apiserver-arg:` sans `+` (k3s redémarre, mais les a
 | Ordre | exposition avant durcissement interne ; observer avant bloquer ; sauvegarde avant changement |
 | Suivi | indicateurs chiffrés, date du premier audit mensuel |
 
-## Ce qui peut casser
+### Ce qui peut casser
 
 | Symptôme | Cause | Action |
 | :--- | :--- | :--- |

@@ -97,21 +97,6 @@ docker logs ___ 3 ping
 
 </details>
 
-**b) Objectif :** prouver qu'un conteneur est un simple processus de la machine, visible avec `ps` comme n'importe quel programme.
-
-**Terminal `lab`**
-
-```bash
-# Cherche le processus « ping » parmi les processus de la machine
-ps -ef | grep "ping 127"
-
-# Arrête le conteneur
-docker stop ping
-
-# Supprime le conteneur arrêté
-docker rm ping
-```
-
 <details class="example" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
@@ -121,10 +106,61 @@ CONTAINER ID   IMAGE         COMMAND            STATUS         NAMES
 3f2a…          alpine:3.20   "ping 127.0.0.1"   Up 2 seconds   ping
 …              alpine:3.20   "echo hello"       Exited (0)     …
 64 bytes from 127.0.0.1: seq=4 ttl=64 time=0.051 ms
-root       4321  4300  0 10:02 ?   00:00:00 ping 127.0.0.1    ← vu depuis la machine, sous root
 ```
 
 </details>
+
+**b) Objectif :** prouver qu'un conteneur est un simple processus de la machine, visible avec `ps` comme n'importe quel programme.
+
+Trois points de vue sur le **même** processus, `ping 127.0.0.1` : depuis l'intérieur du conteneur, depuis Docker, puis depuis la machine.
+
+**Terminal `lab`**
+
+```bash
+# 1. Dans le conteneur : quel utilisateur suis-je ? (uid=0 veut dire root)
+docker exec ping id
+
+# 2. Vu par Docker : les processus du conteneur, et leur utilisateur (colonne UID)
+docker top ping
+
+# 3. Vu par la machine : le même processus, parmi tous les processus de la machine
+ps aux | grep "ping 127"
+```
+
+<details class="example" markdown>
+<summary><strong>Résultat attendu</strong></summary>
+
+```text
+uid=0(root) gid=0(root) groups=0(root),…
+
+UID      PID      PPID     C    STIME    TTY    TIME       CMD
+root     38866    38841    1    17:49    ?      00:00:00   ping 127.0.0.1
+
+root       38866  1.7  0.0   1620   888 ?        Ss   17:49   0:00 ping 127.0.0.1
+ubuntu     38933  0.0  0.0   7088  2236 ?        S    17:49   0:00 grep ping 127
+```
+
+| Commande | Ce qu'il faut lire | Ce que ça prouve |
+| :--- | :--- | :--- |
+| `docker exec ping id` | `uid=0(root)` | dans le conteneur, le processus est **root** |
+| `docker top ping` | colonne `UID` : `root`, colonne `PID` : `38866` | Docker voit le même utilisateur, et donne le **numéro du processus sur la machine** |
+| `ps aux \| grep "ping 127"` | 1re colonne : `root`, 2e colonne : le **même numéro** `38866` | la machine voit ce processus comme n'importe quel programme : **c'est le même**, et il tourne en root |
+
+La seconde ligne de `ps aux` (`ubuntu … grep ping 127`) est la commande `grep` elle-même : elle contient le texte cherché. Ignorez-la.
+
+</details>
+
+**c) Objectif :** arrêter et supprimer le conteneur.
+
+**Terminal `lab`**
+
+```bash
+# Arrête le conteneur
+docker stop ping
+
+# Supprime le conteneur arrêté
+docker rm ping
+```
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -150,7 +186,7 @@ docker run -d --name web -p ___:___ nginx:1.27-alpine
 curl -s localhost:8080 | grep title
 
 # Montre l'adresse d'écoute du port 8080
-sudo ss -tlnp | grep 8080
+ss -tln | grep 8080
 ```
 
 <details class="tip" markdown>
@@ -171,11 +207,11 @@ Résultat attendu : `<title>Welcome to nginx!</title>`, puis `0.0.0.0:8080` : le
 # Supprime le premier conteneur
 docker rm -f web
 
-# À compléter : relance Nginx, publié SEULEMENT pour la machine elle-même
+# À compléter : relance Nginx, joignable seulement depuis lab, pas depuis le réseau
 docker run -d --name web -p ___:8080:80 nginx:1.27-alpine
 
 # Montre la nouvelle adresse d'écoute
-sudo ss -tlnp | grep 8080
+ss -tln | grep 8080
 ```
 
 <details class="tip" markdown>
@@ -398,7 +434,7 @@ L'Atelier 02 fait le même tour pour Kubernetes.
 
 ## Critères de Validation (Checklist)
 
-- [ ] Vous avez retrouvé le processus `ping 127.0.0.1` dans `ps -ef`.
+- [ ] Vous avez retrouvé le processus `ping 127.0.0.1` avec `ps`, sous root.
 - [ ] Vous avez vu `0.0.0.0:8080`, puis `127.0.0.1:8080`.
 - [ ] `docker diff web1` montre la page modifiée ; web2 sert toujours la page d'origine.
 - [ ] Le fichier `hello.txt` a survécu à son conteneur.

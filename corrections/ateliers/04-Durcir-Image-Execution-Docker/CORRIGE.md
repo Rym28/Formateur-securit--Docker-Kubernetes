@@ -1,25 +1,108 @@
 # Corrigé — Atelier 04 : Durcir l'image et l'exécution Docker
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-## Timing (65 min)
+**Timing (65 min)** : Étape 0 : 2 · Ex. 1 : 20 (dont 2 min de build) · Ex. 2 : 20 · Ex. 3 : 20.
 
-Étape 0 : 2 · Ex. 1 : 20 (dont 2 min de build) · Ex. 2 : 20 · Ex. 3 : 20.
+---
 
-## Réponses
+## Exercice 1 : Attaquer l'image de départ
 
-**Exercice 1** (secrets trouvés : `API_KEY` par `docker inspect`, `.env` par `cat /app/.env`, jeton par `chercher-jeton.sh`)
+```bash
+cat Dockerfile
+docker build -t atelier04/app:avant .
+docker images atelier04/app
+hadolint Dockerfile
+trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
+docker inspect atelier04/app:avant | grep API_KEY
+docker history atelier04/app:avant | head -6
+docker run --rm atelier04/app:avant whoami
+docker run --rm atelier04/app:avant cat /app/.env
+cat chercher-jeton.sh
+bash chercher-jeton.sh
+```
+
+Résultat : `1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles ; `FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien effacé.
+
+Réponses :
 1. Non : on **révoque** d'abord le secret (il est compromis), puis on reconstruit et on supprime l'ancienne image du registre.
-2. La grande majorité : `python:3` (Debian complète, gcc, curl) apporte des centaines de paquets inutiles.
+   > *À dire :* « Un secret publié est un secret perdu. Reconstruire l'image ne le fait pas oublier à ceux qui l'ont déjà téléchargée : on change la serrure, pas seulement la porte. »
+2. La grande majorité : `python:3` (Debian complète, gcc, curl…) apporte des centaines de paquets inutiles.
+   > *À dire :* « Chaque paquet embarqué est une faille possible. Une image complète, c'est emporter toute la boîte à outils alors qu'on a besoin d'un tournevis. »
 
-**Exercice 2**
-1. Tableau : ~1,7 Go → ~110 Mo ; root → 10001 ; ~490 failles graves → 0 ou 1 (selon la base du jour) ; 3 secrets → 0.
+---
+
+## Exercice 2 : Construire l'image durcie
+
+Fichiers : `Dockerfile.durci` : `AS build`, `COPY --from=build`, `USER 10001:10001` · `dockerignore.durci` : `.env`
+
+```bash
+cp dockerignore.durci .dockerignore
+docker build -f Dockerfile.durci --secret id=jeton,src=jeton-prive.txt -t atelier04/app:apres .
+hadolint Dockerfile.durci
+docker run --rm --entrypoint ls atelier04/app:apres -A /app
+docker run --rm --entrypoint id atelier04/app:apres
+docker run --rm --entrypoint find atelier04/app:apres / -name "jeton*" 2>/dev/null
+docker images atelier04/app
+docker inspect atelier04/app:apres | grep '"User"'
+trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:apres | grep "^Total"
+```
+
+Résultat : la construction se termine, puis hadolint n'affiche **rien** (aucune remarque) ; `app.py` seul, puis `uid=10001(app) gid=10001(app) groups=10001(app)`, puis **aucune ligne** pour la recherche : le jeton n'est nulle part.
+
+Réponses :
+1. Repères : ~1,7 Go → ~110 Mo ; root → 10001 ; ~490 failles graves → 0 ou 1 ; 3 secrets → 0.
+   > *À dire :* « Même application, même code : quinze fois plus petite, sans root, sans failles graves, sans secret. Le durcissement, ce n'est pas réécrire, c'est enlever. »
 2. Ouverte : le plus souvent `USER`, puis le `COPY . .` sans `.dockerignore`.
+   > *À dire :* « Deux lignes oubliées font la plupart des dégâts : pas d'utilisateur dédié, et tout le dossier copié, secrets compris. »
 
-**Exercice 3** (avant : `0.0.0.0:8081`, root, `CapEff` non nul, code modifiable ; après : `127.0.0.1:8081`, UID 10001, `CapEff: 0000000000000000`, `NoNewPrivs: 1`, `Permission denied`, seul `API_KEY_FILE` dans les variables)
-1. `securityContext` (runAsNonRoot, readOnlyRootFilesystem, capabilities.drop, allowPrivilegeEscalation) et `resources.limits`.
+---
 
-## Ce qui peut casser
+## Exercice 3 : Durcir l'exécution
+
+```bash
+docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
+ss -tln | grep 8081
+docker exec app-avant id
+docker exec app-avant grep CapEff /proc/1/status
+docker exec app-avant sh -c 'echo "# modifié" >> /app/app.py'
+docker rm -f app-avant
+mkdir -p secrets
+echo "FAUX-cle-api-runtime-0000" > secrets/cle_api
+sudo chown 10001:10001 secrets/cle_api
+sudo chmod 400 secrets/cle_api
+docker run -d --name app-durcie \
+  --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  --user 10001:10001 \
+  --memory 128m \
+  --cpus 0.5 \
+  --pids-limit 64 \
+  -p 127.0.0.1:8081:8000 \
+  -v ~/atelier04/secrets/cle_api:/run/secrets/cle_api:ro \
+  -e API_KEY_FILE=/run/secrets/cle_api \
+  atelier04/app:apres
+curl -s 127.0.0.1:8081/
+ss -tln | grep 8081
+docker exec app-durcie grep CapEff /proc/1/status
+docker exec app-durcie grep NoNewPrivs /proc/1/status
+docker exec app-durcie sh -c 'echo x >> /app/app.py'
+docker inspect app-durcie | grep API_KEY
+```
+
+Résultat : `0.0.0.0:8081` : le port écoute sur toutes les adresses ; `uid=0(root)`, une valeur `CapEff` **non nulle**, et aucune erreur : le code est modifiable ; `{"cle_api_configuree":true,"service":"atelier04-api","uid":10001}`, puis `127.0.0.1:8081`.
+
+Réponses :
+1. `securityContext` (runAsNonRoot, readOnlyRootFilesystem, capabilities.drop, allowPrivilegeEscalation) et `resources.limits`. Ouverte sur l'existant.
+   > *À dire :* « Ce qu'on vient de faire avec docker run, Kubernetes l'écrit dans le YAML du pod. Mêmes protections, autre syntaxe. »
+
+---
+
+## Pour le formateur
+
+### Ce qui peut casser
 
 | Symptôme | Cause | Action |
 | :--- | :--- | :--- |

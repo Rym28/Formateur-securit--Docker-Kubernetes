@@ -79,10 +79,10 @@ cd ~/atelier06
 
 ```bash
 # Montre l'adresse d'écoute de l'API server
-sudo ss -tlnp | grep 6443
+ss -tln | grep 6443
 
 # Montre l'adresse d'écoute du kubelet
-sudo ss -tlnp | grep 10250
+ss -tln | grep 10250
 
 # Envoie une requête sans identité à l'API (-k : accepte le certificat du lab)
 curl -sk https://127.0.0.1:6443/api

@@ -480,16 +480,21 @@ curl -s localhost:30088/api/dashboard
 
 Résultat attendu : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1.
 
-**b) Objectif :** découvrir sur quelles adresses de la machine ce port est ouvert.
+**b) Objectif :** découvrir que ce port est ouvert sur **toutes** les adresses de la machine, pas seulement sur `localhost`.
 
 **Terminal `lab`**
 
 ```bash
-# Montre les adresses d'écoute du port 30088
-sudo ss -tlnp | grep 30088
+# Affiche les adresses de la machine : la première est son adresse sur le réseau AWS
+hostname -I
+
+# Appelle le site par cette adresse au lieu de localhost (remplacez <ADRESSE> par la première adresse affichée)
+curl -s <ADRESSE>:30088 | grep title
 ```
 
-Résultat attendu : `*:30088` (ou `0.0.0.0:30088`) : **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+Résultat attendu : une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+
+Kubernetes n'ouvre pas ce port avec un programme qui écoute, mais avec des règles du noyau (iptables, posées par kube-proxy) : `ss` ne le montre pas, contrairement au `-p` de Docker à l'Atelier 01.
 
 **c) Objectif :** voir le Campus dans le navigateur de votre PC **sans ouvrir le port du frontend** au pare-feu : un tunnel SSH réutilise la seule porte ouverte, le port 22.
 

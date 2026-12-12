@@ -1,58 +1,112 @@
 # Corrigé — Atelier 01 : Rappels Docker
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Dockerfile complet : `solutions/`.
 
-Exercices repris des ateliers Docker de la formatrice (`C:\Traning\Docker` : commandes de base, publication de port, Dockerfile et couche du conteneur, volumes), avec un regard sécurité.
+**Timing (50 min, en alternance avec le cours)** : étape 0 : 2 · ex. 1 : 12 · ex. 2 : 8 · ex. 3 : 16 · ex. 4 : 12.
 
-## Timing (50 min, en alternance avec le cours)
+---
 
-| Partie | Durée | Slides du cours juste avant |
-| :--- | :---: | :--- |
-| Étape 0 | 2 | plan « Docker : quatre allers-retours » |
-| Ex. 1 lancer et lister | 12 | vocabulaire, processus isolé, architecture, Pas 1 |
-| Ex. 2 publier un port | 8 | Pas 2 |
-| Ex. 3 image et couches | 16 | Pas 3 à 6 |
-| Ex. 4 volumes et mémoire | 12 | Pas 7, Pas 8, aide-mémoire |
+## Exercice 1 : lancer et lister
 
-## Trous à compléter (`___`)
+```bash
+docker run alpine:3.20 echo hello
+docker run -d --name ping alpine:3.20 ping 127.0.0.1
+docker ps
+docker ps -a
+docker logs --tail 3 ping
 
-Le stagiaire trouve chaque réponse sur la slide citée en commentaire. Ne donnez la solution qu'après lui avoir fait relire la slide.
+docker exec ping id
+docker top ping
+ps aux | grep "ping 127"
 
-| Exercice | Commande attendue | Slide |
-| :--- | :--- | :--- |
-| 1 | `docker run -d --name ping alpine:3.20 ping 127.0.0.1` | Pas 1 |
-| 1 | `docker ps -a` | Pas 1 |
-| 1 | `docker logs --tail 3 ping` | Pas 1 |
-| 2 | `docker run -d --name web -p 8080:80 nginx:1.27-alpine` | Pas 2 |
-| 2 | `docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27-alpine` | Pas 2 |
-| 3 | `Dockerfile` : `FROM nginx:1.27-alpine`, `COPY index.html …`, `EXPOSE 80` (fichier complet dans `solutions/`) | Pas 3 |
-| 3 | `docker build -t annonces:1.0 .` | Pas 4 |
-| 3 | `docker history annonces:1.0` | Pas 4 |
-| 3 | `docker diff web1` | Pas 6 |
-| 4 | `docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'` | Pas 7 |
-| 4 | `docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero` | Pas 8 |
-| 4 | `docker inspect gourmand \| grep OOMKilled` | Pas 8 |
+docker stop ping
+docker rm ping
+```
 
-Erreurs fréquentes : `-p 80:8080` (sens inversé : `curl localhost:8080` ne répond pas) ; oubli du point final de `docker build` (`requires 1 argument`) ; `-v /donnees:/data` (bind mount d'un dossier vide au lieu du volume nommé : `cat` ne trouve rien).
+Résultat : `uid=0(root)` ; `docker top` et `ps aux` affichent **le même PID** sous `root`.
 
-## Réponses
+Réponses :
+1. **root**, l'UID 0 de la machine : même PID sous root dans `docker top` et `ps aux`. L'image n'a pas de `USER`.
+   > *À dire :* « Regardez le numéro : c'est le même dans Docker et dans la liste de la machine. Ce n'est pas un ordinateur à part, c'est un programme de `lab`, et il tourne avec les pleins pouvoirs. Si quelqu'un s'en échappe, il est administrateur de toute la machine. »
+2. **Non**. C'est un processus de la machine, isolé (namespaces) et limité (cgroups), qui **partage le noyau** : une faille du noyau touche tous les conteneurs.
+   > *À dire :* « Une machine virtuelle, c'est une maison à part, avec sa propre chaudière. Un conteneur, c'est une pièce fermée à clé dans la même maison : les cloisons protègent, mais les fondations, le noyau, sont communes. »
 
-**Exercice 1**
-1. `root`, l'UID 0 de la machine : sans *user namespace*, root dans le conteneur est root sur l'hôte.
-2. Non. C'est un processus isolé (namespaces) et limité (cgroups) qui **partage le noyau** de la machine : une faille du noyau touche tous les conteneurs.
+Pièges : la ligne `ubuntu … grep ping 127` est le `grep` lui-même ; sans « 127 », une ligne Traefik apparaît (`--ping=true`).
 
-**Exercice 2**
-1. Ne pas publier la base du tout (réseau Docker interne), ou au minimum `-p 127.0.0.1:5432:5432`.
+---
+
+## Exercice 2 : publier un port
+
+```bash
+docker run -d --name web -p 8080:80 nginx:1.27-alpine
+curl -s localhost:8080 | grep title
+ss -tln | grep 8080
+
+docker rm -f web
+docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27-alpine
+ss -tln | grep 8080
+```
+
+Résultat : `0.0.0.0:8080`, puis `127.0.0.1:8080`.
+
+Réponses :
+1. Ne pas publier la base du tout, ou au minimum `-p 127.0.0.1:5432:5432`.
+   > *À dire :* « Sans adresse, Docker ouvre le port sur toutes les cartes réseau, y compris celle qui donne sur Internet, et il passe devant le pare-feu. Une base de données ne doit être joignable que par l'application, jamais par le monde entier. »
 2. Erreur `port is already allocated` : un port de la machine ne sert qu'à un conteneur.
+   > *À dire :* « Un port de la machine, c'est une seule porte : un seul conteneur peut s'y brancher. Pour en lancer deux, on change le port de gauche, celui de la machine. »
 
-**Exercice 3**
-1. Oui : chaque instruction crée une couche ; le fichier reste dans la couche du `COPY`, le `RUN rm` ne fait que le masquer. Il se lit avec `docker save` ou `docker history`.
-2. `--read-only` (système de fichiers en lecture seule), plus un `tmpfs` pour les dossiers temporaires.
+Piège : `-p 80:8080` (sens inversé) : `curl localhost:8080` ne répond pas.
 
-**Exercice 4**
-1. Tout membre du groupe `docker` (ou qui a `sudo`) : il peut monter `/` et lire ou modifier n'importe quel fichier. C'est l'équivalent de root.
-2. À vérifier avec `docker inspect <conteneur> | grep '"Memory"'` (0 = aucune limite). En Kubernetes : `resources.limits.memory`.
+---
 
-## Résultats mesurés (k3s v1.37.3, Docker 29.10)
+## Exercice 3 : image et couches
 
-`"OOMKilled": true` ; `0.0.0.0:8080` puis `127.0.0.1:8080` ; `docker diff web1` : `C /usr/share/nginx/html/index.html`.
+`Dockerfile` : `FROM nginx:1.27-alpine` · `COPY index.html /usr/share/nginx/html/index.html` · `EXPOSE 80`
+
+```bash
+docker build -t annonces:1.0 .
+docker history annonces:1.0
+
+docker run -d --name web1 annonces:1.0
+docker run -d --name web2 annonces:1.0
+docker exec web1 sh -c 'echo "Site pirate" > /usr/share/nginx/html/index.html'
+docker exec web1 curl -s localhost
+docker exec web2 curl -s localhost | grep h1
+docker diff web1
+```
+
+Résultat : `Site pirate` pour web1, le titre d'origine pour web2, `C /usr/share/nginx/html/index.html`.
+
+Réponses :
+1. **Oui** : le fichier reste dans la couche du `COPY` ; le `RUN rm` le masque seulement (`docker history`, `docker save`).
+   > *À dire :* « Une image, c'est un mille-feuille : chaque ligne du Dockerfile ajoute une feuille, et on n'en retire jamais. Supprimer un fichier, c'est poser une feuille par-dessus qui le cache ; le fichier est toujours dessous. Un mot de passe copié dans une image est donc publié avec elle. »
+2. `--read-only`, avec un `tmpfs` pour les dossiers temporaires (Atelier 04).
+   > *À dire :* « Ce qui ne peut pas être écrit ne peut pas être piégé : avec un système de fichiers en lecture seule, l'attaquant ne peut ni modifier la page, ni déposer un outil. On garde juste un petit espace en mémoire pour les fichiers temporaires. »
+
+Piège : oubli du point final de `docker build` (`requires 1 argument`).
+
+---
+
+## Exercice 4 : volumes et mémoire
+
+```bash
+docker volume create donnees
+docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'
+docker run --rm -v donnees:/data alpine:3.20 cat /data/hello.txt
+
+head -1 /etc/shadow
+docker run --rm -v /:/hote alpine:3.20 head -1 /hote/etc/shadow
+
+docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero
+docker inspect gourmand | grep OOMKilled
+```
+
+Résultat : `bonjour` ; `Permission denied`, puis la ligne de `/etc/shadow` ; `"OOMKilled": true`.
+
+Réponses :
+1. Tout membre du groupe `docker` (ou qui a `sudo`) : il monte `/` et lit tout. C'est l'équivalent de root.
+   > *À dire :* « Vous venez de lire `/etc/shadow` sans `sudo`, juste avec `docker run`. Donner à quelqu'un le droit d'utiliser Docker, c'est lui donner les clés de la machine : la liste des membres du groupe `docker` est une liste d'administrateurs. »
+2. À vérifier : `docker inspect <conteneur> | grep '"Memory"'` (0 = aucune limite). En Kubernetes : `resources.limits.memory`.
+   > *À dire :* « Sans limite, un seul conteneur piraté, par exemple un mineur de cryptomonnaie, peut prendre toute la mémoire et faire tomber tous les autres services. La limite, c'est un fusible : le conteneur gourmand saute, la machine tient. »
+
+Piège : `-v /donnees:/data` (dossier de la machine au lieu du volume nommé) : `cat` ne trouve rien.

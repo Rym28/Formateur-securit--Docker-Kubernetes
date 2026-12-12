@@ -1,44 +1,84 @@
 # Corrigé — Atelier 03 : Analyser une architecture et lister ses risques
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-## Timing (45 min)
+**Timing (45 min)** : Étape 0 : 3 · Ex. 1 : 10 · Ex. 2 : 12 · Ex. 3 : 10 · Ex. 4 : 10 (dont 2 min de restitution à deux).
 
-Étape 0 : 3 · Ex. 1 : 10 · Ex. 2 : 12 · Ex. 3 : 10 · Ex. 4 : 10 (dont 2 min de restitution à deux).
+---
 
-## Trous à compléter
+## Exercice 1 : Ce que voit un robot depuis l'extérieur
 
-Ne donnez la solution qu'après avoir fait relire le cours (rappels Linux et réseau, ConfigMaps et Secrets, architecture Docker).
+```bash
+ss -tln
+kubectl get svc -A
+curl -sk https://localhost:6443/version
+```
 
-| Exercice | Attendu |
-| :--- | :--- |
-| 1 | `kubectl get svc -A` (ou `services`) |
-| 1 | `curl -sk https://localhost:6443/version` |
-| 2 | `kubectl exec -n campus deploy/campus-backend -- id` |
-| 2 | `kubectl get networkpolicy -A` (ou `netpol`) |
-| 3 | `echo … \| base64 -d` (ou `--decode`) |
-| 3 | `getent group docker` |
-| 2 c) | `pod-espion.yaml` : `kind: Pod`, `namespace: campus` (fichier complet dans `solutions/`) |
+Résultat : l'API (`6443`) et le kubelet (`10250`) écoutent sur toutes les adresses ; `campus-postgres` est un `NodePort` (`5432:30432/TCP`).
 
-## Preuves attendues par exercice
+Réponses :
+1. PostgreSQL (NodePort 30432) et le frontend (30080), l'API Kubernetes (6443) et le kubelet (10250). Le plus dangereux : la **base**, avec un mot de passe faible.
+   > *À dire :* « Un robot balaie Internet en continu. S'il trouve le port de la base, il essaie les mots de passe classiques : en quelques minutes, il a les données. »
 
-| Exercice | Commande | Ce que le stagiaire doit relever |
-| :--- | :--- | :--- |
-| 1 | `sudo ss -tlnp` | `6443` (API) et `10250` (kubelet) sur `*` / `0.0.0.0` |
-| 1 | `kubectl get svc -A` | `campus-postgres` en `NodePort 5432:30432/TCP`, frontend en `NodePort 30080` |
-| 2 | `… -- id` | `uid=0(root)` |
-| 2 | `… -- ls …/serviceaccount/` | `ca.crt  namespace  token` |
-| 2 | `… -- touch /app-modifiee` | aucune erreur : système de fichiers modifiable |
-| 2 | `… -o yaml \| grep resources` | `resources: {}` |
-| 2 | `nc -zv … 5432` / `get networkpolicy -A` | `open` / `No resources found` |
-| 3 | Secret, `echo … \| base64 -d`, `env`, `values.yaml` | `campus_secure_password` partout |
-| 3 | `kubectl get deploy -n campus -o wide` | images par tag, aucun digest |
-| 3 | `grep "^Total" …/scan-backend.txt` | plusieurs failles HIGH et CRITICAL |
-| 3 | `getent group docker` | les comptes membres = root sur l'hôte |
+---
 
-Si `scan-backend.txt` est vide à l'exercice 3 : le scan tourne encore (première base Trivy à télécharger) ; faire relancer le `grep` une minute plus tard.
+## Exercice 2 : Ce que peut faire un pod compromis
 
-## Registre attendu (au moins 8 risques)
+Fichiers : `pod-espion.yaml` : `kind: Pod`, `namespace: campus` (fichier complet dans `solutions/`)
+
+```bash
+kubectl exec -n campus deploy/campus-backend -- id
+kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount/
+kubectl exec -n campus deploy/campus-backend -- touch /app-modifiee
+kubectl get deploy campus-backend -n campus -o yaml | grep resources
+kubectl exec -n campus deploy/campus-frontend -- nc -zv -w 3 campus-postgres 5432
+kubectl get networkpolicy -A
+kubectl apply -f pod-espion.yaml
+kubectl wait --for=condition=Ready pod/espion -n campus --timeout=60s
+kubectl exec -n campus espion -- nc -zv -w 3 campus-postgres 5432
+```
+
+Résultat : `uid=0(root)`, puis `ca.crt namespace token`, aucune erreur pour `touch`, et `resources: {}` (aucune limite) ; `campus-postgres … open`, puis `No resources found` ; `pod/espion created`, `condition met`, puis `campus-postgres (10.43.x.x:5432) open` : un Pod qui n'a rien à voir avec l'application joint la base.
+
+Réponses :
+1. root → lire ou modifier tout le conteneur ; jeton monté → interroger l'API Kubernetes ; écriture → déposer un outil ; aucune limite → miner, affamer le nœud ; réseau ouvert → joindre la base directement.
+   > *À dire :* « Un seul pod compromis, et l'attaquant a déjà cinq leviers. Chaque réglage par défaut est une porte qu'on lui a laissée. »
+
+---
+
+## Exercice 3 : Secrets, images et hôte Docker
+
+```bash
+kubectl get secret campus-postgres-secret -n campus -o yaml | grep PASSWORD
+echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
+kubectl exec -n campus deploy/campus-backend -- env | grep -i password
+grep -n "password" ~/formation/campus-app/campus-chart/values.yaml
+kubectl get deploy -n campus -o wide
+grep "^Total" ~/atelier03/scan-backend.txt
+getent group docker
+```
+
+Résultat : `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password` trois fois : décodé, dans `env`, dans `values.yaml` ; des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: … (HIGH: …, CRITICAL: …)`, puis la ligne `docker:x:…` suivie des comptes membres du groupe.
+
+Réponses :
+1. Mot de passe : Secret (base64), variable `env` du pod, `values.yaml` dans Git ; images par **tag** ; plusieurs failles HIGH/CRITICAL ; groupe `docker` = root sur l'hôte.
+   > *À dire :* « Le même mot de passe à trois endroits, dont un dans Git : c'est trois chances de le perdre. Et base64 n'est pas un chiffrement, c'est un déguisement. »
+
+---
+
+## Exercice 4 : Prioriser face à un attaquant automatisé
+
+Réponses :
+1. Ouverte : relever ce qui existe chez eux (NodePort de base, kubeconfig partagé…).
+   > *À dire :* « Ce lab n'est pas une caricature : c'est un cluster installé avec les réglages par défaut. La question, c'est : qu'est-ce qui est pareil chez vous ? »
+2. Ouverte. Repère : l'exploitation suit la publication en heures ou en jours ; viser **7 jours** pour une CRITICAL exposée.
+   > *À dire :* « Les attaquants automatisés lisent les mêmes bulletins que nous, et plus vite. Un mois pour corriger, c'est un mois de porte ouverte. »
+
+---
+
+## Pour le formateur
+
+### Registre attendu (au moins 8 risques)
 
 | Risque | Vecteur | P×I indicatif |
 | :--- | :---: | :---: |
@@ -53,16 +93,11 @@ Si `scan-backend.txt` est vide à l'exercice 3 : le scan tourne encore (premièr
 | Groupe `docker` = root sur l'hôte | V2 | 4 |
 | Actuator exposé (`/actuator/env`) | V7 | 4 |
 
-## Réponses
-
-1. Ouverte : relever ce qui existe chez eux (NodePort de base, kubeconfig partagé…).
-2. Ouverte : rappeler que l'exploitation suit la publication en heures ou jours ; viser 7 jours pour une CRITICAL exposée.
-
-## Grille rapide
+### Grille rapide
 
 8 risques prouvés, notés et classés : acquis. Moins de 6 ou sans preuve : à reprendre en restitution.
 
-## Référentiels attendus (exercice 4, étape 4)
+### Référentiels attendus (exercice 4, étape 4)
 
 | Risque typique | Référentiel |
 | :--- | :--- |

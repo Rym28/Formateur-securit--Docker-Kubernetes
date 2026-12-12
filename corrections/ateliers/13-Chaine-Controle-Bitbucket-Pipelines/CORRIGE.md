@@ -1,22 +1,156 @@
 # Corrigé — Atelier 13 : DevSecOps, chaîne de contrôle avec Bitbucket Pipelines
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-## Timing (110 min, coupé par le déjeuner)
+**Timing (110 min, coupé par le déjeuner)** : Matin (55 min) : Étape 0 : 5 · Ex. 1 dépôt, runner, droits : 15 (compte Bitbucket et clé SSH créés à l'atelier 09) · Ex. 2 secrets SonarQube et Cosign : 10 · Ex. 3 pipeline à compléter, #1 (rouge) : 25. Après-midi (55 min) : Ex. 4 corrections et pipeline #2 (vert) : 25 · Ex. 5 `main`, production signée, image pirate, livrable : 30.
 
-Matin (55 min) : Étape 0 : 5 · Ex. 1 dépôt, runner, droits : 15 (compte Bitbucket et clé SSH créés à l'atelier 09) · Ex. 2 secrets SonarQube et Cosign : 10 · Ex. 3 pipeline à compléter, #1 (rouge) : 25.
-Après-midi (55 min) : Ex. 4 corrections et pipeline #2 (vert) : 25 · Ex. 5 `main`, production signée, image pirate, livrable : 30. Le livrable se remplit pendant les attentes de pipeline.
+---
 
-## Trous à compléter
+## Exercice 1 : Relier Bitbucket à `lab`
 
-Pipeline complet dans `solutions/`.
+```bash
+ssh -T git@ssh.bitbucket.org
+ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
+cat ~/atelier13/ssh-config-bitbucket >> ~/.ssh/config
+chmod 600 ~/.ssh/config
+cat ~/.ssh/bitbucket.pub
+mkdir ~/campus-portal
+cd ~/campus-portal
+cp -r ~/formation/campus-app/backend .
+cp -r ~/formation/campus-app/frontend .
+cp -r ~/formation/campus-app/campus-chart .
+cp ~/atelier13/gitignore .gitignore
+git init -b main
+git config user.name "<prenom>"
+git config user.email "<prenom>@example.com"
+git add .
+git commit -m "Campus Summer Portal : version de départ"
+git remote add origin git@ssh.bitbucket.org:<espace>/campus-portal.git
+git push -u origin main
+tmux new -s runner
+sudo -iu bbrunner
+sudo -iu bbrunner
+kubectl --kubeconfig ~/.kube/campus-deployer.yaml auth can-i patch deployment/campus-backend -n campus
+kubectl --kubeconfig ~/.kube/campus-deployer.yaml auth can-i get secrets -n campus
+kubectl --kubeconfig ~/.kube/campus-deployer.yaml auth can-i list pods -n kube-system
+exit
+```
 
-| Exercice | Attendu |
-| :--- | :--- |
-| 3 | `bitbucket-pipelines.yml` : step 3 `--exit-code 1` ; step 5 `-Dsonar.qualitygate.wait=true` ; step 6 `cosign sign` ; step 7 `cosign verify` et `trigger: manual` |
-| 5 | `docker images --digests 127.0.0.1:5000/campus/backend` |
+Résultat : `authenticated via ssh key.` et `You can use git to connect to Bitbucket.` ; dans **Bitbucket**, l'onglet **Source** montre `backend`, `frontend` et `campus-chart` ; dans **Bitbucket**, page **Runners**, le runner `lab` est **ONLINE**, avec les étiquettes `self.hosted` et `linux.shell`.
 
-## Vérifié sur la machine de lab (12/12/2026)
+Réponses :
+1. Le runner exécute la commande : le jeton du déployeur s'affiche dans le journal. Écriture réservée à l'équipe, runner de production séparé.
+   > *À dire :* « Le runner exécute le code de quiconque peut pousser. Pouvoir écrire dans le dépôt, c'est pouvoir lire ses secrets. »
+2. Modifier l'image de `campus-backend` (donc exécuter n'importe quel code dans le namespace), pendant 8 heures ; ni Secrets, ni `exec`, ni autre namespace.
+   > *À dire :* « Un jeton limité et court : volé, il ne donne qu'une porte, et pour une journée. »
+
+---
+
+## Exercice 2 : Donner au pipeline ses deux secrets : SonarQube et Cosign
+
+```bash
+sudo -iu bbrunner
+install -d -m 700 ~/.cosign
+cd ~/.cosign
+read -rs COSIGN_PASSWORD
+export COSIGN_PASSWORD
+cosign generate-key-pair
+unset COSIGN_PASSWORD
+ls -l ~/.cosign
+exit
+sudo cat /home/bbrunner/.cosign/cosign.pub > ~/campus-portal/cosign.pub
+cat ~/campus-portal/cosign.pub
+```
+
+Résultat : un bloc `-----BEGIN PUBLIC KEY-----` … `-----END PUBLIC KEY-----`.
+
+Réponses :
+1. Il faut **les deux** pour signer : qui vole le runner a la clé chiffrée sans le mot de passe ; qui lit Bitbucket a le mot de passe sans la clé.
+   > *À dire :* « Comme un coffre à deux clés gardées par deux personnes : une seule ne suffit pas. »
+2. Non : une clé publique est faite pour être lue. Tous ceux qui vérifient (pipeline, contrôleur d'admission) en ont besoin.
+   > *À dire :* « La clé publique, c'est le modèle de la signature : tout le monde peut comparer, personne ne peut imiter. »
+
+---
+
+## Exercice 3 : Lancer la chaîne : le pipeline rouge
+
+Fichiers : `bitbucket-pipelines.yml` : step 3 `--exit-code 1` ; step 5 `-Dsonar.qualitygate.wait=true` ; step 6 `cosign sign` ; step 7 `cosign verify` et `trigger: manual`
+
+```bash
+cd ~/campus-portal
+git switch -c dev
+cp ~/atelier13/bitbucket-pipelines.yml .
+git add bitbucket-pipelines.yml cosign.pub
+git commit -m "ci: chaine de controle"
+git push -u origin dev
+mkdir -p ~/livrables
+cp --update=none ~/atelier13/CHAINE-CONTROLE.md ~/livrables/
+```
+
+Réponses :
+1. Le step 3, `trivy config` (règle `DS-0002`) : hadolint n'impose pas `USER`. Combiner des outils complémentaires.
+   > *À dire :* « Un outil vert ne veut pas dire « tout va bien » : il veut dire « rien dans mon domaine ». »
+2. Des bibliothèques Java de l'application.
+   > *À dire :* « Le système est propre ; ce sont les dépendances qui vieillissent. »
+3. SonarQube juge **notre code** ; Trivy juge **nos dépendances** et nos configurations. Les failles viennent ici des bibliothèques.
+   > *À dire :* « SonarQube relit ce que l'équipe a écrit ; Trivy vérifie ce qu'elle a importé. Ce sont deux contrôles différents. »
+
+---
+
+## Exercice 4 : Corriger et revérifier : le pipeline vert
+
+```bash
+diff backend/Dockerfile ~/atelier13/correctifs/backend.Dockerfile
+cp ~/atelier13/correctifs/backend.Dockerfile backend/Dockerfile
+cp ~/atelier13/correctifs/frontend.Dockerfile frontend/Dockerfile
+git apply ~/atelier13/spring-boot-4.2.patch
+git diff --stat backend/
+date -d "+30 days" +%F
+cp ~/atelier13/correctifs/trivyignore .trivyignore
+git add -A
+git commit -m "fix: conteneurs non root, Spring Boot 4.2.0, exceptions datees du chart"
+git push
+```
+
+Résultat : le `diff` montre l'ajout de `apt-get upgrade` et de `USER 10001:10001` ; deux lignes du type `KSV-0014 exp:2027-01-11`, chacune sous sa justification. À cette date, Trivy signalera de nouveau le problème : l'exception ne s'oublie pas.
+
+---
+
+## Exercice 5 : Protéger `main`, livrer une image signée, terminer le livrable
+
+```bash
+git switch main
+git commit --allow-empty -m "push direct"
+git push origin main
+git reset --hard origin/main
+git switch dev
+kubectl -n campus get deployment campus-backend -o wide
+docker images --digests 127.0.0.1:5000/campus/backend
+kubectl -n campus exec deploy/campus-backend -- id -u
+curl -s http://127.0.0.1:30080/api/dashboard
+REF=$(kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.template.spec.containers[0].image}')
+cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
+docker pull -q alpine:3.20
+docker tag alpine:3.20 127.0.0.1:5000/campus/backend:pirate
+docker push -q 127.0.0.1:5000/campus/backend:pirate
+cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true 127.0.0.1:5000/campus/backend:pirate
+cp ~/campus-portal/bitbucket-pipelines.yml ~/livrables/
+cp ~/campus-portal/.trivyignore ~/livrables/trivyignore.txt
+```
+
+Réponses :
+1. Aucun : la chaîne ne voit que ce qui passe par elle. Gatekeeper (registres autorisés, digest obligatoire) refuserait l'image.
+   > *À dire :* « Le pipeline garde l'entrée principale ; kubectl est une porte de service. Il faut un garde aux deux. »
+2. Personne : d'où le pipeline planifié (*Schedules*) et l'audit de l'atelier 14.
+   > *À dire :* « Une image saine aujourd'hui peut être vulnérable demain sans qu'on touche une ligne : il faut rescanner régulièrement. »
+3. Oui, `kubectl set image` passerait : la vérification est dans le pipeline. Il faut un contrôleur d'admission qui vérifie les signatures (policy-controller de Sigstore, Kyverno).
+   > *À dire :* « Signer ne sert que si quelqu'un vérifie à l'entrée du cluster. Sinon, c'est un tampon que personne ne regarde. »
+
+---
+
+## Pour le formateur
+
+### Vérifié sur la machine de lab (12/12/2026)
 
 * `preparer-atelier.sh` : cosign v2.4.1 installé, somme SHA-256 contrôlée (`cosign-linux-amd64: OK`).
 * `cosign generate-key-pair` (mot de passe par `COSIGN_PASSWORD`) : `cosign.key` en 600, `cosign.pub` en 644.
@@ -24,7 +158,7 @@ Pipeline complet dans `solutions/`.
 * `cosign verify --key cosign.pub --insecure-ignore-tlog=true` : validé ; sur une image non signée (`:pirate`) : `Error: no signatures found`, code de retour 10.
 * Step 5 : compilation Maven (19 fichiers) puis `sonar-maven-plugin:5.9.0.7382` ; sans jeton, `HTTP 401 Unauthorized` (comportement attendu). Le verdict de la Quality Gate avec un vrai jeton n'a pas été vu : à rejouer avant la session.
 
-## Avant la session
+### Avant la session
 
 * Plan gratuit Bitbucket : 50 min de build Atlassian, mais les builds sur runner auto-hébergé ne sont pas décomptés. Les *merge checks* ne bloquent qu'en Premium.
 * Tester la création de compte et d'un runner Linux Shell la veille (Java 25 ou 21 selon la version du runner).
@@ -32,31 +166,11 @@ Pipeline complet dans `solutions/`.
 * **SSH :** l'hôte est `ssh.bitbucket.org` ; `bitbucket.org` refuse désormais les connexions SSH (message « We have moved our SSH host »).
 * Rejouer les deux pipelines : une CVE publiée la veille peut rendre le #2 rouge.
 
-## Réponses
-
-**Exercice 1**
-1. Le runner exécute la commande : le jeton du déployeur s'affiche dans le journal. Écriture réservée à l'équipe, runner de production séparé, variables d'environnement de déploiement plutôt qu'un fichier sur le runner.
-2. Modifier l'image de `campus-backend` (donc exécuter n'importe quel code dans le namespace), pendant 8 heures ; ni Secrets, ni `exec`, ni autre namespace.
-
-**Exercice 2**
-1. Il faut **les deux** pour signer : qui vole le runner a la clé chiffrée sans le mot de passe ; qui lit les variables Bitbucket a le mot de passe sans la clé. Rotation indépendante.
-2. Non : une clé publique est faite pour être lue. Tous ceux qui vérifient (pipeline, contrôleur d'admission, auditeur) en ont besoin.
-
-**Exercice 3**
-1. Le step 3, `trivy config` (règle `DS-0002`) : hadolint n'impose pas `USER`. Combiner des outils complémentaires.
-2. Des bibliothèques Java de l'application.
-3. SonarQube juge **notre code** (qualité, failles du code source) ; Trivy juge **nos dépendances** et nos configurations. Les failles viennent ici des bibliothèques, pas du code écrit par l'équipe.
-
-**Exercice 5**
-1. Aucun : la chaîne ne voit que ce qui passe par elle. Gatekeeper (registres autorisés, digest obligatoire) refuserait l'image.
-2. Personne : d'où le pipeline planifié (*Schedules*) chaque nuit et l'audit de l'atelier 14.
-3. Oui, `kubectl set image` passerait : la vérification est dans le pipeline, pas dans le cluster. Il faut un contrôleur d'admission qui vérifie les signatures (*policy-controller* de Sigstore, Kyverno `verifyImages`) : hors programme, à citer dans la partie 6 du livrable.
-
-## Grille du livrable (16 critères)
+### Grille du livrable (16 critères)
 
 14 ou plus avec preuves : acquis. 11 à 13 : en cours. Moins de 11 : à reprendre.
 
-## Ce qui peut casser
+### Ce qui peut casser
 
 | Symptôme | Cause | Action |
 | :--- | :--- | :--- |

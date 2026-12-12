@@ -1,52 +1,114 @@
 # Corrigé — Atelier 02 : Rappels Kubernetes sur k3s
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-Exercices repris des ateliers Kubernetes de la formatrice (`C:\Traning\kubernetes\kubernetes-main` : premier Pod, Deployment et rollout, Service ClusterIP avec Pod `debug`, Secret), avec un regard sécurité. Le Campus n'est pas déployé ici : l'Atelier 03 le déploie dans son étape 0.
+**Timing (50 min, en alternance avec le cours)** : Étape 0 : 3 · Ex. 1 premier Pod, erreur d'image : 10 · Ex. 2 Deployments, scale, retour arrière : 17 · Ex. 3 Service et DNS : 10 · Ex. 4 NodePort : 10
 
-## Timing (50 min, en alternance avec le cours)
+---
 
-| Partie | Durée | Slides du cours juste avant |
-| :--- | :---: | :--- |
-| Étape 0 | 3 | plan, pourquoi orchestrer, architecture, k3s, objets, Pas 1 |
-| Ex. 1 premier Pod, erreur d'image | 10 | Pas 2 à 4 |
-| Ex. 2 Deployments, scale, retour arrière | 17 | YAML, Pas 5 à 8, DaemonSet |
-| Ex. 3 Service et DNS | 10 | labels, Pas 9 |
-| Ex. 4 NodePort | 10 | Pas 10, Ingress, réseau |
+## Exercice 1 : Un premier Pod, et une erreur d'image
 
-## Trous à compléter
+```bash
+cat 1-pod-frontend-test.yaml
+kubectl apply -n campus-dev -f 1-pod-frontend-test.yaml
+kubectl get pods -n campus-dev
+kubectl describe pod frontend-test -n campus-dev | grep Image:
+kubectl logs frontend-test -n campus-dev --tail 5
+kubectl run frontend-typo -n campus-dev --image=regaieg/campus:frontend-9.9.9
+kubectl get pods -n campus-dev
+kubectl describe pod frontend-typo -n campus-dev | grep Failed
+kubectl delete -n campus-dev -f 1-pod-frontend-test.yaml
+kubectl delete pod frontend-typo -n campus-dev
+kubectl get pods -n campus-dev
+```
 
-Ne donnez la solution qu'après avoir fait relire la slide. Les fichiers complets sont dans `solutions/`.
+Résultat : `frontend-test 1/1 Running`, puis `Image: regaieg/campus:frontend-1.0.0`, puis les lignes de démarrage de Nginx ; `No resources found in campus-dev namespace.`.
 
-| Exercice | Attendu | Slide |
-| :--- | :--- | :--- |
-| 1 | `kubectl apply -n campus-dev -f 1-pod-frontend-test.yaml` | Pas 5 (impératif ou déclaratif) |
-| 1 | `kubectl describe pod frontend-typo -n campus-dev \| grep Failed` | Pas 4 (get, describe, logs) |
-| 2 | `3-backend.yaml` : `replicas: 2`, `maxUnavailable: 0`, `app: campus-backend` | Pas 6 et 7 |
-| 2 | `kubectl scale deployment campus-backend -n campus-dev --replicas=3` | Pas 7 |
-| 2 | `kubectl rollout undo deployment/campus-backend -n campus-dev` | Pas 7 |
-| 3 | `4-service-backend.yaml` : `app: campus-backend`, `targetPort: 8080` | Pas 9 |
-| 3 | `kubectl get endpoints campus-backend -n campus-dev` | Pas 9 |
-| 3 | `curl -s campus-backend:8080/api/dashboard` | Pas 9 |
-| 4 | `5-frontend.yaml` : `type: NodePort`, `nodePort: 30088` | Pas 10 |
-| 4 c) | `ssh -N -L 8080:localhost:30088 lab` (PC), puis <http://localhost:8080> | Pas 10 |
+Réponses :
+1. `logs` lit ce que l'application a écrit : le conteneur n'a jamais démarré, il n'y a rien. On utilise `kubectl describe pod`, section **Events**.
+   > *À dire :* « Les logs, c'est ce que dit l'application. Si elle n'a jamais démarré, elle n'a rien dit. Celui qui sait pourquoi, c'est Kubernetes : on lui demande avec describe. »
+2. L'utilisateur prévu par l'image (`USER`), souvent **root**. Rien dans le Pod ne l'interdit : c'est le rôle du `securityContext` et de Pod Security (Atelier 07).
+   > *À dire :* « Kubernetes ne change pas l'utilisateur tout seul : il reprend celui de l'image. Pas de USER, pas de securityContext : c'est root, comme dans Docker. »
 
-Erreurs fréquentes : `app:` du selector différent du template (`selector does not match template labels`) ; `targetPort: 80` (endpoints présents mais `curl` refusé) ; `nodePort` hors de 30000-32767 (`provided port is not in the valid range`).
+---
 
-## Réponses
+## Exercice 2 : Deployments, mise à l'échelle et retour arrière
 
-**Exercice 1**
-1. `logs` lit ce que l'application a écrit : le conteneur n'a jamais démarré, il n'y a rien. `kubectl describe pod`, section Events, donne la cause.
-2. L'utilisateur défini par l'image (`USER`), souvent root. Rien dans le Pod ne l'interdit : c'est le rôle de `securityContext` (`runAsNonRoot`) et de Pod Security Admission (Atelier 07).
+Fichiers : `3-backend.yaml` : `replicas: 2`, `maxUnavailable: 0`, `app: campus-backend`
 
-**Exercice 2**
-1. `kubectl rollout undo deployment/<nom>` (ou `kubectl set image` vers la version saine).
-2. Un Pod seul n'a pas de contrôleur. Un Pod de Deployment appartient à un ReplicaSet, qui recrée toute copie manquante.
+```bash
+cat 2-postgres-dev.yaml
+kubectl apply -n campus-dev -f 2-postgres-dev.yaml
+kubectl apply -n campus-dev -f 3-backend.yaml
+kubectl rollout status deployment/campus-backend -n campus-dev --timeout=180s
+kubectl get deployment,replicaset,pods -n campus-dev
+kubectl scale deployment campus-backend -n campus-dev --replicas=3
+kubectl get pods -n campus-dev -l app=campus-backend
+kubectl set image deployment/campus-backend campus-backend=regaieg/campus:backend-9.9.9 -n campus-dev
+kubectl get pods -n campus-dev -l app=campus-backend
+kubectl rollout history deployment/campus-backend -n campus-dev
+kubectl rollout undo deployment/campus-backend -n campus-dev
+kubectl get deployment campus-backend -n campus-dev -o wide
+```
 
-**Exercice 3**
-1. Par défaut, le réseau d'un cluster est **plat et ouvert** : tout pod joint tout Service. Une **NetworkPolicy** (deny par défaut + autorisations) l'en empêche.
+Résultat : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running` ; 3 Pods `campus-backend-…`, dont un tout neuf (colonne `AGE`).
 
-**Exercice 4**
-1. Un Ingress (Traefik sur k3s) en HTTPS, devant des Services ClusterIP : un seul point d'entrée, filtré.
-2. La base serait joignable sur toutes les adresses du nœud : seul le pare-feu la protégerait. Une base reste en ClusterIP, joignable des seuls Pods autorisés.
-3. Question ouverte. Bonnes réponses : VPN, bastion ou tunnel SSH, proxy avec authentification forte. À relever : tout port d'administration ouvert « temporairement ». Réutilisable à l'Atelier 14.
+Réponses :
+1. `kubectl rollout undo deployment/campus-backend -n campus-dev`.
+   > *À dire :* « C'est le bouton retour arrière : Kubernetes garde la version précédente sous la main, on y revient en une commande. »
+2. Un Pod seul n'a pas de « gardien ». Un Pod de Deployment appartient à un ReplicaSet, qui recrée toute copie manquante.
+   > *À dire :* « Le Deployment, c'est un contrat : je veux deux copies. Un Pod disparaît, il en refait un. Un Pod seul n'a signé aucun contrat. »
+
+---
+
+## Exercice 3 : Un Service et son nom DNS
+
+Fichiers : `4-service-backend.yaml` : `app: campus-backend`, `targetPort: 8080`
+
+```bash
+kubectl apply -n campus-dev -f 4-service-backend.yaml
+kubectl get service campus-backend -n campus-dev
+kubectl get endpoints campus-backend -n campus-dev
+kubectl run outil -n campus-dev --image=curlimages/curl:8.11.1 --command -- sleep 3600
+kubectl wait --for=condition=Ready pod/outil -n campus-dev
+kubectl exec outil -n campus-dev -- curl -s campus-backend:8080/api/dashboard
+```
+
+Résultat : un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière ; `{"departments":3,"publishedOffers":3,…}` : les données du Campus, lues sans aucune autorisation.
+
+Réponses :
+1. Le réseau du cluster est **ouvert par défaut** : tout Pod joint tout Service. Une **NetworkPolicy** l'en empêcherait.
+   > *À dire :* « Dans un cluster, toutes les portes intérieures sont ouvertes au départ. N'importe quel pod peut sonner chez l'API. On posera des serrures à l'atelier 07. »
+
+---
+
+## Exercice 4 : Ouvrir le frontend hors du cluster
+
+Fichiers : `5-frontend.yaml` : `type: NodePort`, `nodePort: 30088`
+
+```bash
+kubectl apply -n campus-dev -f 5-frontend.yaml
+kubectl rollout status deployment/campus-frontend -n campus-dev
+kubectl get services -n campus-dev
+curl -s localhost:30088 | grep title
+curl -s localhost:30088/api/dashboard
+hostname -I
+curl -s <ADRESSE>:30088 | grep title
+ssh -N -L 8080:localhost:30088 lab
+```
+
+Résultat : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1 ; une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+
+Réponses :
+1. Un **Ingress** en HTTPS (Traefik sur k3s), devant des Services en ClusterIP : un seul point d'entrée, filtré.
+   > *À dire :* « Plutôt qu'une porte par service, une seule entrée surveillée, avec le chiffrement HTTPS, qui oriente vers le bon service. »
+2. En NodePort, la base serait joignable sur toutes les adresses du nœud : seul le pare-feu la protégerait.
+   > *À dire :* « Une base de données ne parle qu'à son application. L'ouvrir sur le nœud, c'est laisser la porte du coffre sur la rue, avec un seul garde, le pare-feu. »
+3. Ouverte. Bonnes réponses : VPN, bastion, tunnel SSH, proxy avec authentification forte. À relever : tout port d'administration ouvert « temporairement ».
+   > *À dire :* « Le temporaire dure toujours. Une interface d'administration ne s'ouvre jamais sur Internet : on vient à elle par un chemin chiffré et authentifié. »
+
+---
+
+## Pièges fréquents
+
+* `app:` du selector différent du template (`selector does not match template labels`) ; `targetPort: 80` (endpoints présents mais `curl` refusé) ; `nodePort` hors de 30000-32767 (`provided port is not in the valid range`).

@@ -1,47 +1,118 @@
 # Corrigé — Atelier 06 : Accès au cluster, RBAC, Secrets
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-## Timing (70 min)
+**Timing (70 min)** : Étape 0 : 2 · Ex. 1 : 10 · Ex. 2 : 23 · Ex. 3 : 15 · Ex. 4 : 20.
 
-Étape 0 : 2 · Ex. 1 : 10 · Ex. 2 : 23 · Ex. 3 : 15 · Ex. 4 : 20.
+---
 
-Scripts fournis dans `scripts/` : `voir-identite-admin.sh` (Ex. 1), `voler-jeton.sh` (Ex. 2), `kubectl-dev.sh` (Ex. 3, kubectl avec `--kubeconfig=/dev/null` et un jeton de 2 h de `dev-lecteur`), `activer-chiffrement.sh` (Ex. 4 : réglage, redémarrage, attente de l'API puis de `k3s secrets-encrypt status`), `lire-secret-brut.sh`. Faites-les lire (`cat`) avant de les lancer.
+## Exercice 1 : L'API server vue par un attaquant
 
-Ex. 2 : `kubectl set serviceaccount` suffit à retirer le jeton, car le compte `campus-backend` porte `automountServiceAccountToken: false`.
+```bash
+ss -tln | grep 6443
+ss -tln | grep 10250
+curl -sk https://127.0.0.1:6443/api
+cat scripts/voir-identite-admin.sh
+bash scripts/voir-identite-admin.sh
+```
 
-## Trous à compléter
+Résultat : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401` ; `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
 
-Fichiers complets dans `solutions/`. Le stagiaire travaille maintenant dans `~/atelier06` (copie du dossier de l'atelier).
-
-| Exercice | Attendu |
-| :--- | :--- |
-| 2 | `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default` |
-| 2 | `kubectl delete clusterrolebinding debug-campus` |
-| 2 | `sa-campus-backend.yaml` : `automountServiceAccountToken: false` |
-| 3 | `rbac-dev-lecteur.yaml` : `kind: Role`, `verbs: ["get", "list", "watch"]`, `name: dev-lecteur`, `name: lecture-seule` |
-| 4 | `kubectl get secrets -A -o json \| kubectl replace -f - > /dev/null` |
-
-Erreurs fréquentes : `kind: ClusterRole` (le RoleBinding le refuse avec `kind: Role` dans `roleRef`) ; `verbs: get, list, watch` sans crochets (YAML le lit comme un texte : `cannot unmarshal string`).
-
-## Réponses
-
-**Exercice 1**
+Réponses :
 1. Le groupe de sécurité AWS (port 22 seul). En production : pare-feu, API sur réseau privé ou VPN, liste d'adresses.
-2. On ne peut pas révoquer le certificat : il faut faire tourner l'autorité (`k3s certificate rotate-ca`) ou attendre l'expiration. D'où : une identité par personne, jamais le kubeconfig admin dans la CI.
+   > *À dire :* « L'API Kubernetes ne doit jamais être visible depuis Internet. Ici c'est le pare-feu AWS qui la cache ; chez vous, qui la cache ? »
+2. On ne peut pas révoquer ce certificat : il faut faire tourner l'autorité (`k3s certificate rotate-ca`) ou attendre l'expiration. D'où : une identité par personne, jamais le kubeconfig admin dans la CI.
+   > *À dire :* « Ce fichier, c'est un passe-partout valable un an, impossible à annuler. Le jour où quelqu'un part avec, il faut changer toutes les serrures. »
 
-**Exercice 2**
-1. Ouverte : chaque ligne doit avoir un propriétaire et une raison ; les bindings Helm de k3s (traefik) sont normaux.
-2. Ouverte : la plupart des applications n'en ont aucun besoin (opérateurs, outils de supervision exceptés).
+---
 
-**Exercice 3**
+## Exercice 2 : Le jeton du pod et le binding oublié
+
+Fichiers : `sa-campus-backend.yaml` : `automountServiceAccountToken: false`
+
+```bash
+kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
+cat scripts/voler-jeton.sh
+bash scripts/voler-jeton.sh
+kubectl create clusterrolebinding debug-campus --clusterrole=cluster-admin --serviceaccount=campus:default
+bash scripts/voler-jeton.sh
+kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
+kubectl get clusterrolebindings -o wide | grep -w cluster-admin
+kubectl delete clusterrolebinding debug-campus
+kubectl apply -f manifests/sa-campus-backend.yaml
+kubectl set serviceaccount deployment campus-backend campus-backend -n campus
+kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
+kubectl rollout status deployment/campus-backend -n campus --timeout=180s
+kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
+kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
+curl -s -i localhost:30080/api/dashboard | head -1
+```
+
+Résultat : `ca.crt namespace token`, puis `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…`. Le compte `default` n'a pas de droits ; la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé du serveur) ; `yes`, puis une ligne `debug-campus … campus/default`.
+
+Réponses :
+1. Ouverte : chaque ligne doit avoir un propriétaire et une raison ; les bindings de k3s (traefik, helm) sont normaux.
+   > *À dire :* « Chaque accès cluster-admin doit avoir un nom et une raison. Un binding « pour dépanner », c'est une porte dérobée qu'on a oubliée. »
+2. Ouverte : la plupart des applications n'en ont aucun besoin (opérateurs et outils de supervision exceptés).
+   > *À dire :* « Une application web n'a pas à parler à Kubernetes. Si elle n'en a pas besoin, on lui retire son badge. »
+
+---
+
+## Exercice 3 : Un accès en lecture seule pour un développeur
+
+Fichiers : `rbac-dev-lecteur.yaml` : `kind: Role`, `verbs: ["get", "list", "watch"]`, `name: dev-lecteur`, `name: lecture-seule`
+
+```bash
+kubectl apply -f starter/rbac-dev-lecteur.yaml
+kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:dev-lecteur
+kubectl auth can-i get secrets -n campus --as=system:serviceaccount:campus:dev-lecteur
+kubectl auth can-i delete pods -n campus --as=system:serviceaccount:campus:dev-lecteur
+kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:dev-lecteur
+cat scripts/kubectl-dev.sh
+bash scripts/kubectl-dev.sh get pods -n campus
+bash scripts/kubectl-dev.sh get secrets -n campus
+bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
+```
+
+Résultat : `yes`, `no`, `no`, `no`.
+
+Réponses :
 1. Un jeton court limite la fenêtre d'usage s'il fuit ; le certificat admin vit un an sans révocation.
+   > *À dire :* « Un badge visiteur qui expire le soir : s'il est perdu, il ne sert plus le lendemain. »
 
-**Exercice 4**
+---
+
+## Exercice 4 : Chiffrer les Secrets dans la base de k3s
+
+```bash
+sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
+cat scripts/activer-chiffrement.sh
+bash scripts/activer-chiffrement.sh
+kubectl get secrets -A -o json | kubectl replace -f - > /dev/null
+sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
+kubectl get secret campus-postgres-secret -n campus -o yaml | grep POSTGRES_PASSWORD
+echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
+```
+
+Résultat : `campus_secure_password` apparaît dans les « Textes lisibles » ; `secrets-encryption: true`, `L'API répond.`, puis `Encryption Status: Enabled` ; `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
+
+Réponses :
 1. Il protège contre la lecture de la base ou d'une **sauvegarde** sans la clé ; pas contre root sur le serveur (la clé est à côté) ni contre un compte qui a `get secrets`.
-2. Sur **chaque** serveur (plan de contrôle) ; avec etcd, rechiffrer une fois les Secrets.
+   > *À dire :* « Le chiffrement protège la sauvegarde volée, pas la maison ouverte. Celui qui est root sur le serveur a la clé ; celui qui a le droit de lire le Secret le lit en clair. »
+2. Sur **chaque** serveur du plan de contrôle.
+   > *À dire :* « Tous les serveurs qui écrivent dans la base doivent chiffrer, sinon un seul suffit à tout écrire en clair. »
 
-## Ce qui peut casser
+---
+
+## Pièges fréquents
+
+* `kind: ClusterRole` (le RoleBinding le refuse avec `kind: Role` dans `roleRef`) ; `verbs: get, list, watch` sans crochets (YAML le lit comme un texte : `cannot unmarshal string`).
+
+---
+
+## Pour le formateur
+
+### Ce qui peut casser
 
 | Symptôme | Cause | Action |
 | :--- | :--- | :--- |

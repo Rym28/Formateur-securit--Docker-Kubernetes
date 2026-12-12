@@ -1,0 +1,547 @@
+# Énoncé corrigé — Atelier 07 : Durcir les pods et cloisonner le réseau
+
+> **Confidentiel formateur** : énoncé du stagiaire avec chaque trou `___` et chaque `???` remplis. Ne jamais publier. Fichiers complets dans `solutions/`.
+
+### Objectifs Pédagogiques :
+* **Constater** qu'un pod privilégié prend le contrôle du nœud, puis l'**interdire** avec Pod Security Admission.
+* **Déployer** le Campus en profil `restricted` : non-root, sans capabilities, système de fichiers en lecture seule.
+* **Prouver** que tout pod joint la base, puis **cloisonner** le réseau avec des NetworkPolicies : tout fermer, puis ouvrir flux par flux.
+
+<div class="admonition note" markdown>
+<p class="admonition-title"><strong>Comment travailler</strong></p>
+
+* Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
+* Comparez avec le **Résultat attendu**, puis répondez aux questions.
+* L'exercice 1 sort d'un conteneur vers le nœud : sur **votre** machine de lab seulement.
+
+</div>
+
+<details class="tip" markdown>
+<summary><strong>Repartir de zéro</strong></summary>
+
+Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la section **Nettoyage** (en fin d'énoncé), puis reprenez à l'**Étape 0**. Les fichiers d'origine restent intacts dans `~/formation/ateliers/07-Pod-Security-NetworkPolicies/` : l'Étape 0 recrée votre copie de travail telle qu'au départ. Le dossier `~/livrables` n'est jamais supprimé.
+
+</details>
+
+---
+
+## Contexte Métier
+
+Le Campus tourne, mais rien n'empêche un développeur pressé, ou un attaquant qui a volé ses accès, de lancer un pod `privileged` qui monte le disque du nœud. Et depuis n'importe quel pod, tout le cluster est joignable, la base PostgreSQL comprise.
+
+| Outil | La question | Comment |
+| :--- | :--- | :--- |
+| **Pod Security Admission (PSA)** | **quel** pod a le droit d'exister ? | un label sur le namespace : `baseline` ou `restricted` |
+| **NetworkPolicy** | **qui** peut parler à **qui** ? | tout fermer, puis ouvrir : Traefik → frontend → backend → postgres (et le DNS) |
+
+---
+
+## Étape 0 : Repartir d'un Campus non durci
+
+**Objectif :** repartir d'un Campus de départ, non durci, dans un dossier de travail à vous.
+
+**Terminal `lab`**
+
+```bash
+# Copie les fichiers de l'atelier dans ~/atelier07 (un essai précédent est remplacé), puis s'y place
+rm -rf ~/atelier07
+cp -r ~/formation/ateliers/07-Pod-Security-NetworkPolicies ~/atelier07
+cd ~/atelier07
+
+# Supprime un essai précédent (s'il existe)
+kubectl delete namespace campus pirate --ignore-not-found
+
+# Déploie le Campus de départ, non durci
+kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
+
+# Attend que tout le Campus soit prêt (jusqu'à 4 minutes)
+kubectl wait --for=condition=Available deployment --all -n campus --timeout=240s
+```
+
+Résultat attendu : `deployment.apps/… condition met` pour chaque composant.
+
+---
+
+## Exercice 1 : S'évader d'un pod
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* Trois réglages suffisent pour sortir d'un conteneur : `privileged: true`, `hostPID: true`, un volume `hostPath: /`.
+* Par défaut, **rien** dans Kubernetes ne les refuse.
+
+</div>
+
+**a) Objectif :** repérer les réglages dangereux d'un pod, puis le créer.
+
+**Terminal `lab`**
+
+```bash
+# Affiche le pod : repérez les trois réglages dangereux
+cat manifests/pod-evasion.yaml
+
+# Crée le pod
+kubectl apply -f manifests/pod-evasion.yaml
+
+# Attend qu'il soit prêt
+kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
+```
+
+**b) Objectif :** prouver qu'avec ce pod, on sort du conteneur : entrer dans le nœud, et voir qui l'on est.
+
+**Terminal `lab`**
+
+```bash
+# Entre dans le processus 1 du NŒUD et affiche le nom de la machine
+kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- hostname
+
+# Même chose, mais affiche l'utilisateur
+kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un
+
+# Compte la clé d'administration du cluster sur le disque du nœud (sans l'afficher)
+kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s/k3s.yaml
+```
+
+Résultat attendu : `lab`, `root`, `1`. Depuis un pod, vous êtes root sur le nœud.
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Qui, dans votre cluster, peut créer un pod ? Pourrait-il créer celui-ci ?
+
+</div>
+
+---
+
+## Exercice 2 : Interdire les pods dangereux
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* Un **label** sur le namespace suffit : l'API server refuse alors les pods non conformes.
+* On **simule** d'abord (`--dry-run=server`), on avertit, puis on bloque.
+
+</div>
+
+| Profil | Ce qu'il interdit |
+| :--- | :--- |
+| `baseline` | `privileged`, `hostPID` / `hostNetwork`, `hostPath`, capabilities dangereuses |
+| `restricted` | en plus : root, élévation de privilèges, capabilities non retirées, pas de profil seccomp |
+
+**a) Objectif :** poser une première barrière sur le namespace : simuler le profil strict, bloquer au niveau de base, avertir au niveau strict.
+
+**Terminal `lab`**
+
+```bash
+# Simulation : affiche les pods actuels que « restricted » refuserait (rien n'est modifié)
+kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+
+# À compléter : BLOQUE les pods qui ne respectent pas le profil de base (le premier profil du tableau)
+kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline
+
+# Avertit pour les pods qui ne respectent pas « restricted » (sans bloquer)
+kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted
+```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Pod Security Admission a trois modes : l'un **bloque**, l'un **avertit** (`warn`, ligne suivante), l'un **note dans l'audit** (`audit`). Celui qui bloque veut dire « faire respecter » en anglais.
+* La simulation de la ligne précédente utilise déjà ce mode.
+
+</details>
+
+Résultat attendu : la simulation affiche `Warning: existing pods in namespace "campus" violate…` avec la liste des pods non conformes ; le passage en `baseline` signale le pod `evasion`.
+
+**b) Objectif :** vérifier que le pod d'évasion ne peut plus être créé.
+
+**Terminal `lab`**
+
+```bash
+# Supprime le pod d'évasion
+kubectl delete pod evasion -n campus --grace-period=1
+
+# Essaie de le recréer : il est refusé
+kubectl apply -f manifests/pod-evasion.yaml
+```
+
+Résultat attendu : `pods "evasion" is forbidden: violates PodSecurity "baseline:latest": host namespaces (hostPID=true), hostPath volumes…`
+
+---
+
+## Exercice 3 : Passer le Campus en `restricted`
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* Un pod `restricted` porte un bloc `securityContext` complet : non-root, `drop ALL`, lecture seule, seccomp.
+* Un Deployment non conforme est **accepté**, mais ses pods sont refusés : l'erreur est cachée.
+
+</div>
+
+**a) Objectif :** écrire le bloc de sécurité que le profil strict exige, puis déployer la base et le frontend durcis.
+
+Le profil `restricted` exige quatre réglages. Dans `manifests/backend-durci.yaml`, ils sont à écrire :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `runAsNonRoot: ???` (niveau Pod) | le conteneur ne doit **jamais** démarrer en root |
+| `allowPrivilegeEscalation: ???` | un programme du conteneur ne doit **pas** pouvoir gagner plus de droits que son parent |
+| `readOnlyRootFilesystem: ???` | le système de fichiers du conteneur est en **lecture seule** |
+| `drop: ???` | retirer **toutes** les capabilities, entre crochets et guillemets |
+
+**À faire :** ouvrez `manifests/backend-durci.yaml` dans `micro`. La partie à compléter ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+    spec:
+      …
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: regaieg/campus:backend-1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: campus-backend-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: campus-postgres-secret
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          …
+```
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le backend durci : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
+micro manifests/backend-durci.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' manifests/backend-durci.yaml
+
+# Déploie la base et le frontend durcis
+kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
+
+# Attend que la base soit prête (le backend y recrée ses tables)
+kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
+```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Trois réglages sont des interrupteurs (`true` ou `false`) : lisez bien la phrase du tableau, deux sont « oui », un est « non ».
+* La slide « Isolation des Pods : fermer les brèches » montre ces réglages ; `drop` attend une liste d'un seul mot, en majuscules.
+* Si le backend est refusé à l'étape suivante, le message de PSA cite le réglage manquant.
+
+</details>
+
+| Réglage du `securityContext` | Ce qu'il empêche |
+| :--- | :--- |
+| `runAsNonRoot: true`, `runAsUser: 10001` | tourner en root |
+| `allowPrivilegeEscalation: false` | regagner des droits par un programme `setuid` |
+| `capabilities.drop: ["ALL"]` | utiliser les pouvoirs de root |
+| `readOnlyRootFilesystem: true` + `emptyDir` sur `/tmp` | modifier le code, déposer un outil |
+| `seccompProfile: RuntimeDefault` | utiliser les appels système rares et dangereux |
+| `automountServiceAccountToken: false` | voler un jeton d'accès à l'API |
+
+**b) Objectif :** déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
+
+**Terminal `lab`**
+
+```bash
+# Déploie le backend durci
+kubectl apply -f manifests/backend-durci.yaml
+
+# Attend qu'il soit prêt (jusqu'à 4 minutes)
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+
+# Affiche l'utilisateur du backend : pas root
+kubectl exec -n campus deploy/campus-backend -- id -u
+
+# Essaie d'écrire un fichier dans le code : refusé
+kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
+
+# Affiche le code HTTP du Campus
+curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+```
+
+Résultat attendu : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `200`.
+
+**c) Objectif :** verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+**Terminal `lab`**
+
+```bash
+# Simulation : plus aucun avertissement (relancez si un ancien pod s'arrête encore)
+kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+
+# Passe réellement en « restricted »
+kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+
+# Essaie un pod sans securityContext : refusé
+kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
+```
+
+Résultat attendu : `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…`
+
+**d) Objectif :** comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
+
+**Terminal `lab`**
+
+```bash
+# Crée un Deployment sans securityContext : il est accepté
+kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
+
+# Affiche le Deployment : 0 pod sur 1
+kubectl get deployment test-deploy -n campus
+
+# Cherche l'erreur dans les événements du namespace
+kubectl get events -n campus | grep FailedCreate
+
+# Supprime le Deployment de test
+kubectl delete deployment test-deploy -n campus
+```
+
+Résultat attendu : `test-deploy   0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. `test-deploy` a été accepté, mais il a `0/1` pod. Où un développeur verrait-il l'erreur ? Comment la détecter dans votre pipeline ?
+2. Sur votre production, `kubectl get ns -L pod-security.kubernetes.io/enforce` : combien de namespaces sans profil ?
+
+</div>
+
+---
+
+## Exercice 4 : Cloisonner le réseau
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* Sans NetworkPolicy, **tout pod de tout namespace** joint la base. k3s applique les NetworkPolicies sans rien installer de plus.
+* La méthode : **tout fermer** (`default-deny`), rouvrir le **DNS**, puis chaque flux voulu, dans les deux sens.
+
+</div>
+
+**a) Objectif :** placer deux pods « intrus », un dans `campus`, un dans un autre namespace (`pirate`).
+
+**Terminal `lab`**
+
+```bash
+# Crée le namespace pirate et les deux pods intrus
+kubectl apply -f manifests/intrus.yaml
+
+# Attend l'intrus de campus
+kubectl wait --for=condition=Ready pod/intrus -n campus --timeout=60s
+
+# Attend l'intrus de pirate
+kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
+```
+
+**b) Objectif :** mesurer si chaque intrus joint la base. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
+
+**Terminal `lab`**
+
+```bash
+# Affiche le script de test (il est commenté)
+cat scripts/tester.sh
+
+# L'intrus de campus joint-il la base ?
+bash scripts/tester.sh campus campus-postgres 5432
+
+# L'intrus de pirate joint-il la base ?
+bash scripts/tester.sh pirate campus-postgres 5432
+```
+
+Résultat attendu : `OUVERT` deux fois.
+
+**c) Objectif :** tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
+
+**Terminal `lab`**
+
+```bash
+# Affiche le socle : tout est interdit, sauf les requêtes DNS
+cat manifests/netpol-01-socle.yaml
+
+# Applique le socle
+kubectl apply -f manifests/netpol-01-socle.yaml
+
+# Attend 5 secondes que la règle s'applique
+sleep 5
+
+# Teste l'intrus de pirate
+bash scripts/tester.sh pirate campus-postgres 5432
+
+# Affiche le code HTTP du Campus par l'Ingress (abandon après 10 secondes)
+curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+```
+
+Résultat attendu : `fermé`, puis `000` ou `50x` : tout est coupé, Campus compris.
+
+**d) Objectif :** rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
+
+Le flux backend → base demande **deux** règles : une sortie pour le backend, une entrée pour la base.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `policyTypes:` de `backend-sortie` | le sens du trafic qui **quitte** le backend |
+| `policyTypes:` de `postgres` | le sens du trafic qui **arrive** à la base |
+| `app.kubernetes.io/name: ???` (sous `from`) | les seuls Pods autorisés à entrer dans la base |
+
+**À faire :** ouvrez `manifests/netpol-03-base.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Atelier 07 : le flux backend → PostgreSQL (sortie du backend ET entrée de la base)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-sortie
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 5432
+```
+
+**Terminal `lab`**
+
+```bash
+# Ouvre Traefik → frontend → backend
+kubectl apply -f manifests/netpol-02-web.yaml
+
+# Ouvre le flux backend → base : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro manifests/netpol-03-base.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' manifests/netpol-03-base.yaml
+
+# Ouvre backend → base
+kubectl apply -f manifests/netpol-03-base.yaml
+```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Les deux sens s'écrivent en anglais, avec une majuscule : la sortie et l'entrée. Le socle (`netpol-01-socle.yaml`) les cite tous les deux.
+* Une NetworkPolicy désigne des Pods par leur **étiquette** : celle du backend apparaît déjà dans la première règle du fichier.
+
+</details>
+
+**e) Objectif :** prouver le résultat : le Campus répond, les intrus restent bloqués (le backend redémarre d'abord, pour des connexions neuves).
+
+**Terminal `lab`**
+
+```bash
+# Redémarre le backend
+kubectl rollout restart deployment/campus-backend -n campus
+
+# Attend la fin du redémarrage
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+
+# Affiche le code HTTP du Campus par l'Ingress
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+
+# L'intrus de campus est bloqué
+bash scripts/tester.sh campus campus-postgres 5432
+
+# L'intrus de pirate est bloqué
+bash scripts/tester.sh pirate campus-postgres 5432
+```
+
+Résultat attendu : `200`, puis `fermé` deux fois.
+
+<div class="admonition warning" markdown>
+<p class="admonition-title"><strong>Le piège des labels</strong></p>
+
+Les NetworkPolicies choisissent les pods **par leurs labels**. Qui peut créer un pod avec le label `app.kubernetes.io/name: campus-backend` obtient l'accès à la base. RBAC (Atelier 06) et l'admission (Atelier 08) doivent donc limiter qui crée des pods dans `campus`.
+
+</div>
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Pourquoi faut-il **deux** politiques (sortie du backend et entrée de la base) pour un seul flux ?
+2. Sur votre production, `kubectl get networkpolicy -A` : quels namespaces n'en ont aucune ?
+
+</div>
+
+---
+
+## À retenir
+
+* Un pod `privileged` avec `hostPath: /` donne **root sur le nœud**. Pod Security Admission l'interdit par un simple **label** de namespace : simuler, avertir, puis `restricted`.
+* Un pod `restricted` : non-root, `drop ALL`, pas d'élévation, lecture seule, seccomp, pas de jeton.
+* Réseau : **default-deny**, DNS, puis chaque flux voulu, dans les deux sens.
+
+L'Atelier 08 assemble RBAC et NetworkPolicies en un modèle d'entreprise, et ajoute vos propres règles d'admission avec Gatekeeper.
+
+---
+
+## Critères de Validation (Checklist)
+
+- [ ] Le pod `evasion` est refusé par PSA.
+- [ ] Le namespace `campus` est en `enforce=restricted` et le Campus répond.
+- [ ] Les deux intrus ne joignent plus la base.
+- [ ] Le Campus répond `200` par l'Ingress.
+
+---
+
+## Nettoyage
+
+**Objectif :** remettre la machine propre : Campus (labels et NetworkPolicies compris), namespace `pirate` et dossier de l'atelier.
+
+**Terminal `lab`**
+
+```bash
+# Supprime les namespaces campus et pirate, et tout ce qu'ils contiennent
+kubectl delete namespace campus pirate
+
+# Supprime le dossier de l'atelier
+rm -rf ~/atelier07
+```

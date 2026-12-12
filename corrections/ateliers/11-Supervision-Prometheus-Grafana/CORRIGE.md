@@ -1,26 +1,98 @@
 # Corrigé — Atelier 11 : Supervision de sécurité (Prometheus, Grafana, alertes)
 
-> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
+> Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-Inspiré de l'atelier 08-bis de la formation DevOps (kube-prometheus-stack, tableau de bord par ConfigMap) et du Lab-04 de la formatrice, recentré sur la **sécurité** (programme, module 4 : centraliser les événements, alerter sur les comportements anormaux).
+**Timing (60 min)** : Étape 0 : 5 (installation ≈ 1 min) · Ex. 1 collecte : 12 · Ex. 2 règles : 10 · Ex. 3 attaques et alertes : 18 · Ex. 4 Grafana : 15.
 
-## Timing (60 min)
+---
 
-Étape 0 : 5 (installation ≈ 1 min) · Ex. 1 collecte : 12 · Ex. 2 règles : 10 · Ex. 3 attaques et alertes : 18 · Ex. 4 Grafana : 15.
+## Exercice 1 : Collecter les métriques de l'API du Campus
 
-## Trous à compléter
+Fichiers : `podmonitor-campus.yaml` : `app.kubernetes.io/name: campus-backend`, `path: /actuator/prometheus`
 
-Fichiers complets dans `solutions/`.
+```bash
+kubectl exec -n campus deploy/campus-frontend -- curl -s campus-backend:8080/actuator/prometheus | grep -m3 http_server_requests_seconds_count
+kubectl apply -f podmonitor-campus.yaml
+sleep 90
+cat requete-prometheus.sh
+bash requete-prometheus.sh 'up{namespace="campus"}'
+```
 
-| Exercice | Attendu |
-| :--- | :--- |
-| 1 | `podmonitor-campus.yaml` : `app.kubernetes.io/name: campus-backend`, `path: /actuator/prometheus` |
-| 1 | `bash requete-prometheus.sh 'up{namespace="campus"}'` |
-| 2 | `regles-securite.yaml` : `status="404"`, `> 20`, `severity: critical`, `result="error"` |
+Résultat : des lignes `http_server_requests_seconds_count{…status="200",uri="/api/dashboard"…}`, puis `podmonitor.monitoring.coreos.com/campus-backend created` ; une ligne `… job=campus/campus-backend … pod=campus-backend-… => 1`. Relancez la dernière commande si elle n'affiche rien.
 
-Erreurs fréquentes : `path: actuator/prometheus` sans barre initiale (cible `down`) ; `status=404` sans guillemets (règle refusée par l'opérateur : `kubectl apply` cite l'erreur PromQL).
+Réponses :
+1. Le nom et la version des bibliothèques, les adresses de l'API, le volume d'activité : de quoi choisir une attaque. Une NetworkPolicy qui réserve le port à Prometheus (Atelier 07).
+   > *À dire :* « Les métriques racontent l'intérieur de l'application. Elles doivent être lues par la supervision, pas par n'importe qui. »
 
-## Mesuré sur `lab-test` (k3s v1.37.3, chart 94.4.0, opérateur v0.95.2, 12/12/2026)
+---
+
+## Exercice 2 : Écrire deux règles d'alerte
+
+Fichiers : `regles-securite.yaml` : `status="404"`, `> 20`, `severity: critical`, `result="error"`
+
+```bash
+kubectl apply -f regles-securite.yaml
+sleep 60
+bash alertes.sh
+```
+
+Résultat : `CampusBalayageAPI => inactive` et `JetonsRefusesAPIServer => inactive` : les règles sont chargées, rien d'anormal pour l'instant.
+
+Réponses :
+1. Éviter les fausses alertes sur un pic d'une seconde. Avec un seuil de 1, la moindre faute de frappe déclencherait l'alerte : plus personne ne la lirait.
+   > *À dire :* « Une alerte qui sonne pour rien, on finit par ne plus l'entendre. Le seuil et la durée, c'est ce qui la rend crédible. »
+
+---
+
+## Exercice 3 : Rejouer deux attaques et voir les alertes
+
+```bash
+cat essayer-jetons.sh
+bash essayer-jetons.sh
+bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
+cat balayer-api.sh
+bash balayer-api.sh
+bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
+sleep 60
+bash alertes.sh
+```
+
+Résultat : `30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande ; `Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70** ; `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
+
+Réponses :
+1. Falco voit l'outil lancé dans le pod (appels système) ; Prometheus voit l'**effet** sur l'application (404 en rafale). Falco dit qui et comment, Prometheus combien et depuis quand.
+   > *À dire :* « Falco voit le voleur qui force la serrure ; Prometheus voit le compteur de tentatives qui s'affole. Les deux ensemble racontent l'histoire. »
+2. L'astreinte ou l'exploitation, par Alertmanager vers Teams, Slack ou un outil d'astreinte.
+   > *À dire :* « Une alerte que personne ne reçoit n'existe pas. »
+
+---
+
+## Exercice 4 : Le tableau de bord « Campus - Sécurité »
+
+```bash
+head -12 tableau-securite.yaml
+kubectl apply -f tableau-securite.yaml
+kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
+ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab
+```
+
+Réponses :
+1. Ouvrir le port 30300 exposerait la page de connexion de Grafana à Internet, en HTTP. En production : Ingress en HTTPS, authentification unique, ou accès réservé au réseau interne.
+   > *À dire :* « Un tableau de bord de sécurité est une cible : il montre où sont les faiblesses. On n'y accède que par un chemin protégé. »
+2. Ouverte. Bon choix : « jetons refusés » ou « 4xx par adresse » (signaux d'attaque) plutôt que la mémoire.
+   > *À dire :* « On affiche ce qui annonce une attaque, pas seulement ce qui annonce une panne. »
+
+---
+
+## Pièges fréquents
+
+* `path: actuator/prometheus` sans barre initiale (cible `down`) ; `status=404` sans guillemets (règle refusée par l'opérateur : `kubectl apply` cite l'erreur PromQL).
+
+---
+
+## Pour le formateur
+
+### Mesuré sur `lab-test` (k3s v1.37.3, chart 94.4.0, opérateur v0.95.2, 12/12/2026)
 
 * Installation `--wait` : 57 s, 5 pods. Cibles : apiserver, coredns, kubelet (×3), kube-state-metrics, node-exporter, Grafana, opérateur, Prometheus.
 * PodMonitor pris en compte en ≈ 1 min 30 : `up{namespace="campus"} => 1`.
@@ -29,23 +101,7 @@ Erreurs fréquentes : `path: actuator/prometheus` sans barre initiale (cible `do
 * `balayer-api.sh` : 60 réponses 404 comptées sous `uri="/**"` ; `increase[2m]` ≈ 70 → `CampusBalayageAPI => firing`.
 * Tableau « Campus - Sécurité » chargé par le sidecar en < 40 s ; source de données `uid=prometheus`.
 
-## Réponses
-
-**Exercice 1**
-1. Le nom et la version des bibliothèques, les adresses de l'API (`uri`), le volume d'activité, la mémoire : de quoi choisir une attaque. Une NetworkPolicy qui n'autorise le port 8080 du backend qu'au frontend et au namespace `supervision` (Atelier 07).
-
-**Exercice 2**
-1. Éviter les fausses alertes sur un pic d'une seconde (fatigue d'alerte). Avec un seuil de 1, la moindre faute de frappe d'un utilisateur déclencherait l'alerte : plus personne ne la lirait.
-
-**Exercice 3**
-1. Falco (Atelier 12) voit l'outil `curl` lancé dans un pod et le réseau sortant (appels système) ; Prometheus voit l'**effet** sur l'application (404 en rafale). Falco dit **qui** et **comment**, Prometheus dit **combien** et **depuis quand**.
-2. L'astreinte ou l'équipe d'exploitation, par Alertmanager vers Teams, Slack ou un outil d'astreinte ; une alerte non reçue n'existe pas.
-
-**Exercice 4**
-1. Mot de passe en clair dans un fichier versionné : à mettre dans un Secret (`grafana.admin.existingSecret`), idéalement avec une authentification d'entreprise (SSO) et Grafana non exposé.
-2. Ouverte. Bon choix : « jetons refusés » ou « 4xx par adresse » (signaux d'attaque) plutôt que la mémoire.
-
-## Ce qui peut casser
+### Ce qui peut casser
 
 | Symptôme | Cause | Remède |
 | :--- | :--- | :--- |
