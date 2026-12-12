@@ -1,0 +1,54 @@
+# Atelier 02 - Exercice 2 : base PostgreSQL de DÉVELOPPEMENT (données éphémères)
+# (reprise du lab « Les Services » de la formatrice)
+# Le mot de passe est en clair : acceptable en développement seulement (voir Atelier 06).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-postgres
+  labels:
+    app: campus-postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate              # une base : on arrête l'ancienne avant de lancer la nouvelle
+  selector:
+    matchLabels:
+      app: campus-postgres
+  template:
+    metadata:
+      labels:
+        app: campus-postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:16-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: "campus"
+        - name: POSTGRES_USER
+          value: "campus"
+        - name: POSTGRES_PASSWORD
+          value: "campus"       # en clair : à ne jamais faire en production
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        volumeMounts:
+        - name: donnees
+          mountPath: /var/lib/postgresql/data
+      volumes:
+      - name: donnees
+        emptyDir: {}            # données perdues si le Pod est recréé
+---
+# Service « postgres » : le nom que le backend utilise pour joindre la base
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: campus-postgres
+  ports:
+  - port: 5432
+    targetPort: 5432

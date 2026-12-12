@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # Campus Summer Portal (Université Horizon) : l'état « tel qu'en production »
 # avant la formation. L'équipe l'a écrit en autoformation : tout fonctionne,
-# mais rien n'est durci. Les ateliers 03 à 14 partent de ce fichier, repèrent
+# mais rien n'est durci. Les ateliers 02 à 14 partent de ce fichier, repèrent
 # ses failles puis les corrigent.
 #
 # Déploiement :  kubectl apply -f ateliers/commun/campus-depart.yaml

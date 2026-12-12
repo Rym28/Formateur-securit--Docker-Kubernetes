@@ -1,0 +1,7 @@
+# Écarts CIS corrigés (kube-bench, profil k3s-cis-1.11)
+# À copier dans /etc/rancher/k3s/config.yaml.d/, puis redémarrer k3s.
+# Le « + » AJOUTE ces arguments à ceux des autres fichiers (audit, chiffrement).
+kube-apiserver-arg+:
+  - "service-account-extend-token-expiration=false"    # CIS 1.2.30
+kube-controller-manager-arg+:
+  - "terminated-pod-gc-threshold=10"                   # CIS 1.3.1

@@ -1,14 +1,13 @@
 # Atelier 01 : image « annonces » du Campus (page statique servie par Nginx)
-# Remplacez chaque ??? (voir le tableau de l'énoncé), puis enregistrez.
 
 # Image de base : Nginx 1.27 sur Alpine Linux (tag précis, jamais latest)
-FROM ???
+FROM nginx:1.27-alpine
 
 # Outil de diagnostic ajouté par l'équipe (change rarement : placé avant le contenu)
 RUN apk add --no-cache curl
 
-# Page d'accueil : le fichier index.html du dossier, copié là où Nginx sert ses pages
-COPY ??? ???
+# Page d'accueil : copiée là où Nginx sert ses pages
+COPY index.html /usr/share/nginx/html/index.html
 
 # Port d'écoute de Nginx dans le conteneur (documentation)
-EXPOSE ???
+EXPOSE 80

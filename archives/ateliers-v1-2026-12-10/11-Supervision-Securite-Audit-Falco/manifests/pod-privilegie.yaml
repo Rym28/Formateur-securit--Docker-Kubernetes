@@ -1,0 +1,16 @@
+# VOLONTAIREMENT NON SÉCURISÉ — démonstration
+# Pod privilégié : les barrières entre le conteneur et le nœud sont levées.
+# Il ne fait que dormir. À supprimer en fin d'atelier.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privilegie
+  namespace: campus
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: shell
+      image: alpine:3.20
+      command: ["sleep", "3600"]
+      securityContext:
+        privileged: true

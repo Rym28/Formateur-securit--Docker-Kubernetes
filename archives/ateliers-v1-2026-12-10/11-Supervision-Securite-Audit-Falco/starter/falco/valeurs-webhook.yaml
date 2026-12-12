@@ -1,0 +1,6 @@
+# Route les alertes critiques vers un webhook (ici, un récepteur de test dans le cluster)
+falcosidekick:
+  config:
+    webhook:
+      address: http://recepteur-alertes.falco.svc.cluster.local:8080/
+      minimumpriority: critical

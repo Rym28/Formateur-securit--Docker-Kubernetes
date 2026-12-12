@@ -1,0 +1,35 @@
+# Atelier 11 : réglages de kube-prometheus-stack (chart 94.4.0)
+# Repris de l'atelier 08-bis de la formatrice, adapté à une machine k3s seule.
+
+alertmanager:
+  enabled: false            # pas d'envoi de notifications : les alertes se lisent dans Prometheus
+
+grafana:
+  adminPassword: campus-grafana   # mot de passe de démonstration, machine de lab seulement
+  service:
+    type: NodePort
+    nodePort: 30300         # Grafana sur le port 30300 de lab (fermé au pare-feu AWS : tunnel SSH)
+  sidecar:
+    dashboards:
+      provider:
+        allowUiUpdates: true  # tableaux importés modifiables dans Grafana
+
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090         # Prometheus sur le port 30090 de lab
+  prometheusSpec:
+    retention: 1d           # mesures gardées un jour : économise le disque
+    # Lire TOUS les PodMonitor et PrometheusRule du cluster, pas seulement ceux de la release
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+# k3s regroupe le plan de contrôle dans un seul processus : ces cibles n'existent pas séparément
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false

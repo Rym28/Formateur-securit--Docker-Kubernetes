@@ -14,3 +14,5 @@ kubeconfig*
 # Fichiers temporaires Office, site généré
 ~$*
 site/
+# Comptes de services (identifiants des stagiaires) : jamais dans Git
+comptes-*.csv

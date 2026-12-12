@@ -1,0 +1,22 @@
+# Atelier 02 - Exercice 1 : un Pod de test du frontend du Campus
+# (repris du lab « Les Pods » de la formatrice)
+apiVersion: v1                 # version de l'API pour ce type d'objet
+kind: Pod                      # type d'objet : un Pod
+metadata:
+  name: frontend-test          # nom du Pod
+  labels:                      # étiquettes : servent à retrouver le Pod
+    app: frontend-test
+    tier: frontend
+spec:
+  # Le Nginx du frontend vérifie au démarrage que le nom « campus-backend » existe.
+  # Le backend n'existe pas encore : on ajoute ce nom au fichier /etc/hosts du conteneur.
+  # 192.0.2.1 est une adresse de documentation, qui ne répond jamais.
+  hostAliases:
+  - ip: "192.0.2.1"
+    hostnames:
+    - campus-backend
+  containers:
+  - name: frontend                         # nom du conteneur
+    image: regaieg/campus:frontend-1.0.0   # image du frontend du Campus
+    ports:
+    - containerPort: 8080                  # port d'écoute de Nginx

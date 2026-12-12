@@ -1,0 +1,25 @@
+# Valeurs du chart grafana/loki-stack 2.10.3 (ateliers 10 et 12)
+grafana:
+  enabled: false        # on interroge Loki par son API ; vous avez déjà Grafana chez vous
+
+promtail:
+  enabled: true
+  config:
+    snippets:
+      # En plus des logs des pods : le fichier d'audit de l'API server
+      extraScrapeConfigs: |
+        - job_name: k3s-audit
+          static_configs:
+            - targets: [localhost]
+              labels:
+                job: k3s-audit
+                __path__: /var/lib/rancher/k3s/server/logs/audit.log
+  extraVolumes:
+    - name: k3s-audit
+      hostPath:
+        path: /var/lib/rancher/k3s/server/logs
+        type: DirectoryOrCreate
+  extraVolumeMounts:
+    - name: k3s-audit
+      mountPath: /var/lib/rancher/k3s/server/logs
+      readOnly: true

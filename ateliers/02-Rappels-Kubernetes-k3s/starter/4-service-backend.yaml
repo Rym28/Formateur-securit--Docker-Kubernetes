@@ -1,0 +1,13 @@
+# Atelier 02 - Exercice 3 : Service ClusterIP devant l'API
+# (repris du lab « Les Services » de la formatrice)
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-backend          # nom DNS dans le cluster : campus-backend
+spec:
+  type: ClusterIP               # joignable seulement depuis le cluster
+  selector:
+    app: campus-backend         # choisit les Pods qui portent cette étiquette
+  ports:
+  - port: 8080                  # port du Service
+    targetPort: 8080            # port du conteneur

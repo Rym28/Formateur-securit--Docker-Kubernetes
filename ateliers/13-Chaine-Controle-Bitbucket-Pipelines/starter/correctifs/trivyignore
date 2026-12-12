@@ -1,0 +1,7 @@
+# Exceptions de la chaîne de contrôle (.trivyignore à la racine du dépôt). Échéance : 30 jours.
+# Chart campus-chart : système de fichiers racine en écriture sur les trois conteneurs.
+# Accepté car le pipeline ne déploie pas ce chart. Correction : ateliers 07 et 09. Responsable : resp. développement.
+KSV-0014 exp:ECHEANCE
+# Chart campus-chart : aucun securityContext (pod et conteneur).
+# Même raison, même correction, même responsable.
+KSV-0118 exp:ECHEANCE

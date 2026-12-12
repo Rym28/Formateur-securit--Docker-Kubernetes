@@ -1,6 +1,6 @@
 # Sécuriser Docker et Kubernetes
 
-> **Programme officiel :** [Dawan, réf. CYB102776-F](https://www.dawan.fr/formations/cybersecurite/cybersecurite-avance-cloud-devsecops/securiser-docker-et-kubernetes) (3 jours, 21 h, au moins 70 % de pratique)
+> **Programme officiel :** [Dawan, réf. CYB102776-F](https://www.dawan.fr/formations/cybersecurite/cybersecurite-avance-cloud-devsecops/securiser-docker-et-kubernetes) (3 jours de 7 h, 21 h, 79 % de pratique)
 > **Formatrice :** Rym Regaieg
 > **Fil rouge :** le *Campus Summer Portal* de l'Université Horizon (Nginx, Spring Boot, PostgreSQL), déployé sur **k3s** et livré par **Bitbucket Pipelines**
 
@@ -14,23 +14,27 @@
 
 ## Ateliers
 
+Toutes les commandes sont données : vous lisez, lancez, observez, et répondez aux questions. Les livrables des ateliers fil rouge sont à rédiger.
+
 | # | Atelier | Module Dawan | Durée |
 | :---: | :--- | :---: | :---: |
-| 00 | [Préparer l'environnement : machine de lab et cluster k3s](ateliers/00-Environnement-k3s/README.md) | — | 15 min |
-| 01 | [Rappels Docker par la pratique](ateliers/01-Rappels-Docker/README.md) | Rappels | 60 min |
-| 02 | [Rappels Kubernetes par la pratique sur k3s](ateliers/02-Rappels-Kubernetes-k3s/README.md) | Rappels | 60 min |
-| 03 | [**Fil rouge** — Analyser une architecture conteneurisée et lister ses risques](ateliers/03-Analyser-Risques-Architecture/README.md) | 1 | 60 min |
-| 04 | [Durcir l'image et l'exécution des conteneurs Docker](ateliers/04-Durcir-Image-Execution-Docker/README.md) | 2 | 70 min |
-| 05 | [**Fil rouge** — Registre privé, analyse d'images et politique d'analyse](ateliers/05-Registre-Prive-Politique-Analyse/README.md) | 2 | 90 min |
-| 06 | [Protéger l'accès au cluster : API server, RBAC, ServiceAccounts, Secrets](ateliers/06-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 70 min |
-| 07 | [Pod Security Admission et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 75 min |
-| 08 | [Contrôleurs d'admission avec Gatekeeper](ateliers/08-Controle-Admission-Gatekeeper/README.md) | 3 | 45 min |
-| 09 | [**Fil rouge** — Modèle RBAC et NetworkPolicies pour un cluster d'entreprise](ateliers/09-Modele-RBAC-NetPol-Entreprise/README.md) | 3 | 60 min |
-| 10 | [Analyse statique : manifests, chart Helm et Terraform](ateliers/10-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 60 min |
-| 11 | [Superviser la sécurité : audit logs, Falco, Loki et alertes](ateliers/11-Supervision-Securite-Audit-Falco/README.md) | 4 | 80 min |
-| 12 | [**Fil rouge** — Chaîne de contrôle avec Bitbucket Pipelines](ateliers/12-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 75 min |
-| 13 | [Audits, vulnérabilités et mises à jour](ateliers/13-Audits-Vulnerabilites-Mises-A-Jour/README.md) | 5 | 50 min |
-| 14 | [**Fil rouge final** — Plan de durcissement par étapes](ateliers/14-Plan-Durcissement-Par-Etapes/README.md) | 5 | 60 min |
+| 00 | [Créer sa machine de lab depuis CloudShell](ateliers/00-Environnement-k3s/README.md) | — | 20 min |
+| 01 | [Rappels Docker par la pratique](ateliers/01-Rappels-Docker/README.md) | Rappels | 65 min |
+| 02 | [Rappels Kubernetes par la pratique sur k3s](ateliers/02-Rappels-Kubernetes-k3s/README.md) | Rappels | 65 min |
+| 03 | [**Fil rouge** : analyser une architecture conteneurisée et lister ses risques](ateliers/03-Analyser-Risques-Architecture/README.md) | 1 | 45 min |
+| 04 | [Durcir l'image et l'exécution Docker](ateliers/04-Durcir-Image-Execution-Docker/README.md) | 2 | 65 min |
+| 05 | [**Fil rouge** : Dockerfile durci, registre privé, politique d'analyse d'images](ateliers/05-Registre-Prive-Politique-Analyse/README.md) | 2 | 65 min |
+| 06 | [Accès au cluster : API server, RBAC, comptes de service, Secrets](ateliers/06-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 70 min |
+| 07 | [Pods durcis et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 80 min |
+| 08 | [**Fil rouge** : modèle RBAC et NetworkPolicies d'entreprise, imposé par Gatekeeper](ateliers/08-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 70 min |
+| 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 70 min |
+| 10 | [Journaux de sécurité : audit de l'API server et Loki](ateliers/10-Journaux-Audit-Loki/README.md) | 4 | 45 min |
+| 11 | [Supervision de sécurité : Prometheus, Grafana et alertes](ateliers/11-Supervision-Prometheus-Grafana/README.md) | 4 | 60 min |
+| 12 | [Détection d'intrusion : Falco et alertes](ateliers/12-Detection-Falco-Alertes/README.md) | 4 | 60 min |
+| 13 | [**Fil rouge** : chaîne de contrôle avec Bitbucket Pipelines](ateliers/13-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 90 min |
+| 14 | [**Fil rouge final** : audits et plan de durcissement par étapes](ateliers/14-Audits-Plan-Durcissement/README.md) | 5 | 90 min |
+
+Les `Lab-01` à `Lab-06` de la racine (module 4) sont repris dans les ateliers 09 à 13 (le `Lab-04`, Prometheus et Grafana, dans l'atelier 11).
 
 ## Contenu du dépôt
 
@@ -42,6 +46,7 @@
 | `campus-app/` | Sources de l'application fil rouge : backend, frontend, chart Helm |
 | `Sécurité_Docker_Et_Kubernetes_Dawan_v2.pptx` | Support de cours |
 | `Audit/` | Questionnaires de positionnement (usage formatrice) |
+| `Lab-01` à `Lab-06` | Labs du module 4, repris dans les ateliers 09 à 13 |
 | `archives/` | Anciennes versions des ateliers, conservées pour mémoire |
 
 > Les fichiers marqués `# VOLONTAIREMENT NON SÉCURISÉ — démonstration` servent aux démonstrations : ne les déployez jamais ailleurs que sur votre machine de lab.

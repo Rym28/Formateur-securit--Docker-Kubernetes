@@ -24,8 +24,10 @@
 # ==============================================================================
 set -euo pipefail
 
-# Dépôt de la formation, cloné sur la machine. À RENSEIGNER par la formatrice.
-REPO_URL="${FORMATION_REPO:-<URL_DU_DEPOT_FORMATION>}"
+# Dépôt de la formation, cloné sur la machine. Dépôt stagiaire public.
+REPO_URL="${FORMATION_REPO:-https://github.com/Rym28/-Dawan-Formation-S-curit-Docker-Et-Kubernetes.git}"
+# Ce script, en brut : copié dans CloudShell (~/lancer-lab.sh) pour les commandes du soir et du matin
+SCRIPT_URL="${FORMATION_SCRIPT:-https://raw.githubusercontent.com/Rym28/-Dawan-Formation-S-curit-Docker-Et-Kubernetes/main/ateliers/00-Environnement-k3s/scripts/lancer-lab.sh}"
 
 REGION="us-east-1"; TYPE="t3.large"; DISQUE=50
 ACTION="lancer"; NOM=""; IP_PC=""; SSH_OUVERT=0
@@ -87,7 +89,7 @@ main() {
 arreter() {
   [ -n "$ID" ] || die "aucune machine « ${MACHINE} » à arrêter."
   aws ec2 stop-instances --instance-ids "$ID" >/dev/null
-  ok "« ${MACHINE} » s'arrête. Demain matin : relancez la commande d'installation."
+  ok "« ${MACHINE} » s'arrête. Demain matin : bash ~/lancer-lab.sh --ip-pc <IP_DE_VOTRE_PC>"
 }
 
 detruire() {
@@ -134,6 +136,14 @@ lancer() {
   if [ -n "$IP_PC" ]; then autoriser_ssh pc "${IP_PC}/32"; ok "votre PC autorisé (${IP_PC})"; fi
   if [ "$SSH_OUVERT" -eq 1 ]; then autoriser_ssh secours "0.0.0.0/0"; ok "SSH ouvert à toute adresse (clé obligatoire)"; fi
 
+  # Adresse fixe réservée AVANT la machine : si AWS la refuse (5 au plus par compte),
+  # aucune machine n'est créée pour rien.
+  if [ -z "$EIP" ]; then
+    EIP="$(aws ec2 allocate-address --domain vpc --query AllocationId --output text \
+      --tag-specifications "ResourceType=elastic-ip,Tags=[{Key=Name,Value=${MACHINE}},{Key=Project,Value=${PROJET}}]")" \
+      || die "adresse IP fixe refusée (5 au plus par compte) : libérez-en une dans EC2 > Elastic IPs, puis relancez."
+  fi
+
   mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
   CLE="$HOME/.ssh/lab_ed25519"
   [ -f "$CLE" ] || ssh-keygen -q -t ed25519 -N '' -C formation-lab -f "$CLE"
@@ -172,10 +182,6 @@ UD
   fi
   aws ec2 wait instance-running --instance-ids "$ID"
 
-  if [ -z "$EIP" ]; then
-    EIP="$(aws ec2 allocate-address --domain vpc --query AllocationId --output text \
-      --tag-specifications "ResourceType=elastic-ip,Tags=[{Key=Name,Value=${MACHINE}},{Key=Project,Value=${PROJET}}]")" || die "adresse IP fixe refusée."
-  fi
   aws ec2 associate-address --allocation-id "$EIP" --instance-id "$ID" --allow-reassociation >/dev/null
   IP="$(aws ec2 describe-addresses --allocation-ids "$EIP" --query 'Addresses[0].PublicIp' --output text)"
   ok "${MACHINE} : ${ID}, adresse fixe ${IP}"
@@ -208,10 +214,11 @@ CFG
   ok "« ssh lab » fonctionne"
 
   etape 5 "Installation et vérification"
-  if [ "$nouvelle" -eq 1 ]; then echo "    Docker, k3s et les outils s'installent (environ 10 min). Ctrl+C quitte l'affichage, pas l'installation."; fi
-  # Suit le journal jusqu'à la ligne finale (succès ou échec)
+  if [ "$nouvelle" -eq 1 ]; then echo "    Docker, k3s et les outils s'installent (environ 3 min). Ctrl+C quitte l'affichage, pas l'installation."; fi
+  # Suit le journal jusqu'à la ligne finale (succès ou échec). N'affiche que les étapes
+  # et leurs résultats : le détail (apt, pipx…) reste dans le journal de lab.
   ssh -n lab "until [ -f ${JOURNAL} ]; do sleep 2; done; sed -u '/==> Machine de lab pr/q; /INSTALLATION INTERROMPUE/q' < <(tail -n +1 -F ${JOURNAL} 2>/dev/null)" \
-    | { if [ "$nouvelle" -eq 1 ]; then cat; else cat >/dev/null; fi; } || true
+    | { if [ "$nouvelle" -eq 1 ]; then grep --line-buffered -E '^==> |^    (OK|ATTENTION|attente)|INSTALLATION INTERROMPUE' | grep --line-buffered -v '==> Fermez'; else cat >/dev/null; fi; } || true
   if ! ssh -n lab "grep -q '==> Machine de lab pr' ${JOURNAL}"; then
     die "l'installation ne s'est pas terminée. Lisez la fin du journal : ssh lab tail -30 ${JOURNAL}"
   fi
@@ -221,9 +228,17 @@ CFG
   ssh -n lab "for i in \$(seq 1 60); do sudo k3s kubectl get nodes --no-headers 2>/dev/null | grep -q ' Ready ' && exit 0; sleep 3; done; exit 1" \
     || die "k3s ne répond pas encore : attendez une minute, puis « ssh lab kubectl get nodes »."
 
+  # Copie locale du script : « bash ~/lancer-lab.sh --stop » le soir, sans la longue adresse
+  if curl -fsSL --max-time 20 "$SCRIPT_URL" -o "$HOME/lancer-lab.sh.tmp" 2>/dev/null; then
+    mv "$HOME/lancer-lab.sh.tmp" "$HOME/lancer-lab.sh"
+  else
+    rm -f "$HOME/lancer-lab.sh.tmp"
+  fi
+
   printf '\n\033[1;32m==> Environnement prêt.\033[0m\n'
+  echo "    Adresse de lab   : ${IP}   (notez-la : elle sert depuis votre PC)"
   echo "    Dans CloudShell  : ssh lab"
-  echo "    Depuis votre PC  : adresse ${IP}, utilisateur ubuntu, clé labsuser.pem (AWS Details)"
+  echo "    Depuis votre PC  : ssh lab, une fois la clé labsuser.pem installée (Atelier 00, exercice 2)"
 }
 
 main "$@"

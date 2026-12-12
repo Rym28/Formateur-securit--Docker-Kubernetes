@@ -12,7 +12,7 @@
 #   - Docker CE (dépôt officiel Docker) + plugin compose ; ubuntu dans le groupe docker ;
 #   - k3s, un seul nœud, avec ses RÉGLAGES PAR DÉFAUT (Traefik, ServiceLB, local-path,
 #     metrics-server, NetworkPolicies kube-router, SQLite). Volontairement SANS
-#     chiffrement des Secrets ni audit log : les ateliers 06 et 11 les activent ;
+#     chiffrement des Secrets ni audit log : les ateliers 06 et 10 les activent ;
 #   - le kubeconfig de l'utilisateur ubuntu (~/.kube/config, mode 600) ;
 #   - Helm, Trivy, hadolint, kubesec, yq (versions épinglées), Checkov (pipx) ;
 #   - complétion kubectl, alias k, réglages de l'éditeur micro.
@@ -26,9 +26,9 @@ set -euo pipefail
 # Versions épinglées — À VÉRIFIER AVANT CHAQUE SESSION
 # (changement de version = relire les ateliers qui en dépendent)
 # ------------------------------------------------------------------------------
-K3S_VERSION="v1.32.3+k3s1"
+K3S_VERSION="v1.37.3+k3s1"
 HELM_VERSION="v3.16.4"
-TRIVY_VERSION="0.58.1"
+TRIVY_VERSION="0.76.2"
 HADOLINT_VERSION="v2.12.0"
 KUBESEC_VERSION="v2.14.2"
 YQ_VERSION="v4.44.3"
@@ -270,7 +270,8 @@ kubectl completion bash > /etc/bash_completion.d/kubectl
 helm completion bash > /etc/bash_completion.d/helm
 BASHRC="${HOME_UTIL}/.bashrc"
 if ! grep -q "# >>> formation-lab >>>" "$BASHRC"; then
-  cat >> "$BASHRC" <<'BLOC'
+  # En TÊTE du fichier : Ubuntu arrête de lire .bashrc plus bas pour une commande non interactive (ssh lab kubectl …)
+  { cat <<'BLOC'
 # >>> formation-lab >>>
 export KUBECONFIG="$HOME/.kube/config"
 export PATH="$HOME/.local/bin:$PATH"
@@ -278,6 +279,7 @@ alias k=kubectl
 complete -o default -F __start_kubectl k
 # <<< formation-lab <<<
 BLOC
+    cat "$BASHRC"; } > "${BASHRC}.nouveau" && mv "${BASHRC}.nouveau" "$BASHRC"
   chown "$UTILISATEUR:$UTILISATEUR" "$BASHRC"
   ok "bloc formation-lab ajouté à ${BASHRC}"
 else

@@ -1,0 +1,9 @@
+.env
+env.demo
+jeton-prive.txt
+Dockerfile*
+.dockerignore
+.git
+__pycache__/
+*.pyc
+secrets/

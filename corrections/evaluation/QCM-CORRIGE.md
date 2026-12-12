@@ -36,7 +36,7 @@
 | 4 | B | Moindre privilège. |
 | 5 | A | Qui, quoi, quand, depuis où. |
 | 6 | C | Trivy et Checkov analysent avant l'exécution. |
-| 7 | B | Démontré à l'atelier 11. |
+| 7 | B | Démontré à l'atelier 10. |
 | 8 | C | D'où le scan régulier de la production. |
 | 9 | A | Sauvegarder le datastore avant. |
 | 10 | B | Fort impact, faible effort. |

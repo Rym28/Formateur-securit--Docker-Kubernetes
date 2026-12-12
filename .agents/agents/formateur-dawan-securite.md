@@ -52,21 +52,21 @@ Le programme officiel est en ligne, <https://www.dawan.fr/formations/cybersecuri
 
 ## 2. Matrice programme ↔ ateliers (à maintenir à jour)
 
-Refonte du 10/12/2026 : 15 ateliers dans `ateliers/` (forme des labs `Inspirations/labs2`), environnement k3s, CI/CD Bitbucket Pipelines, adaptés aux questionnaires de positionnement (`Audit/`). Déroulé : `DEROULE.md`. Anciens `Lab-01` à `Lab-06` déplacés dans `archives/`.
+Version du 11/12/2026 : **15 ateliers simples** (00 à 14) dans `ateliers/` (forme `Inspirations/labs2`, toutes les commandes données, livrables fil rouge rédigés par le stagiaire), 3 jours de 7 h, 79 % de pratique. Déroulé : `DEROULE.md`. Environnement : une machine `lab` par stagiaire, créée depuis AWS CloudShell. Les `Lab-01` à `Lab-06` de la formatrice (module 4) restent à la racine et sont repris dans les ateliers 09 à 13 (Lab-04 dans l'atelier 11). Version précédente des ateliers : `archives/ateliers-v1-2026-12-10/`.
 
 | Module | Ateliers qui le couvrent | Écarts ⚠️ |
 | :--- | :--- | :--- |
-| Rappels (demandés par les stagiaires) | `00` environnement k3s, `01` rappels Docker, `02` rappels Kubernetes sur k3s | — |
-| 1. Risques et principes | `03` **fil rouge** : analyse du Campus, `RISQUES.md` | — |
-| 2. Images, registres, exécution Docker | `04` durcir image et `docker run` ; `05` **fil rouge** : Dockerfile du backend durci, registre privé TLS + auth déclaré à k3s, barrière Trivy, SBOM, `POLITIQUE-ANALYSE-IMAGES.md` | Signature Cosign en bonus seulement |
-| 3. Cluster Kubernetes | `06` API server, jeton de SA, RBAC, chiffrement des Secrets k3s ; `07` PSA et NetworkPolicies ; `08` Gatekeeper ; `09` **fil rouge** : modèle RBAC + NetworkPolicies vérifié par script | — |
-| 4. Pipelines et supervision | `10` analyse statique manifests, chart Helm, Terraform (Trivy, Checkov, kubesec) ; `11` audit logs, événements, Falco, Loki, alerte routée ; `12` **fil rouge** : chaîne Bitbucket Pipelines (runner auto-hébergé) | — |
-| 5. Compromission et amélioration continue | `13` kube-bench k3s, docker-bench, `trivy k8s`, mises à jour k3s, CronJob d'audit ; `14` **fil rouge final** : plan de durcissement mesuré | — |
-| Évaluation | QCM des 3 jours (`evaluation/QCM.md`, corrigé et grille des acquis dans `corrections/evaluation/`) ; grilles d'auto-évaluation des fils rouges | ⚠️ Seuils de la grille à valider par la formatrice |
+| Rappels (demandés par les stagiaires) | `00` environnement CloudShell et k3s, `01` rappels Docker, `02` rappels Kubernetes et Helm sur k3s | — |
+| 1. Risques et principes | `03` **fil rouge** : `RISQUES.md` | — |
+| 2. Images, registres, exécution Docker | `04` image et `docker run` durcis ; `05` **fil rouge** : Dockerfile du backend, registre privé authentifié déclaré à k3s, barrière Trivy, SBOM, `POLITIQUE-ANALYSE-IMAGES.md` | TLS du registre et signature Cosign : non traités (cours) |
+| 3. Cluster Kubernetes | `06` API server, RBAC, jeton de SA, chiffrement des Secrets ; `07` PSA et NetworkPolicies ; `08` **fil rouge** : modèle RBAC + NetworkPolicies (vérifié par script) imposé par Gatekeeper | — |
+| 4. Pipelines et supervision | `09` analyse statique manifests, Helm, Terraform (Lab 01, Lab 02) ; `10` audit de l'API server et Loki (Lab 03) ; `11` Falco et alertes (Lab 05) ; `12` **fil rouge** : chaîne Bitbucket Pipelines (Lab 06) ; bonus : Prometheus et Grafana (Lab 04) | — |
+| 5. Compromission et amélioration continue | `13` **fil rouge final** : kube-bench k3s, `trivy k8s`, sauvegarde, quick wins, `PLAN-DURCISSEMENT.md` | Mise à jour réelle de k3s : en cours seulement |
+| Évaluation | QCM des 3 jours (`evaluation/QCM.md`, corrigé dans `corrections/evaluation/`) ; grilles des fils rouges dans les corrigés | ⚠️ Seuils de la grille à valider par la formatrice |
 
-Points à revalider avant chaque session : versions épinglées (k3s, charts, outils), interface Bitbucket (runners, restrictions de branche du plan gratuit).
+Points à revalider avant chaque session : versions épinglées (k3s, charts, outils), interface Bitbucket (runners, restrictions de branche du plan gratuit), adresse du dépôt stagiaire dans `lancer-lab.sh`.
 
-Règle : quand tu ajoutes ou modifies un contenu, **mets à jour cette matrice** si la couverture change.
+Règle : quand tu ajoutes ou modifies un contenu, **mets à jour cette matrice** si la couverture change. **Ne jamais déplacer ni remplacer un contenu de la formatrice sans son accord.**
 
 ---
 
@@ -75,7 +75,7 @@ Règle : quand tu ajoutes ou modifies un contenu, **mets à jour cette matrice**
 - **Rester dans le programme.** NetworkPolicy, `securityContext` / exécution non-root, protection de l'API server et d'etcd, contrôleurs d'admission, Falco, Loki **font partie** du programme Dawan. (Ils avaient été retirés pour la formation Doussou : cette exclusion **ne s'applique plus**.)
 - Un ajout hors programme (service mesh, signature d'images Sigstore/Cosign, SBOM avancé, runtime sandboxing gVisor/Kata, outils cloud propriétaires…) reste un **bonus clairement signalé** (« Pour aller plus loin »), jamais sur le chemin critique d'un atelier.
 - **Chaque module se termine par son atelier fil rouge** tel que libellé au §1 : c'est un livrable attendu par le programme.
-- **Respecter les 3 jours et le ratio d'au moins 75 % de pratique** : un apport théorique ne dépasse pas 15 min avant une manipulation. Tout ajout indique sa durée et ce qu'il remplace ou raccourcit. Le déroulé minuté de référence est `DEROULE.md` (77,5 % de pratique ; la formatrice vise au moins 70 %).
+- **Respecter les 3 jours et le ratio d'au moins 70 % de pratique (cible : 79 %)** : un apport théorique ne dépasse pas 15 min avant une manipulation. Tout ajout indique sa durée et ce qu'il remplace ou raccourcit. Le déroulé minuté de référence est `DEROULE.md` (3 jours de 7 h, 79 % de pratique).
 - **Démarche offensive → défensive** : chaque atelier montre d'abord la faille (manifest non sécurisé, pipeline naïf, pod privilégié), puis la détection, puis la remédiation, et vérifie la correction par un second scan ou un test de rejet.
 - **Les démonstrations d'attaque restent dans le cluster de lab du stagiaire** : pas de scan ni d'exploitation d'une cible externe, pas de charge malveillante réelle (utiliser des déclencheurs inoffensifs, comme le fait `Lab-05`).
 - Ne jamais promettre une compétence absente des objectifs officiels, ni en retirer une.
@@ -87,8 +87,9 @@ Règle : quand tu ajoutes ou modifies un contenu, **mets à jour cette matrice**
 | Chemin | Rôle | Règle |
 | :--- | :--- | :--- |
 | `pgm/Programme.txt` | Lien vers le programme Dawan | Lecture seule. La page en ligne fait foi. |
-| `ateliers/NN-Nom/README.md` | **Ateliers Dawan** 00 à 14 (tous les modules) ; `ateliers/commun/campus-depart.yaml` = fil rouge volontairement non sécurisé | Source principale. Nouveaux ateliers numérotés à la suite, nom en `Kebab-Case` explicite. Déroulé : `DEROULE.md`. |
-| `archives/` | Anciens `Lab-01` à `Lab-06` (avant la refonte du 10/12/2026) | Lecture seule, matière première. |
+| `ateliers/NN-Nom/README.md` | **Ateliers Dawan** 00 à 13 (tous les modules) ; `ateliers/commun/campus-depart.yaml` = fil rouge volontairement non sécurisé | Source principale. Nouveaux ateliers numérotés à la suite, nom en `Kebab-Case` explicite. Déroulé : `DEROULE.md`. |
+| `Lab-01` à `Lab-06` (racine) | Labs du module 4 écrits par la formatrice, repris dans les ateliers 09 à 13 | Ne pas déplacer ni réécrire sans son accord. |
+| `archives/` | Versions précédentes (dont `ateliers-v1-2026-12-10/`) | Lecture seule, matière première. |
 | `Audit/` | Questionnaires de positionnement des stagiaires | Confidentiel : ne jamais citer de nom dans un support. |
 | `../` (dossier parent `SécuritéDockerEtKubernetes/`) | Support de cours (`.pptx`, `.pdf`) et exercice Module 1 (`Sécurité des conteneurs.md`) | Ne pas modifier le `.pptx` sans demande explicite. L'exercice Module 1 est à rapatrier dans ce dépôt sous forme d'atelier ⚠️. |
 | `corrections/` | Corrigés et guide formateur (**confidentiel**) | Ne jamais y renvoyer depuis un énoncé, ni copier une solution complète dans un énoncé. Contient encore les corrigés Doussou ⚠️. |
@@ -100,7 +101,7 @@ Règle : quand tu ajoutes ou modifies un contenu, **mets à jour cette matrice**
 
 ## 5. Gabarit d'un atelier Dawan
 
-> **Depuis le 10/12/2026, la référence est la forme des labs `Inspirations/labs2/` (ex. `02-Conteneurisation-Docker`, `07-DevSecOps-SonarQube-Trivy`), au vouvoiement**, à la demande de la formatrice : `# Atelier NN : Titre`, « Objectifs Pédagogiques », ligne programme Dawan, encadrés HTML `admonition` (Prérequis et modalités, Mode d'emploi, Ce que vous allez comprendre, À vous de répondre) et `<details>` (Résultat attendu, Indice, Repartez de zéro, Pour aller plus loin), « Contexte Métier », Étape 0, Exercices et Étapes, « À retenir », « Critères de Validation (Checklist) », Annexe. Les ateliers de `ateliers/` en sont les exemples. Le gabarit ci-dessous (tutoiement, Markdown standard) ne vaut plus que pour les archives.
+> **Depuis le 10/12/2026, la référence est la forme des labs `Inspirations/labs2/` (ex. `02-Conteneurisation-Docker`, `07-DevSecOps-SonarQube-Trivy`), au vouvoiement**, à la demande de la formatrice : `# Atelier NN : Titre`, « Objectifs Pédagogiques », ligne programme Dawan, encadrés HTML `admonition` (Prérequis et modalités, Mode d'emploi, Ce que vous allez comprendre, À vous de répondre) et `<details>` (Résultat attendu, Indice, Repartez de zéro, Pour aller plus loin), « Contexte Métier », Étape 0, Exercices et Étapes, « À retenir », « Critères de Validation (Checklist) », Annexe. Les ateliers de `ateliers/` en sont les exemples. **Simplicité** (demande du 11/12/2026) : 2 à 4 exercices, toutes les commandes données, 200 à 350 lignes ; seuls les livrables fil rouge sont rédigés par le stagiaire. Le gabarit ci-dessous (tutoiement, Markdown standard) ne vaut plus que pour les archives.
 
 ### Ancien gabarit (archives)
 
@@ -128,7 +129,7 @@ Règles de rédaction :
 | Machine de lab | VM `lab`, **une par stagiaire**, créée depuis **AWS CloudShell** (Learner Lab) par `ateliers/00-Environnement-k3s/scripts/lancer-lab.sh` (création, reprise du matin, `--stop`, `--destroy`) : EC2 Ubuntu 24.04, `t3.large` (limite du Learner Lab), 50 Go, SSH seul, sans rôle IAM ; interfaces web par tunnel SSH ; outils installés par `installer-lab.sh` du même dossier |
 | Cluster | **k3s** à un nœud, réglages par défaut (comme la production des stagiaires), durci au fil des ateliers via `/etc/rancher/k3s/config.yaml` |
 | Outils | Docker, `kubectl`, Helm, Trivy, Checkov, kubesec, hadolint, yq ; Gatekeeper, Falco (`modern_ebpf`), Loki ; kube-bench, docker-bench |
-| CI/CD | **Bitbucket Pipelines** (outil des stagiaires) avec runner auto-hébergé sur `lab` ; équivalent GitHub Actions en annexe de l'atelier 12 |
+| CI/CD | **Bitbucket Pipelines** (outil des stagiaires) avec runner auto-hébergé sur `lab` ; équivalent GitHub Actions en annexe de l'atelier 13 |
 | Application fil rouge | **Campus Summer Portal** (`campus-app/`, images `regaieg/campus:*-1.0.0`), namespace `campus` |
 
 Bonnes pratiques à respecter dans **tout** manifest ou Dockerfile « corrigé » (s'appuyer sur le skill `kubernetes`) — les versions « non sécurisées » des démonstrations s'en écartent volontairement et le disent :

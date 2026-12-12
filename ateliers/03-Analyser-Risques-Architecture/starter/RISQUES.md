@@ -1,109 +1,48 @@
 # Analyse des risques : Campus Summer Portal (Université Horizon)
 
-> Livrable de l'atelier 03 (fil rouge du Module 1). Il sera repris à l'atelier 14 pour construire le plan de durcissement : écrivez des preuves que vous pourrez **rejouer**.
+> Livrable de l'atelier 03 (fil rouge du Module 1). Il sera repris à l'atelier 14 pour construire le plan de durcissement.
 
 | Champ | Valeur |
 | :--- | :--- |
 | Auditeur | `<prénom>` |
 | Date | `<AAAA-MM-JJ>` |
-| Périmètre | Machine `lab` (Ubuntu 24.04, Docker CE, k3s v1.32.3+k3s1 mono-nœud), namespace `campus` déployé depuis `ateliers/commun/campus-depart.yaml`, chart `campus-app/campus-chart` |
-| Hors périmètre | Bitbucket Pipelines, compte AWS, postes des développeurs |
+| Périmètre | machine `lab` (Docker, k3s), namespace `campus` |
 
----
-
-## 1. Architecture analysée
-
-Complétez le schéma : flux, ports, et ce qui est joignable depuis l'extérieur de la machine.
-
-```text
-Internet / réseau du bureau
-        │
-        ▼
- [ machine lab ]  ports à l'écoute : ???
-        │
-        ├── k3s : API server ???, kubelet ???, Traefik ???
-        │
-        └── namespace campus :
-              frontend (NodePort ???) ──► backend (???) ──► postgres (???)
-```
-
----
-
-## 2. Échelles utilisées
+## 1. Échelles
 
 | Note | Probabilité (P) : l'attaque est… | Impact (I) : si elle réussit… |
 | :---: | :--- | :--- |
-| 1 | difficile : accès interne et compétence rare nécessaires | gêne limitée, sans fuite de données |
-| 2 | possible : demande un premier accès précis (un compte, un composant, le réseau interne) | fuite ou indisponibilité d'un composant |
-| 3 | facile : automatisable depuis Internet ou depuis n'importe quel pod | fuite des données ou prise de contrôle de la machine ou du cluster |
+| 1 | difficile (accès interne et compétence rare) | gêne limitée |
+| 2 | possible (demande un premier accès) | fuite ou panne d'un composant |
+| 3 | facile (automatisable, depuis Internet ou un pod) | fuite des données, prise de contrôle |
 
-**Criticité = P × I.** Priorité **P1** (6 à 9) : à traiter cette semaine. **P2** (3 ou 4) : ce trimestre. **P3** (1 ou 2) : à surveiller.
+**Criticité = P × I.** **P1** (6 à 9) : cette semaine. **P2** (3 ou 4) : ce trimestre. **P3** (1 ou 2) : à surveiller.
 
-Vecteurs (taxonomie du cours) : **V1** images malveillantes · **V2** permissions excessives · **V3** isolation limitée · **V4** RBAC laxiste · **V5** registres non sécurisés · **V6** supply chain compromise · **V7** fuites de secrets.
+Vecteurs : **V1** images · **V2** permissions excessives · **V3** isolation et réseau · **V4** RBAC · **V5** registres · **V6** chaîne d'approvisionnement · **V7** secrets.
 
----
+## 2. Registre des risques (8 au moins)
 
-## 3. Registre des risques
+| N° | Risque : ce qui est mal réglé, et ce qu'un attaquant en fait | Preuve (commande → extrait) | Vecteur | P | I | P×I | Priorité |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| 0 (exemple) | PostgreSQL est publié sur un NodePort : joignable par le réseau, avec un mot de passe faible | `kubectl get svc -n campus` → `5432:30432/TCP` | V3 | 3 | 3 | 9 | P1 |
+| 1 | | | | | | | |
+| 2 | | | | | | | |
+| 3 | | | | | | | |
+| 4 | | | | | | | |
+| 5 | | | | | | | |
+| 6 | | | | | | | |
+| 7 | | | | | | | |
+| 8 | | | | | | | |
 
-Une ligne par risque. La preuve est **la commande exacte** et **l'extrait** de résultat qui démontre le risque (une ou deux lignes suffisent).
+## 3. Les trois risques à traiter en premier
 
-| N° | Risque (ce qui est mal configuré, et ce qu'un attaquant en fait) | Preuve : commande + extrait du résultat | Vecteur | Référence (CIS Docker, CIS Kubernetes, guide k3s) | P | I | P×I | Priorité |
-| :---: | :--- | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| 0 (exemple, ne compte pas) | Le compte `ubuntu` utilise `sudo` sans mot de passe : une clé SSH volée donne root, donc le cluster | `sudo -n true && echo SANS-MOT-DE-PASSE` → `SANS-MOT-DE-PASSE` | V2 | CIS Ubuntu Linux « Ensure users must provide password for privilege escalation » (hors CIS Docker et Kubernetes) | 2 | 3 | 6 | P1 |
-| 1 | | | | | | | | |
-| 2 | | | | | | | | |
-| 3 | | | | | | | | |
-| 4 | | | | | | | | |
-| 5 | | | | | | | | |
-| 6 | | | | | | | | |
-| 7 | | | | | | | | |
-| 8 | | | | | | | | |
-| 9 | | | | | | | | |
-| 10 | | | | | | | | |
-| 11 | | | | | | | | |
-| 12 | | | | | | | | |
+| Rang | N° | Pourquoi d'abord | Première mesure (une phrase) | Référentiel (ex. CIS Docker 4.1) |
+| :---: | :---: | :--- | :--- | :--- |
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
 
----
+## 4. Face à un robot d'attaque piloté par IA
 
-## 4. Matrice de criticité
-
-Placez le **numéro** de chaque risque dans la case qui correspond à ses notes.
-
-| Impact ↓ / Probabilité → | P = 1 (difficile) | P = 2 (possible) | P = 3 (facile) |
-| :--- | :---: | :---: | :---: |
-| **I = 3** (contrôle, fuite majeure) | | | |
-| **I = 2** (fuite ou panne partielle) | | | |
-| **I = 1** (gêne limitée) | | | |
-
----
-
-## 5. Les trois risques à traiter en premier
-
-| Rang | N° | Pourquoi celui-là d'abord | Première mesure envisagée (une phrase) |
-| :---: | :---: | :--- | :--- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
-
----
-
-## 6. Le point de vue d'un robot d'attaque automatisé
-
-1. Les trois traces que **votre** Campus montrerait en premier à un scanner automatisé, dans l'ordre où il les trouverait :
-   - …
-2. Délai entre la publication d'une CVE critique sur l'une de vos images et les premières tentatives d'exploitation : …
-3. Ce que cela change à vos priorités ci-dessus : …
-
----
-
-## 7. Couverture des vecteurs
-
-| Vecteur | N° des risques |
-| :--- | :--- |
-| V1 images malveillantes | |
-| V2 permissions excessives | |
-| V3 isolation limitée | |
-| V4 RBAC laxiste | |
-| V5 registres non sécurisés | |
-| V6 supply chain compromise | |
-| V7 fuites de secrets | |
+1. Ce qu'un scanner automatique trouverait en premier sur ce Campus : …
+2. Ce que cela change à vos priorités : …

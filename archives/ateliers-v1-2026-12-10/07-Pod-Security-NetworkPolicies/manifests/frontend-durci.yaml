@@ -1,0 +1,64 @@
+# Atelier 07 — campus-frontend conforme au profil « restricted »
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-frontend
+  namespace: campus
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-frontend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-frontend
+    tier: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-frontend
+        tier: frontend
+    spec:
+      serviceAccountName: campus-frontend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101               # utilisateur « nginx » de l'image nginx-unprivileged
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          image: regaieg/campus:frontend-1.0.0
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp        # fichier PID et tampons de Nginx
+      volumes:
+        - name: tmp
+          emptyDir: {}

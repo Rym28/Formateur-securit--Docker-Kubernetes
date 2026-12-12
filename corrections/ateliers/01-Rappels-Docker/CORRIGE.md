@@ -1,52 +1,38 @@
-# Corrigé — Atelier 01 : Rappels Docker par la pratique
+# Corrigé — Atelier 01 : Rappels Docker
 
-> Confidentiel formateur.
+> Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
 
-## Timing (60 min)
+Exercices repris des ateliers Docker de la formatrice (`C:\Traning\Docker` : commandes de base, publication de port, Dockerfile et couche du conteneur, volumes), avec un regard sécurité.
 
-Étape 0 : 2 · Ex. 1 : 12 · Ex. 2 : 7 · Ex. 3 : 10 · Ex. 4 : 17 · Ex. 5 : 10 · nettoyage : 2. Durées estimées, non mesurées.
+## Timing (65 min)
 
-Trois manipulations sont facultatives : `--pids-limit`, propriétaire de `/preuve-root`, volume `notes`. **À 45 min, passez à l'exercice 5** quel que soit l'avancement : c'est le plus utile pour leurs serveurs.
+| Partie | Durée |
+| :--- | :---: |
+| Étape 0 | 2 |
+| Ex. 1 lancer et lister | 15 |
+| Ex. 2 publier un port | 10 |
+| Ex. 3 image et couches | 20 |
+| Ex. 4 volumes et mémoire | 15 |
+| Questions, marge | 3 |
 
-## Exercice 1
+## Réponses
 
-1. Le namespace **`pid`** : il a sa propre numérotation. Le même processus a donc deux PID.
-2. Le noyau est **partagé** : une faille du noyau de `lab` est exploitable depuis n'importe quel conteneur et touche tout l'hôte. Reconstruire les images ne corrige rien : il faut mettre à jour et redémarrer **l'hôte**.
-3. **root (UID 0)**. Si le processus sort de son isolation (faille de `runc`, volume de l'hôte monté), il est root sur la machine.
+**Exercice 1**
+1. `root`, l'UID 0 de la machine : sans *user namespace*, root dans le conteneur est root sur l'hôte.
+2. Non. C'est un processus isolé (namespaces) et limité (cgroups) qui **partage le noyau** de la machine : une faille du noyau touche tous les conteneurs.
 
-## Exercice 2
+**Exercice 2**
+1. Ne pas publier la base du tout (réseau Docker interne), ou au minimum `-p 127.0.0.1:5432:5432`.
+2. Erreur `port is already allocated` : un port de la machine ne sert qu'à un conteneur.
 
-1. `max` : aucune limite. Une fuite mémoire ou un mineur consomme toute la mémoire ; le noyau finit par tuer des processus de l'hôte, peut-être k3s ou la base. Un seul conteneur fait tomber le reste.
-2. Le signal 9, **SIGKILL**. Dans Kubernetes : `kubectl describe pod`, *Last State: Terminated, Reason: OOMKilled, Exit Code: 137*.
+**Exercice 3**
+1. Oui : chaque instruction crée une couche ; le fichier reste dans la couche du `COPY`, le `RUN rm` ne fait que le masquer. Il se lit avec `docker save` ou `docker history`.
+2. `--read-only` (système de fichiers en lecture seule), plus un `tmpfs` pour les dossiers temporaires.
 
-## Exercice 3
+**Exercice 4**
+1. Tout membre du groupe `docker` (ou qui a `sudo`) : il peut monter `/` et lire ou modifier n'importe quel fichier. C'est l'équivalent de root.
+2. À vérifier avec `docker inspect <conteneur> | grep '"Memory"'` (0 = aucune limite). En Kubernetes : `resources.limits.memory`.
 
-1. Pour les opérations privilégiées, ce sont les **capabilities**. L'UID compte quand même : un root sans capability reste **propriétaire** des fichiers de root et peut les modifier. D'où les deux mesures ensemble : non-root **et** `drop ALL`.
-2. Toutes les capabilities, plus de filtre seccomp ni de profil AppArmor, et l'accès aux périphériques de l'hôte : en pratique, root sur l'hôte. Équivalent : `securityContext.privileged: true`. À répondre à l'éditeur : « de quelles capabilities précises avez-vous besoin ? »
+## Résultats mesurés (k3s v1.37.3, Docker 29.10)
 
-## Exercice 4
-
-Dockerfile : `FROM nginx:1.27-alpine` · `COPY index.html /usr/share/nginx/html/index.html` · `EXPOSE 80`.
-
-**Étape 2**
-1. Ce qui change rarement va en premier. Dans l'ordre inverse, chaque modification de la page invaliderait aussi la couche `apk add`, réexécutée à chaque fois.
-2. **Non** : ni l'instruction ni ce qui précède n'ont changé, la couche reste en cache. Il faut `docker build --pull --no-cache`, à intervalle régulier dans la CI, et un scan pour savoir quand c'est nécessaire.
-3. Non. Il aide l'attaquant à télécharger ses outils, exfiltrer des données et explorer le réseau interne. (L'image Alpine garde `wget` via BusyBox : retirer `curl` réduit la surface, sans la supprimer.)
-
-**Étape 4**
-1. Le tag donne la **nouvelle** image ; le digest redonne exactement **l'ancienne**.
-2. Le **digest**, s'il a été relevé avant la compromission. Contrepartie : les correctifs n'arrivent plus seuls, il faut mettre à jour le digest (Renovate, par exemple).
-
-## Exercice 5
-
-1. Refuser : le groupe `docker` **équivaut à root**, sans mot de passe ni trace dans le journal de `sudo`. Alternatives : règle `sudo` limitée à un script précis, Docker *rootless*, ou construction dans la CI.
-2. **Oui**, si rien ne filtre en amont. Docker redirige le paquet (DNAT) : il passe par FORWARD, pas par INPUT où ufw refuse les connexions. Correct : ne rien publier et utiliser un réseau Docker, ou `-p 127.0.0.1:5432:5432` ; à défaut, la chaîne `DOCKER-USER` ou un pare-feu en amont.
-
-## Pièges fréquents
-
-- **`$PID` vide** : nouveau terminal, ou conteneur `isole` terminé (il ne vit qu'une heure). Relancez-le.
-- **Affichage de `docker images`** : le tableau a changé avec Docker 29 (`DISK USAGE`, `CONTENT SIZE`).
-- **`docker history`** montre une ligne par instruction, y compris les métadonnées de 0 octet : toutes les lignes ne sont pas des couches de fichiers.
-- **La règle iptables n'apparaît pas** : vérifiez que Docker n'utilise pas nftables (`docker info`) ; le principe reste le même.
-- **N'activez pas ufw sur `lab`** pour prouver le contournement : risque de couper SSH et le réseau de k3s.
-- Ne lancez jamais `tail /dev/zero` sans `--memory`.
+`"OOMKilled": true` ; `0.0.0.0:8080` puis `127.0.0.1:8080` ; `docker diff web1` : `C /usr/share/nginx/html/index.html`.

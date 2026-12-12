@@ -1,0 +1,36 @@
+# Atelier 02 - Exercice 4 : le frontend du Campus, ouvert hors du cluster (NodePort)
+# (repris du lab « Les Services » de la formatrice)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-frontend
+  labels:
+    app: campus-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: campus-frontend
+  template:
+    metadata:
+      labels:
+        app: campus-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: regaieg/campus:frontend-1.0.0
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-frontend
+spec:
+  type: NodePort                # ouvre un port sur le nœud
+  selector:
+    app: campus-frontend
+  ports:
+  - targetPort: 8080            # 1. port du conteneur
+    port: 80                    # 2. port du Service, pour les autres Pods
+    nodePort: 30088             # 3. port ouvert sur le nœud (plage 30000-32767)

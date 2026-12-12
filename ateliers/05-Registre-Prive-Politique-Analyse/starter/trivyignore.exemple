@@ -1,0 +1,4 @@
+# Exception accordée le AAAA-MM-JJ par <responsable sécurité>
+# CVE-2024-38816 (spring-webmvc) : faille de lecture de fichiers via les fonctions « RouterFunctions »
+# que le backend n'utilise pas. Corrigée par la montée en Spring Boot 4 (atelier 12).
+CVE-2024-38816 exp:AAAA-MM-JJ
