@@ -333,7 +333,7 @@ Résultat attendu : `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Le balayage venait d'un pod **dans** le cluster. Quelle alerte de l'Atelier 12 (Falco) verrait le même attaquant, et qu'apporte chacune des deux ?
+1. Le balayage venait d'un pod **dans** le cluster. Quel outil qui surveille les appels système du noyau (comme Falco) verrait le même attaquant, et qu'apporte chacun des deux ?
 2. Ici, les alertes restent dans Prometheus (Alertmanager est désactivé). Qui, dans votre équipe, devrait les recevoir, et par quel canal ?
 
 </div>

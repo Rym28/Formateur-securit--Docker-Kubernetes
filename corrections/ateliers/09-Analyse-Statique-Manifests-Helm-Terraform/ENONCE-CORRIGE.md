@@ -503,7 +503,7 @@ Résultat attendu : dans **Pipelines**, le **#2** est **vert**. Son journal mont
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Qu'est-ce qui a rendu le pipeline rouge : le rapport de Trivy, ou son code de retour ?
-2. Ajoutez par la pensée `trivy config --exit-code 1 campus-chart/` au pipeline : il redevient rouge (exercice 2). Corriger le chart, ou écrire une exception datée ? Vous trancherez à l'Atelier 13.
+2. Ajoutez par la pensée `trivy config --exit-code 1 campus-chart/` au pipeline : il redevient rouge (exercice 2). Corriger le chart, ou écrire une exception datée ?
 3. Un manifest appliqué à la main avec `kubectl` passe-t-il par cette barrière ? Quel contrôle, vu à l'Atelier 08, l'arrêterait ?
 
 </div>

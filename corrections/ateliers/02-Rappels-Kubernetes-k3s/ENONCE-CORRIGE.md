@@ -163,7 +163,7 @@ Résultat attendu : `No resources found in campus-dev namespace.`
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Face à un Pod en `ImagePullBackOff`, pourquoi `kubectl logs` n'aide-t-il pas ? Quelle commande utilisez-vous ?
-2. Le fichier ne dit rien de l'utilisateur du conteneur. Sous quel utilisateur tourne-t-il alors ? (réponse à l'Atelier 07)
+2. Le fichier ne dit rien de l'utilisateur du conteneur. Sous quel utilisateur tourne-t-il alors ?
 
 </div>
 
@@ -415,7 +415,7 @@ Résultat attendu : `{"departments":3,"publishedOffers":3,…}` : les données d
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Le Pod `outil` n'a aucune raison d'appeler l'API. Pourquoi y arrive-t-il ? Quel objet l'en empêcherait ? (Atelier 07 : NetworkPolicy)
+1. Le Pod `outil` n'a aucune raison d'appeler l'API. Pourquoi y arrive-t-il ? Quel objet l'en empêcherait ? (indice : une politique réseau)
 
 </div>
 
@@ -532,7 +532,7 @@ Si la page s'affiche sans chiffres, l'API démarre encore : rechargez dans 30 se
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Pour un service de production exposé sur Internet, que préférez-vous au NodePort ? (indice : Ingress, Atelier 07)
+1. Pour un service de production exposé sur Internet, que préférez-vous au NodePort ? (indice : Ingress)
 2. Le Service `postgres` est en `ClusterIP`. Pourquoi ne faut-il jamais le passer en NodePort ?
 3. Dans votre entreprise, comment accède-t-on aux interfaces d'administration (base de données, tableau de bord) : port ouvert, VPN, tunnel SSH, bastion ?
 
