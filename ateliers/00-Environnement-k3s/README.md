@@ -15,6 +15,14 @@
 
 </div>
 
+<details class="tip" markdown>
+<summary><strong>Repartir de zéro</strong></summary>
+
+* **La création s'est arrêtée en route** : relancez la même commande de création ; elle reprend là où elle en était, sans rien recréer.
+* **Vous voulez une machine neuve** : copiez d'abord vos livrables (`scp -r lab:~/livrables .` depuis PowerShell), puis, dans CloudShell, `bash ~/lancer-lab.sh --destroy`, et relancez la commande de création de l'exercice 1 (environ 4 minutes).
+
+</details>
+
 ---
 
 ## Vue d'ensemble

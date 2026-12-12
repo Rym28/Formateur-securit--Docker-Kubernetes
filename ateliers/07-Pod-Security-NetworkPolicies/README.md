@@ -18,6 +18,13 @@
 
 </div>
 
+<details class="tip" markdown>
+<summary><strong>Repartir de zéro</strong></summary>
+
+Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la section **Nettoyage** (en fin d'énoncé), puis reprenez à l'**Étape 0**. Les fichiers d'origine restent intacts dans `~/formation/ateliers/07-Pod-Security-NetworkPolicies/` : l'Étape 0 recrée votre copie de travail telle qu'au départ. Le dossier `~/livrables` n'est jamais supprimé.
+
+</details>
+
 ---
 
 ## Contexte Métier
