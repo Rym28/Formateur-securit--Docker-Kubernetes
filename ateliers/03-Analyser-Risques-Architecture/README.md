@@ -397,9 +397,42 @@ Ces constats correspondent aux **CIS Benchmarks** : CIS Docker (§4 images, §5 
                ◄─────────── ce que l'IA accélère : des heures, plus des semaines ──────────►
 ```
 
+### Comment noter P et I
+
+**P, la probabilité** : demandez-vous « depuis où, et avec quelle facilité ? »
+
+| P | L'attaquant… | Exemple |
+| :---: | :--- | :--- |
+| 1 | a besoin d'un accès interne **et** d'une compétence rare | exploiter une faille de runc pour s'échapper |
+| 2 | a besoin d'un **premier accès** (un Pod, un compte) | un shell dans le backend par une faille applicative |
+| 3 | réussit **depuis Internet ou depuis n'importe quel Pod**, avec un script | une base joignable par le réseau, mot de passe faible |
+
+**I, l'impact** : demandez-vous « si ça marche, qu'est-ce qu'on perd ? »
+
+| I | On perd… |
+| :---: | :--- |
+| 1 | une gêne, aucune donnée |
+| 2 | un composant en panne, ou une fuite limitée |
+| 3 | **les données**, ou le **contrôle** du cluster |
+
+**Criticité = P × I** : **P1** (6 à 9) cette semaine · **P2** (3 ou 4) ce trimestre · **P3** (1 ou 2) à surveiller.
+
+<div class="admonition example" markdown>
+<p class="admonition-title"><strong>Exemple raisonné : « le backend tourne en root »</strong></p>
+
+1. **P ?** Pour s'en servir, l'attaquant doit d'abord entrer dans le Pod (une faille de l'application) : c'est un premier accès, **P = 2**.
+2. **I ?** Root dans le conteneur : il lit et modifie tout, installe ses outils, et une faille du noyau le fait sortir sur la machine : **I = 3**.
+3. **P × I = 6** : **P1**, à traiter cette semaine.
+
+Même raisonnement pour « aucune limite de ressources » : premier accès nécessaire (P = 2), mais il « ne fait que » ralentir la machine (I = 2) : 4, **P2**.
+
+</div>
+
+**Conseil :** notez la situation **telle qu'elle est aujourd'hui**, pas le pire cas. Si vous n'êtes pas d'accord à deux, écrivez pourquoi : c'est une réponse à part entière.
+
 **À faire :** dans `RISQUES.md` :
 
-1. Notez P (probabilité) et I (impact) pour chaque risque, calculez P×I et la priorité.
+1. Notez P (probabilité) et I (impact) pour chaque risque, avec la méthode ci-dessus, calculez P×I et la priorité.
 2. Choisissez les **trois** risques à traiter en premier, avec une première mesure en une phrase.
 3. Répondez à la partie 4 : qu'est-ce qu'un robot trouverait d'abord ?
 4. Pour chacune des trois priorités, notez le **référentiel** qui demande la mesure (colonne « Référentiel » de la partie 3), à l'aide du tableau ci-dessous.

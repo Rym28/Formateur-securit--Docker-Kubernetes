@@ -68,6 +68,12 @@ Réponses :
 
 ## Exercice 4 : Prioriser face à un attaquant automatisé
 
+**Lancement (2 min, au tableau) :** notez en direct la ligne « backend en root », en pensant à voix haute : « Depuis où ? Il faut d'abord entrer dans le Pod : P = 2. Qu'est-ce qu'on perd ? Root, puis peut-être la machine : I = 3. Donc 6, P1. » Puis laissez les binômes noter le reste.
+
+**Restitution :** demandez à deux binômes qui ont noté différemment le **même** risque d'expliquer leur P. C'est le cœur de l'exercice : apprendre à justifier une note, pas à trouver « la bonne ».
+
+**Notes attendues (repères, pas des réponses uniques) :** PostgreSQL en NodePort 3×3 = 9 ; aucune NetworkPolicy 3×2 = 6 ; backend en root 2×3 = 6 ; jeton monté 2×2 à 2×3 (4 à 6, selon ce que permet le RBAC) ; mot de passe dans Git 2×3 = 6 ; images par tag et CVE HIGH/CRITICAL 2×3 = 6 ; aucune limite 2×2 = 4 ; groupe `docker` 2×2 = 4. Mêmes valeurs que le « Registre attendu » ci-dessous.
+
 Réponses :
 1. Ouverte : relever ce qui existe chez eux (NodePort de base, kubeconfig partagé…).
    > *À dire :* « Ce lab n'est pas une caricature : c'est un cluster installé avec les réglages par défaut. La question, c'est : qu'est-ce qui est pareil chez vous ? »
