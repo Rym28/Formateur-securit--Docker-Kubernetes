@@ -95,6 +95,30 @@ kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 
 Ouvrez le livrable dans un **second** terminal (`ssh lab`, puis `micro ~/livrables/RISQUES.md`) et lisez la ligne d'exemple n° 0. Remplissez le registre **au fil des exercices**.
 
+<details class="tip" markdown>
+<summary><strong>Les colonnes du registre</strong></summary>
+
+| Colonne | Ce que vous écrivez | Quand |
+| :--- | :--- | :--- |
+| **Risque** | ce qui est mal réglé, et ce qu'un attaquant en fait | exercices 1 à 3 |
+| **Preuve** | la commande, et l'extrait qui le montre | exercices 1 à 3 |
+| **Vecteur** | la « porte d'entrée » du risque, parmi les 7 du cours (tableau ci-dessous) | exercices 1 à 3 |
+| **P, I, P×I, Priorité** | les notes et la priorité | exercice 4 |
+
+| Code | Vecteur (porte d'entrée) | Exemple sur le Campus |
+| :---: | :--- | :--- |
+| **V1** | Images | image par tag, failles HIGH/CRITICAL |
+| **V2** | Permissions excessives | backend en root, groupe `docker` |
+| **V3** | Isolation et réseau | PostgreSQL en NodePort, aucune NetworkPolicy, aucune limite |
+| **V4** | RBAC (droits dans le cluster) | jeton monté, liaison trop large |
+| **V5** | Registres | registre sans mot de passe |
+| **V6** | Chaîne d'approvisionnement | pipeline ou dépendance piégés |
+| **V7** | Secrets | mot de passe en clair (Secret, `env`, `values.yaml`) |
+
+La ligne d'exemple n° 0 (PostgreSQL publié sur un NodePort) parle du **réseau** : vecteur **V3**. Un risque peut toucher deux vecteurs : écrivez les deux (`V3, V7`).
+
+</details>
+
 ---
 
 ## Exercice 1 : Ce que voit un robot depuis l'extérieur
