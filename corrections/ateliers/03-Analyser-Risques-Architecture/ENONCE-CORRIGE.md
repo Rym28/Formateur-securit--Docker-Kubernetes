@@ -14,14 +14,14 @@
 * Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
 * Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
 * Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
-* **C'est vous qui écrivez** le livrable `RISQUES.md`, **sur votre PC** : au moins **8 risques**, chacun avec sa preuve. Gardez-le : il resservira à l'Atelier 14.
+* **C'est vous qui écrivez** le livrable, le registre des risques `RISQUES.xlsx`, **sur votre PC** : au moins **8 risques**, chacun avec sa preuve. Gardez-le : il resservira à l'Atelier 14.
 
 </div>
 
 <details class="tip" markdown>
 <summary><strong>Repartir de zéro</strong></summary>
 
-Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la section **Nettoyage** (en fin d'énoncé), puis reprenez à l'**Étape 0**. Les fichiers d'origine restent intacts dans `~/formation/ateliers/03-Analyser-Risques-Architecture/` : l'Étape 0 recrée votre copie de travail telle qu'au départ. Votre `RISQUES.md`, sur votre PC, n'est pas touché.
+Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la section **Nettoyage** (en fin d'énoncé), puis reprenez à l'**Étape 0**. Les fichiers d'origine restent intacts dans `~/formation/ateliers/03-Analyser-Risques-Architecture/` : l'Étape 0 recrée votre copie de travail telle qu'au départ. Votre registre, sur votre PC, n'est pas touché.
 
 </details>
 
@@ -93,10 +93,12 @@ kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 
 **PC**
 
-1. Téléchargez le modèle : [RISQUES.md](starter/RISQUES.md). Enregistrez-le dans un dossier de travail, par exemple `Documents\formation-securite\`.
-2. Ouvrez-le dans un éditeur de texte : **VS Code** (recommandé : `Ctrl+Maj+V` affiche l'aperçu des tableaux) ou le **Bloc-notes**.
-3. Lisez la ligne d'exemple n° 0, puis remplissez le registre **au fil des exercices**. Pour une preuve, copiez l'extrait depuis le terminal (sélection, puis clic droit) et collez-le dans la colonne « Preuve ».
+1. Téléchargez le modèle Excel : [RISQUES.xlsx](starter/RISQUES.xlsx). Enregistrez-le dans un dossier de travail, par exemple `Documents\formation-securite\`.
+2. Ouvrez-le dans **Excel** (ou LibreOffice Calc). Il a trois onglets : **Registre** (vos risques), **Priorités** (l'exercice 4) et **Aide** (les échelles P et I, les vecteurs V1 à V7).
+3. Lisez la ligne d'exemple n° 0, puis remplissez les **cellules jaunes** **au fil des exercices**. Les colonnes **P×I** et **Priorité** se calculent seules. Pour une preuve, copiez l'extrait depuis le terminal (sélection, puis clic droit) et collez-le dans la colonne « Preuve ».
 4. Enregistrez souvent (`Ctrl+S`).
+
+Vous préférez un fichier texte ? Le même registre existe en Markdown : [RISQUES.md](starter/RISQUES.md), à ouvrir dans VS Code.
 
 <details class="tip" markdown>
 <summary><strong>Les colonnes du registre</strong></summary>
@@ -181,7 +183,7 @@ kube-system   traefik           LoadBalancer   10.43.164.240   172.31.33.123   8
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre `RISQUES.md` (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre registre (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
 
 | Commande | Ce que vous voyez | La question de l'expert |
 | :--- | :--- | :--- |
@@ -312,7 +314,7 @@ kubectl exec -n campus espion -- nc -zv -w 3 campus-postgres 5432
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre `RISQUES.md` (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre registre (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
 
 | Commande | Ce que vous voyez | La question de l'expert |
 | :--- | :--- | :--- |
@@ -393,7 +395,7 @@ des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: �
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
-**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre `RISQUES.md` (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
+**À faire, en expert sécurité :** pour chaque commande, demandez-vous « qu'est-ce qu'un attaquant ferait de ça ? ». Notez chaque danger trouvé sur une ligne de votre registre (sur votre PC) : **ce qui est mal réglé, et ce qu'un attaquant en fait**, puis la **commande de preuve** et l'extrait qui le montre (comme la ligne d'exemple n° 0). Les colonnes P, I et priorité se remplissent à l'exercice 4.
 
 | Commande | Ce que vous voyez | La question de l'expert |
 | :--- | :--- | :--- |
@@ -454,7 +456,7 @@ Pas d'accord à deux sur une note ? Ce n'est pas grave : choisissez, et écrivez
 
 ### Étape 2 : Choisir vos trois priorités
 
-Dans la partie 3 de `RISQUES.md`, recopiez les **trois** risques qui ont le plus grand P × I. Pour chacun, écrivez **une** mesure, en une phrase simple. Par exemple : « Passer `campus-postgres` en `ClusterIP` ».
+Dans l'onglet **Priorités** de votre registre, saisissez le N° des **trois** risques qui ont le plus grand P × I : leur texte et leur P × I s'affichent seuls. Pour chacun, écrivez **une** mesure, en une phrase simple. Par exemple : « Passer `campus-postgres` en `ClusterIP` ».
 
 Présentez ensuite vos trois priorités à votre voisin, en deux minutes.
 
@@ -497,7 +499,7 @@ Les ateliers suivants traitent ces risques un par un : images et Docker (module 
 
 ## Critères de Validation (Checklist)
 
-- [ ] Votre `RISQUES.md` (sur votre PC) contient au moins **8 risques**, chacun avec sa commande de preuve.
+- [ ] Votre registre (sur votre PC) contient au moins **8 risques**, chacun avec sa commande de preuve.
 - [ ] Chaque risque a un vecteur, une probabilité, un impact et une priorité.
 - [ ] Les trois priorités sont choisies, chacune avec une mesure en une phrase.
 
@@ -505,7 +507,7 @@ Les ateliers suivants traitent ces risques un par un : images et Docker (module 
 
 ## Nettoyage
 
-**Objectif :** remettre la machine propre. Votre `RISQUES.md` est sur votre PC : **gardez-le** pour l'Atelier 14.
+**Objectif :** remettre la machine propre. Votre registre est sur votre PC : **gardez-le** pour l'Atelier 14.
 
 **Terminal `lab`**
 

@@ -111,6 +111,16 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 
 </div>
 
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Relisez le Dockerfile : relevez **trois** lignes qui posent un problème de sécurité, et dites pourquoi en une phrase pour chacune.
+2. Sans lancer le conteneur : sous quel utilisateur tournera l'application ? Quelle ligne manque pour le savoir ?
+3. L'image pèse environ 1,7 Go pour une petite application Python. D'où vient ce poids ?
+4. Parmi les remarques de hadolint, laquelle vous semble la plus importante pour la sécurité ? Pourquoi ?
+
+</div>
+
 **b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers.
 
 **Terminal `lab`**

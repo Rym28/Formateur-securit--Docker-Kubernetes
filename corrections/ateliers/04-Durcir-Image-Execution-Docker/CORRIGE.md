@@ -24,7 +24,17 @@ bash chercher-jeton.sh
 
 Résultat : `1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles ; `FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien effacé.
 
-Réponses :
+Réponses (a, lire le Dockerfile et les mesures) :
+1. Au choix, par exemple : `FROM python:3` (image complète, sans version précise) ; `ENV API_KEY=…` (la clé est gravée dans l'image, `docker inspect` l'affiche) ; `apt-get install gcc curl` (outils inutiles à l'exécution, utiles à un attaquant) ; `COPY . .` (tout le dossier part dans l'image, `.env` et jeton compris) ; `RUN rm` (ne supprime rien des couches précédentes) ; aucune ligne `USER`.
+   > *À dire :* « Ce Dockerfile marche, et c'est le piège : chaque ligne a été écrite pour que ça marche, aucune pour que ce soit sûr. »
+2. En **root** : il n'y a aucune ligne `USER`, donc l'utilisateur de l'image de base, root, est gardé.
+   > *À dire :* « Pas de USER, c'est root. Une seule ligne aurait suffi à réduire les dégâts d'une intrusion. »
+3. De l'image de base `python:3` (une Debian complète), plus `gcc` et `curl`, plus tout le dossier copié par `COPY . .`.
+   > *À dire :* « On a emporté toute la maison pour une application de quelques lignes. Chaque kilo en trop, ce sont des failles en plus. »
+4. Ouverte. Bonnes réponses : la version non fixée de l'image (`DL3006`/`DL3007`), les paquets installés sans `--no-install-recommends` (`DL3015`), la commande `CMD` en forme shell (`DL3025`).
+   > *À dire :* « hadolint relit l'écriture : il ne trouve pas les failles, mais les mauvaises habitudes qui les font entrer. »
+
+Réponses (b) :
 1. Non : on **révoque** d'abord le secret (il est compromis), puis on reconstruit et on supprime l'ancienne image du registre.
    > *À dire :* « Un secret publié est un secret perdu. Reconstruire l'image ne le fait pas oublier à ceux qui l'ont déjà téléchargée : on change la serrure, pas seulement la porte. »
 2. La grande majorité : `python:3` (Debian complète, gcc, curl…) apporte des centaines de paquets inutiles.

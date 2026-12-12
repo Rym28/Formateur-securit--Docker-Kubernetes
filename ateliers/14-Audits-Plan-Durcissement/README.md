@@ -62,7 +62,7 @@ cp ~/formation/ateliers/14-Audits-Plan-Durcissement/manifests/* ~/atelier14/
 cd ~/atelier14
 ```
 
-**b) Objectif :** préparer le plan de durcissement (un plan déjà commencé n'est pas écrasé). Votre `RISQUES.md` de l'Atelier 03 est sur votre PC : ouvrez-le à côté. Si vous ne l'avez plus, un exemple complet est copié ici.
+**b) Objectif :** préparer le plan de durcissement (un plan déjà commencé n'est pas écrasé). Votre registre des risques de l'Atelier 03 (`RISQUES.xlsx`) est sur votre PC : ouvrez-le à côté. Si vous ne l'avez plus, un exemple complet est copié ici.
 
 **Terminal `lab`**
 
