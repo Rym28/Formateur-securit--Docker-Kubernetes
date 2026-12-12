@@ -96,17 +96,17 @@ docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.t
 docker run --rm -v donnees:/data alpine:3.20 cat /data/hello.txt
 
 head -1 /etc/shadow
-docker run --rm -v /:/hote alpine:3.20 head -1 /hote/etc/shadow
+docker run --rm -v /etc:/hote alpine:3.20 head -1 /hote/shadow
 
 docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero
 docker inspect gourmand | grep OOMKilled
 ```
 
-Résultat : `bonjour` ; `Permission denied`, puis la ligne de `/etc/shadow` ; `"OOMKilled": true`.
+Résultat : `bonjour` ; `Permission denied`, puis la 1re ligne du fichier des mots de passe (`root:*:…`) ; `"OOMKilled": true`.
 
 Réponses :
-1. Tout membre du groupe `docker` (ou qui a `sudo`) : il monte `/` et lit tout. C'est l'équivalent de root.
-   > *À dire :* « Vous venez de lire `/etc/shadow` sans `sudo`, juste avec `docker run`. Donner à quelqu'un le droit d'utiliser Docker, c'est lui donner les clés de la machine : la liste des membres du groupe `docker` est une liste d'administrateurs. »
+1. Tout membre du groupe `docker` (ou qui a `sudo`) : il monte n'importe quel dossier de la machine et lit tout. C'est l'équivalent de root.
+   > *À dire :* « Vous venez de lire le fichier des mots de passe de la machine, sans `sudo`, juste avec `docker run`. Donner à quelqu'un le droit d'utiliser Docker, c'est lui donner les clés de la machine : la liste des membres du groupe `docker` est une liste d'administrateurs. »
 2. À vérifier : `docker inspect <conteneur> | grep '"Memory"'` (0 = aucune limite). En Kubernetes : `resources.limits.memory`.
    > *À dire :* « Sans limite, un seul conteneur piraté, par exemple un mineur de cryptomonnaie, peut prendre toute la mémoire et faire tomber tous les autres services. La limite, c'est un fusible : le conteneur gourmand saute, la machine tient. »
 

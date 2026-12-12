@@ -368,7 +368,7 @@ Sans `grep html`, `docker diff` liste aussi des fichiers que Nginx écrit lui-m�
 
 ## Exercice 4 : Volumes et limite de mémoire
 
-**a) Objectif :** prouver qu'un fichier écrit dans un volume survit au conteneur qui l'a écrit.
+**a) Objectif :** comprendre la **persistance des données** : un conteneur est jetable, mais un fichier écrit dans un volume survit au conteneur qui l'a écrit.
 
 **Terminal `lab`**
 
@@ -393,19 +393,26 @@ docker run --rm -v donnees:/data alpine:3.20 cat /data/hello.txt
 
 Résultat attendu : `bonjour`.
 
-**b) Objectif :** mesurer le danger d'un montage de la machine (`-v /:/hote`) : lire, sans `sudo`, un fichier réservé à root.
+**b) Objectif :** mesurer le danger d'un montage d'un dossier de la machine : lire, sans `sudo`, le fichier des mots de passe, réservé à root.
 
 **Terminal `lab`**
 
 ```bash
-# Sans sudo : lecture refusée
+# Vous, sans sudo : le fichier des mots de passe de la machine (/etc/shadow) vous est interdit
 head -1 /etc/shadow
 
-# Un conteneur monte la racine de la machine et lit le même fichier
-docker run --rm -v /:/hote alpine:3.20 head -1 /hote/etc/shadow
+# Un conteneur monte le dossier /etc de la machine sur /hote, et lit la 1re ligne du même fichier
+docker run --rm -v /etc:/hote alpine:3.20 head -1 /hote/shadow
 ```
 
-Résultat attendu : `Permission denied`, puis la première ligne du fichier. Utiliser Docker revient à être **root** sur la machine.
+Résultat attendu :
+
+```text
+head: cannot open '/etc/shadow' for reading: Permission denied
+root:*:20798:0:99999:7:::
+```
+
+`/etc/shadow` est le fichier où Linux range les **mots de passe** (chiffrés) de tous les comptes ; seul root peut le lire. `head -1` n'en affiche que la première ligne, celle du compte `root`. Le conteneur tourne en root : il lit pour vous ce que vous n'avez pas le droit de lire. Pouvoir lancer `docker run`, c'est donc être **root** sur la machine.
 
 **c) Objectif :** limiter un conteneur à 64 Mo de mémoire, et constater que le noyau l'arrête quand il en demande plus, sans que la machine en souffre.
 
@@ -415,8 +422,7 @@ Résultat attendu : `Permission denied`, puis la première ligne du fichier. Uti
 # À compléter : un programme qui consomme toute la mémoire, limité à 64 Mo
 docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero
 
-# À compléter : pourquoi s'est-il arrêté ? Cherchez dans le détail du conteneur le mot qui signifie
-# « tué faute de mémoire »
+# Pourquoi s'est-il arrêté ? Cherche dans le détail du conteneur l'indicateur OOMKilled (« tué faute de mémoire »)
 docker inspect gourmand | grep OOMKilled
 ```
 
@@ -424,7 +430,6 @@ docker inspect gourmand | grep OOMKilled
 <summary><strong>Indice</strong></summary>
 
 * L'option de limite porte le nom anglais de la **mémoire**, avec deux tirets devant.
-* Le mot cherché assemble `OOM` (*out of memory*, plus de mémoire) et le mot anglais pour « tué ».
 
 </details>
 
