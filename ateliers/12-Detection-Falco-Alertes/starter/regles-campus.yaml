@@ -20,8 +20,8 @@
   condition: >
     spawned_process
     and container
-    and k8s.ns.name = "campus"
-    and proc.name in (campus_outils_reseau)
+    and k8s.ns.name = "???"
+    and proc.name in (???)
   output: "Outil reseau lance dans le Campus | outil=%proc.name commande=%proc.cmdline pod=%k8s.pod.name image=%container.image.repository"
-  priority: CRITICAL
+  priority: ???
   tags: [campus, network, mitre_discovery, T1046]

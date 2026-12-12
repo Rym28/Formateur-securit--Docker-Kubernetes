@@ -7,7 +7,7 @@
 * **Signer** l'image publiée avec **Cosign**, et **refuser** au déploiement toute image qui n'est pas signée par votre clé.
 * **Livrer** en production par **digest**, après un clic humain, avec un compte Kubernetes limité.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · **atelier fil rouge du module** · Durée : 110 min
+> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · **atelier fil rouge du module**
 >
 > Points traités : chaîne de contrôle de sécurité de la build à la production (DevSecOps) · scans d'images et de configuration dans la CI/CD (Bitbucket Pipelines, l'outil des stagiaires ; version GitHub Actions en annexe) · analyse du code (SonarQube) · signature et vérification des images (Cosign).
 
@@ -17,8 +17,10 @@
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). Gardez aussi **Bitbucket** ouvert dans votre navigateur.
 * **Créés à l'Atelier 09 (exercice 5) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
 * **Pour l'exercice 2 :** votre identifiant et votre mot de passe SonarQube (ceux de l'Atelier 09).
-* **Tout est donné** : le pipeline et les corrections. Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper. Remplacez seulement les valeurs entre `< >`.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans le pipeline (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper. Remplacez aussi les valeurs entre `< >`.
 * **Livrable :** `~/livrables/CHAINE-CONTROLE.md`.
 
 </div>
@@ -52,9 +54,9 @@ Le pipeline s'exécute sur **votre machine `lab`**, grâce à un **runner auto-h
 
 ---
 
-## Étape 0 : Préparer la machine `lab` (5 min)
+## Étape 0 : Préparer la machine `lab`
 
-**Résumé :** vous lancez le script de préparation (environ 5 minutes). Il installe gitleaks, cosign et Java, démarre un registre local, déploie le Campus et crée le compte limité du pipeline, `bitbucket-deployer`.
+**a) Objectif :** préparer la machine (environ 5 minutes) : gitleaks, cosign et Java, un registre local, le Campus, et le compte limité du pipeline, `bitbucket-deployer`.
 
 **Terminal `lab`**
 
@@ -93,7 +95,7 @@ Le script a créé l'utilisateur `bbrunner` (le runner tournera sous ce compte, 
 
 Gatekeeper (Atelier 08) refuserait l'image du registre local.
 
-**Résumé :** vous désinstallez Gatekeeper et repartez d'un namespace `campus` neuf, puis vous relancez le script de préparation.
+**b) Objectif :** retirer Gatekeeper, repartir d'un namespace `campus` neuf, puis relancer le script de préparation.
 
 **Terminal `lab`**
 
@@ -120,11 +122,11 @@ Le jeton du déployeur a expiré (après une nuit, par exemple) ? Relancer le sc
 
 ---
 
-## Exercice 1 : Relier Bitbucket à `lab` (15 min)
+## Exercice 1 : Relier Bitbucket à `lab`
 
 ### Étape 1 : Créer le dépôt et y pousser le Campus
 
-**Résumé :** vous créez un dépôt vide dans Bitbucket.
+**a) Objectif :** créer le dépôt `campus-portal` dans Bitbucket.
 
 **Navigateur (Bitbucket)**
 
@@ -132,7 +134,7 @@ Le jeton du déployeur a expiré (après une nuit, par exemple) ? Relancer le sc
 2. Repository name : `campus-portal`. Laissez **Private repository** coché.
 3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
 
-**Résumé :** vous vérifiez que la clé SSH de l'Atelier 09 ouvre bien Bitbucket.
+**b) Objectif :** vérifier que la clé SSH de l'Atelier 09 ouvre bien Bitbucket.
 
 **Terminal `lab`**
 
@@ -168,7 +170,7 @@ Dans Bitbucket : roue dentée → **Personal Bitbucket settings** → **SSH keys
 
 </details>
 
-**Résumé :** vous préparez le dossier du dépôt avec les trois parties du Campus et la liste des fichiers à ne jamais versionner.
+**c) Objectif :** préparer le dépôt avec les trois parties du Campus et la liste des fichiers à ne jamais versionner.
 
 **Terminal `lab`**
 
@@ -186,7 +188,7 @@ cp -r ~/formation/campus-app/campus-chart .
 cp ~/atelier13/gitignore .gitignore
 ```
 
-**Résumé :** vous créez le dépôt Git et son premier commit. Remplacez `<prenom>`.
+**d) Objectif :** créer le dépôt Git et son premier commit. Remplacez `<prenom>`.
 
 **Terminal `lab`**
 
@@ -203,7 +205,7 @@ git add .
 git commit -m "Campus Summer Portal : version de départ"
 ```
 
-**Résumé :** vous reliez le dépôt local à Bitbucket, puis vous poussez. Remplacez `<espace>` par le nom de votre workspace.
+**e) Objectif :** publier le dépôt dans Bitbucket. Remplacez `<espace>` par le nom de votre workspace.
 
 **Terminal `lab`**
 
@@ -221,7 +223,7 @@ Résultat attendu : dans **Bitbucket**, l'onglet **Source** montre `backend`, `f
 
 ### Étape 2 : Démarrer le runner
 
-**Résumé :** vous déclarez un runner « Linux Shell » dans Bitbucket.
+**f) Objectif :** déclarer un runner « Linux Shell » dans Bitbucket.
 
 **Navigateur (Bitbucket, dépôt `campus-portal`)**
 
@@ -232,7 +234,7 @@ Résultat attendu : dans **Bitbucket**, l'onglet **Source** montre `backend`, `f
     ![Runner installation, étape Configure : Linux Shell, nom lab, étiquettes self.hosted et linux.shell](images/atelier13-06-runner-configuration.png)
 4. **Gardez cette page ouverte** : elle affiche les commandes à lancer, et le secret n'est montré qu'une fois.
 
-**Résumé :** vous ouvrez un terminal qui survit à la déconnexion (tmux), puis vous devenez l'utilisateur `bbrunner`.
+**g) Objectif :** ouvrir un terminal qui survit à la déconnexion (tmux), sous l'utilisateur dédié `bbrunner`.
 
 **Terminal `lab`**
 
@@ -244,7 +246,7 @@ tmux new -s runner
 sudo -iu bbrunner
 ```
 
-**Résumé :** vous collez les commandes affichées par Bitbucket, **une par une** : téléchargement, extraction, démarrage. Mettez une **espace devant** la dernière (`./start.sh …`) : le secret n'entrera pas dans l'historique.
+**h) Objectif :** démarrer le runner avec les commandes affichées par Bitbucket, **une par une**. Mettez une **espace devant** la dernière (`./start.sh …`) : le secret n'entrera pas dans l'historique.
 
 1. Attendez la ligne `ONLINE` dans le journal du runner.
 2. Détachez la session tmux : `Ctrl+B`, puis `D`. Le runner continue de tourner (`tmux attach -t runner` pour y revenir).
@@ -264,7 +266,7 @@ Résultat attendu : dans **Bitbucket**, page **Runners**, le runner `lab` est **
 
 ### Étape 3 : Vérifier les droits du pipeline
 
-**Résumé :** depuis votre session `ubuntu` (hors tmux), vous devenez `bbrunner` et vous demandez au cluster ce que le compte du pipeline a le droit de faire.
+**i) Objectif :** vérifier ce que le compte du pipeline a le droit de faire dans le cluster (depuis votre session `ubuntu`, hors tmux).
 
 **Terminal `lab`**
 
@@ -297,13 +299,13 @@ Résultat attendu : `yes`, puis `no`, puis `no`.
 
 ---
 
-## Exercice 2 : Donner au pipeline ses deux secrets : SonarQube et Cosign (10 min)
+## Exercice 2 : Donner au pipeline ses deux secrets : SonarQube et Cosign
 
 Le pipeline a besoin de deux secrets : un **jeton SonarQube**, pour envoyer le code à l'analyse, et une **clé de signature**, pour signer les images. Aucun des deux n'entre dans le dépôt.
 
 ### Étape 1 : Le jeton SonarQube
 
-**Résumé :** dans SonarQube, vous créez un jeton réservé au pipeline.
+**a) Objectif :** créer, dans SonarQube, un jeton réservé au pipeline.
 
 **Navigateur (PC)**
 
@@ -311,7 +313,7 @@ Le pipeline a besoin de deux secrets : un **jeton SonarQube**, pour envoyer le c
 2. Votre avatar → **My Account** → onglet **Security**.
 3. **Generate Tokens** : nom `bitbucket-campus`, type **Global Analysis Token**, expiration **30 days** → **Generate**. Copiez le jeton (`sqa_…`).
 
-**Résumé :** vous rangez l'adresse et le jeton dans les **variables du dépôt** Bitbucket. Le jeton est marqué *Secured* : masqué dans les journaux, illisible après enregistrement.
+**b) Objectif :** ranger l'adresse et le jeton dans les **variables du dépôt** Bitbucket ; le jeton en *Secured* : masqué dans les journaux, illisible après enregistrement.
 
 **Navigateur (Bitbucket, dépôt `campus-portal`)**
 
@@ -321,7 +323,7 @@ Le pipeline a besoin de deux secrets : un **jeton SonarQube**, pour envoyer le c
 
 ### Étape 2 : La clé de signature Cosign
 
-**Résumé :** en tant que `bbrunner` (c'est lui qui signera dans le pipeline), vous créez une paire de clés. La clé **privée** reste sur `lab`, chiffrée par un mot de passe ; la clé **publique** ira dans le dépôt.
+**c) Objectif :** créer la paire de clés de signature, sous `bbrunner` qui signera dans le pipeline : la clé **privée** reste sur `lab`, chiffrée ; la clé **publique** ira dans le dépôt.
 
 **Terminal `lab`**
 
@@ -362,7 +364,7 @@ Public key written to cosign.pub
 
 </details>
 
-**Résumé :** vous rangez le mot de passe dans Bitbucket, puis vous copiez la clé publique dans le dépôt.
+**d) Objectif :** ranger le mot de passe de la clé dans Bitbucket, et la clé publique dans le dépôt.
 
 **Navigateur (Bitbucket, Repository variables)**
 
@@ -390,9 +392,9 @@ Résultat attendu : un bloc `-----BEGIN PUBLIC KEY-----` … `-----END PUBLIC KE
 
 ---
 
-## Exercice 3 : Lancer la chaîne : le pipeline rouge (25 min)
+## Exercice 3 : Lancer la chaîne : le pipeline rouge
 
-**Résumé :** vous créez la branche `dev`, vous y copiez le pipeline fourni, puis vous le lisez.
+**a) Objectif :** compléter le pipeline DevSecOps sur une branche `dev`.
 
 **Terminal `lab`**
 
@@ -406,24 +408,103 @@ git switch -c dev
 # Copie le pipeline fourni
 cp ~/atelier13/bitbucket-pipelines.yml .
 
-# Affiche le pipeline (chaque partie est commentée)
-cat bitbucket-pipelines.yml
+# Ouvre le pipeline : remplacez les cinq ???, puis Ctrl+S et Ctrl+Q
+micro bitbucket-pipelines.yml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' bitbucket-pipelines.yml
 ```
 
-Les points clés du pipeline :
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Relisez la slide « La chaîne DevSecOps en sept steps » : chaque step y figure avec sa commande.
+* Cosign a deux sous-commandes en anglais : l'une pour **signer**, l'autre pour **vérifier**. Vous les avez lues dans le cours de module 2.
+* Dans Bitbucket, un step qui attend un clic se déclenche « à la main » : le mot anglais va après `trigger:`.
+* Un booléen YAML s'écrit `true` ou `false`.
+
+</details>
+
+Le pipeline est presque complet. Cinq valeurs sont à écrire :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| step 3 : `--exit-code ???` | le code qui rend le step **rouge** au premier problème (comme gitleaks au step 1) |
+| step 5 : `-Dsonar.qualitygate.wait=???` | le step doit **attendre** le verdict de la Quality Gate : Failed = step rouge |
+| step 6 : `cosign ???` | la sous-commande qui **signe** le digest avec la clé privée de `lab` |
+| step 7 : `cosign ???` | la sous-commande qui **vérifie** la signature avec la clé publique, avant de déployer |
+| step 7 : `trigger: ???` | le déploiement attend un **clic humain** |
+
+**À faire :** les parties à compléter ressemblent à ce squelette : remplacez chaque `???` dans `micro`.
+
+```yaml
+    - step: &configurations
+        name: "3. Configurations (trivy config)"
+        runs-on: *runner
+        script:
+          - trivy config --severity HIGH,CRITICAL --exit-code ??? .
+
+    …
+
+    - step: &code
+        name: "5. Code (SonarQube, Quality Gate)"
+        runs-on: *runner
+        script:
+          - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
+          # Compile l'API dans un conteneur Maven, puis l'envoie à SonarQube et attend son verdict :
+          # Quality Gate « Failed » = code de retour 1 = step rouge.
+          - >-
+            docker run --rm -e SONAR_TOKEN
+            -v "$PWD/backend:/src:ro" -v campus-maven:/root/.m2
+            maven:3.9.11-eclipse-temurin-21
+            sh -c 'cp -r /src /build && cd /build && mvn -B -ntp -DskipTests compile
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+            -Dsonar.host.url="$0" -Dsonar.projectKey="$1" -Dsonar.qualitygate.wait=???'
+            "$SONAR_HOST_URL" "campus-backend-${BITBUCKET_WORKSPACE}"
+
+    - step: &publier
+        name: "6. Publier et signer l'image"
+        runs-on: *runner
+        script:
+          - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
+          - export IMAGE="127.0.0.1:5000/campus/backend:${BITBUCKET_COMMIT:0:7}"
+          - docker push "$IMAGE"
+          - docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" > image-digest.txt
+          - cat image-digest.txt
+          # Signe l'image désignée par son digest, avec la clé privée rangée sur lab (hors du dépôt).
+          # COSIGN_PASSWORD vient des variables sécurisées du dépôt. --tlog-upload=false : la
+          # signature reste dans notre registre, rien n'est publié sur le journal public Rekor.
+          - cosign ??? --yes --tlog-upload=false --key "$HOME/.cosign/cosign.key" "$(cat image-digest.txt)"
+        artifacts:
+          - image-digest.txt
+
+    - step: &deployer
+        name: "7. Vérifier la signature, déployer en production"
+        runs-on: *runner
+        deployment: production
+        trigger: ???
+        script:
+          - export KUBECONFIG="$HOME/.kube/campus-deployer.yaml"
+          - export REF="$(cat image-digest.txt)"
+          # Aucune image non signée par notre clé ne part en production
+          - cosign ??? --key cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
+          - kubectl -n campus set image deployment/campus-backend backend="$REF"
+          # En cas d'échec : retour à la version précédente, et step rouge
+          - kubectl -n campus rollout status deployment/campus-backend --timeout=180s || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
+          # Vérification après déploiement : la bonne image, et une application qui répond
+          - kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -F "$REF"
+          - curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null http://127.0.0.1:30080/api/dashboard || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
+```
+
+Le reste du pipeline, déjà écrit :
 
 | Dans le pipeline | Ce que ça fait |
 | :--- | :--- |
-| `--exit-code 1` (gitleaks, trivy) | le step **échoue** au premier problème : c'est ce qui en fait une barrière |
 | `--severity HIGH,CRITICAL --ignore-unfixed` | seules les failles graves **et corrigeables** bloquent |
-| `-Dsonar.qualitygate.wait=true` | le step attend le verdict de SonarQube : Quality Gate **Failed** = step rouge |
 | `docker inspect … RepoDigests` | l'empreinte exacte (digest) de l'image publiée, transmise au déploiement |
-| `cosign sign … "$(cat image-digest.txt)"` | signe **ce digest** avec la clé privée de `lab` ; la signature est rangée dans le registre |
-| `cosign verify --key cosign.pub` | avant de déployer : pas de signature valide, pas de déploiement |
-| `trigger: manual` | le déploiement attend un **clic humain** |
 | `rollout status … \|\| rollout undo` | en cas d'échec, retour automatique à la version précédente |
 
-**Résumé :** vous poussez le pipeline et la clé publique sur `dev`, **sans rien corriger** du Campus.
+**b) Objectif :** pousser le pipeline et la clé publique, **sans rien corriger** du Campus.
 
 **Terminal `lab`**
 
@@ -438,7 +519,7 @@ git commit -m "ci: chaine de controle"
 git push -u origin dev
 ```
 
-**Résumé :** pendant que le pipeline **#1** tourne (5 à 8 minutes, page **Pipelines** de Bitbucket : le runner exécute les steps l'un après l'autre), vous ouvrez le livrable.
+**c) Objectif :** commencer le livrable pendant que le pipeline **#1** tourne (5 à 8 minutes, page **Pipelines** de Bitbucket : le runner exécute les steps l'un après l'autre).
 
 **Terminal `lab`**
 
@@ -493,11 +574,11 @@ Aucun step 6 ni 7 : `dev` ne publie pas. Votre projet `campus-backend-<espace>` 
 
 ---
 
-## Exercice 4 : Corriger et revérifier : le pipeline vert (25 min)
+## Exercice 4 : Corriger et revérifier : le pipeline vert
 
 On **corrige** ce qui peut l'être, on **date** ce qui ne peut pas l'être aujourd'hui, on ne **désactive** jamais un contrôle.
 
-**Résumé :** vous remplacez les deux Dockerfiles par leur version corrigée (utilisateur non-root, correctifs Ubuntu).
+**a) Objectif :** corriger les deux Dockerfiles (utilisateur non-root, correctifs Ubuntu).
 
 **Terminal `lab`**
 
@@ -514,7 +595,7 @@ cp ~/atelier13/correctifs/frontend.Dockerfile frontend/Dockerfile
 
 Résultat attendu : le `diff` montre l'ajout de `apt-get upgrade` et de `USER 10001:10001`.
 
-**Résumé :** vous appliquez la montée de version Spring Boot `3.2.4` → `4.2.0`, préparée par l'équipe de développement : elle corrige les bibliothèques Java.
+**b) Objectif :** corriger les bibliothèques Java par la montée de version Spring Boot `3.2.4` → `4.2.0`, préparée par l'équipe de développement.
 
 **Terminal `lab`**
 
@@ -526,7 +607,7 @@ git apply ~/atelier13/spring-boot-4.2.patch
 git diff --stat backend/
 ```
 
-**Résumé :** le chart Helm n'est pas déployé par ce pipeline : vous acceptez ses deux alertes **par écrit**, jusqu'à une date limite.
+**c) Objectif :** accepter **par écrit**, jusqu'à une date limite, les deux alertes du chart Helm (il n'est pas déployé par ce pipeline).
 
 **Terminal `lab`**
 
@@ -543,7 +624,7 @@ micro .trivyignore
 
 Résultat attendu : deux lignes du type `KSV-0014 exp:2027-01-11`, chacune sous sa justification. À cette date, Trivy signalera de nouveau le problème : l'exception ne s'oublie pas.
 
-**Résumé :** vous enregistrez les corrections et vous poussez : le pipeline **#2** démarre.
+**d) Objectif :** pousser les corrections et voir le pipeline **#2** passer au vert.
 
 **Terminal `lab`**
 
@@ -580,11 +661,11 @@ C'est la vie normale d'une chaîne de contrôle. Prévenez le formateur, puis : 
 
 ---
 
-## Exercice 5 : Protéger `main`, livrer une image signée, terminer le livrable (30 min)
+## Exercice 5 : Protéger `main`, livrer une image signée, terminer le livrable
 
 ### Étape 1 : Interdire le push direct sur `main`
 
-**Résumé :** vous ajoutez une restriction sur la branche `main`.
+**a) Objectif :** protéger la branche `main`.
 
 **Navigateur (Bitbucket)**
 
@@ -593,7 +674,7 @@ C'est la vie normale d'une chaîne de contrôle. Prévenez le formateur, puis : 
 3. Décochez **Allow rewriting branch history** et **Allow deleting this branch**.
 4. Onglet **Merge settings** (ou *Merge checks*) : au moins **1 successful build**. Enregistrez.
 
-**Résumé :** vous tentez un push direct sur `main` (il doit être refusé), puis vous annulez ce commit d'essai.
+**b) Objectif :** prouver qu'un push direct sur `main` est refusé, puis annuler ce commit d'essai.
 
 **Terminal `lab`**
 
@@ -630,7 +711,7 @@ En plan gratuit, les *merge checks* ne font qu'**avertir** : la vraie barrière 
 
 ### Étape 2 : Fusionner et déployer
 
-**Résumé :** vous fusionnez `dev` dans `main` par une pull request, puis vous approuvez le déploiement.
+**c) Objectif :** livrer en production : fusionner `dev` dans `main` par une pull request, puis approuver le déploiement.
 
 **Navigateur (Bitbucket)**
 
@@ -652,7 +733,7 @@ En plan gratuit, les *merge checks* ne font qu'**avertir** : la vraie barrière 
 
     ![Liste des pipelines : échecs sur dev, puis succès sur dev et sur main](images/atelier13-16-liste-pipelines.png)
 
-**Résumé :** une fois le step 7 vert, vous contrôlez ce qui tourne vraiment.
+**d) Objectif :** contrôler ce qui tourne vraiment, une fois le step 7 vert.
 
 **Terminal `lab`**
 
@@ -660,8 +741,8 @@ En plan gratuit, les *merge checks* ne font qu'**avertir** : la vraie barrière 
 # Affiche le Deployment : la colonne IMAGES montre une empreinte (digest), pas un tag
 kubectl -n campus get deployment campus-backend -o wide
 
-# Relie l'empreinte au commit : le tag porte les 7 premiers caractères du commit
-docker images --digests 127.0.0.1:5000/campus/backend
+# À compléter : relie l'empreinte au commit ; affiche les images AVEC leur empreinte (digest)
+docker images --___ 127.0.0.1:5000/campus/backend
 
 # Affiche l'utilisateur du conteneur : ce n'est plus root (0)
 kubectl -n campus exec deploy/campus-backend -- id -u
@@ -669,6 +750,13 @@ kubectl -n campus exec deploy/campus-backend -- id -u
 # Interroge le Campus à travers le frontend
 curl -s http://127.0.0.1:30080/api/dashboard
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Par défaut, `docker images` n'affiche pas les empreintes. L'option porte le nom anglais de l'empreinte, au pluriel.
+
+</details>
 
 <details class="example" markdown>
 <summary><strong>Résultat attendu</strong></summary>
@@ -706,7 +794,7 @@ Le digest de la colonne `IMAGES` est le même que celui de `docker images` (et q
 
 ### Étape 3 : Prouver l'origine de l'image, et refuser une image pirate
 
-**Résumé :** vous vérifiez vous-même la signature de l'image en production, avec la clé publique du dépôt.
+**e) Objectif :** vérifier vous-même la signature de l'image en production, avec la clé publique du dépôt.
 
 **Terminal `lab`**
 
@@ -722,7 +810,7 @@ cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true "$REF
 <summary><strong>Résultat attendu</strong></summary>
 
 ```text
-WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+WARNING: Skipping tlog verification is an insecure practice that lacks of transparency and auditability verification for the signature.
 
 Verification for 127.0.0.1:5000/campus/backend@sha256:… --
 The following checks were performed on each of these signatures:
@@ -732,7 +820,7 @@ The following checks were performed on each of these signatures:
 
 </details>
 
-**Résumé :** un « attaquant » qui a accès au registre y pousse sa propre image sous le nom du backend. Vous vérifiez sa signature, comme le ferait le step 7.
+**f) Objectif :** jouer l'attaquant qui pousse sa propre image sous le nom du backend, et la voir refusée par la même vérification que le step 7.
 
 **Terminal `lab`**
 
@@ -748,7 +836,14 @@ docker push -q 127.0.0.1:5000/campus/backend:pirate
 cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true 127.0.0.1:5000/campus/backend:pirate
 ```
 
-Résultat attendu : `Error: no signatures found` (ou `no matching signatures`), et un code de retour différent de 0 : le step 7 aurait refusé de déployer cette image.
+Résultat attendu (mesuré sur la machine de lab) :
+
+```text
+Error: no signatures found
+main.go:69: error during command execution: no signatures found
+```
+
+Le code de retour vaut `10`, différent de 0 : le step 7 aurait refusé de déployer cette image.
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
@@ -761,7 +856,7 @@ Résultat attendu : `Error: no signatures found` (ou `no matching signatures`), 
 
 ### Étape 4 : Terminer le livrable
 
-**Résumé :** vous terminez `~/livrables/CHAINE-CONTROLE.md` (parties 5 et 6, puis la grille de 16 critères : un point seulement si vous avez la preuve), et vous y joignez le pipeline et les exceptions.
+**g) Objectif :** terminer `~/livrables/CHAINE-CONTROLE.md` (parties 5 et 6, puis la grille de 16 critères : un point seulement si vous avez la preuve), avec le pipeline et les exceptions.
 
 **Terminal `lab`**
 
@@ -805,7 +900,7 @@ La chaîne ne voit que ce qui passe **par elle** : ni un `kubectl` lancé à la 
 
 ## Nettoyage
 
-**Résumé :** dans Bitbucket, vous supprimez le runner, les variables et la clé SSH, puis vous révoquez le jeton SonarQube. Le dépôt peut rester : il est privé et sans secret.
+**a) Objectif :** nettoyer Bitbucket (runner, variables, clé SSH) et révoquer le jeton SonarQube. Le dépôt peut rester : il est privé et sans secret.
 
 **Navigateur (Bitbucket, puis SonarQube)**
 
@@ -814,7 +909,7 @@ La chaîne ne voit que ce qui passe **par elle** : ni un `kubectl` lancé à la 
 3. **Personal Bitbucket settings** → **SSH keys** → supprimez la clé `lab-formation`.
 4. SonarQube : **My Account** → **Security** → **Revoke** sur le jeton `bitbucket-campus`.
 
-**Résumé :** vous arrêtez le runner, puis vous supprimez le compte du pipeline et l'utilisateur `bbrunner`.
+**b) Objectif :** arrêter le runner, puis supprimer le compte du pipeline et l'utilisateur `bbrunner`.
 
 **Terminal `lab`**
 
@@ -832,7 +927,7 @@ sudo pkill -u bbrunner
 sudo userdel -r bbrunner
 ```
 
-**Résumé :** vous remettez le Campus de départ, puis vous supprimez le registre local, la clé SSH et le dossier de l'atelier.
+**c) Objectif :** remettre le Campus de départ, puis supprimer le registre local, la clé SSH et le dossier de l'atelier.
 
 **Terminal `lab`**
 

@@ -6,7 +6,7 @@ kind: CampusRessourcesObligatoires
 metadata:
   name: ressources-obligatoires
 spec:
-  enforcementAction: dryrun
+  enforcementAction: ???
   match:
     kinds:
       - apiGroups: [""]

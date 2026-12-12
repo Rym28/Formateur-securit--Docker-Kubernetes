@@ -5,7 +5,7 @@ kind: CampusTagObligatoire
 metadata:
   name: tag-obligatoire
 spec:
-  enforcementAction: deny             # dryrun | warn | deny
+  enforcementAction: ???              # dryrun | warn | deny
   match:
     kinds:
       - apiGroups: [""]

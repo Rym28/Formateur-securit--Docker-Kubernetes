@@ -5,7 +5,7 @@
 * **Lire** une règle de détection propre à votre application, et la voir passer en `Critical`.
 * **Router** les alertes : toutes vers Loki, les seules critiques vers un webhook (Discord, Slack, Teams).
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · Durée : 60 min
+> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
 >
 > Point traité : mettre en place des alertes sur les comportements anormaux (pods privilégiés, escalades, scans internes).
 
@@ -13,8 +13,10 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez **deux terminaux** sur votre machine : `ssh lab` (Atelier 00). Le premier sert à attaquer, le second à regarder les alertes.
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * Les « attaques » sont des commandes inoffensives qui **ressemblent** à ce que ferait un intrus.
 
@@ -38,9 +40,9 @@ Falco **détecte**, il ne bloque pas. Et sans règle, pas d'alerte.
 
 ---
 
-## Étape 0 : Installer Falco (7 min)
+## Étape 0 : Installer Falco
 
-**Résumé :** vous déployez le Campus, puis vous copiez les fichiers de l'atelier dans `~/atelier12`.
+**a) Objectif :** préparer le Campus et les fichiers de l'atelier dans `~/atelier12`.
 
 **Terminal `lab`**
 
@@ -61,7 +63,7 @@ cp ~/formation/ateliers/12-Detection-Falco-Alertes/scripts/* ~/atelier12/
 cd ~/atelier12
 ```
 
-**Résumé :** vous ajoutez les dépôts Helm, puis vous installez Loki, qui gardera toutes les alertes. Si vous avez fait l'Atelier 10, Loki est déjà là : la commande ne change rien.
+**b) Objectif :** installer Loki, qui gardera toutes les alertes (si vous avez fait l'Atelier 10, il est déjà là : la commande ne change rien).
 
 **Terminal `lab`**
 
@@ -79,11 +81,44 @@ helm repo update
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f valeurs-loki.yaml
 ```
 
-**Résumé :** vous installez Falco avec ses réglages et les règles du Campus, puis vous attendez qu'il démarre.
+**c) Objectif :** terminer la règle du Campus, puis installer Falco avec ses réglages et ses règles.
+
+Avant l'installation, terminez la règle « outil de reconnaissance réseau » du Campus :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `k8s.ns.name = "???"` | le namespace du Campus : la règle ne surveille que lui |
+| `proc.name in (???)` | la **liste** des outils réseau, définie juste au-dessus avec `- list:` |
+| `priority: ???` | le niveau le plus grave de Falco, en majuscules : aucun pod du Campus ne lance jamais ces outils |
+
+**À faire :** ouvrez `regles-campus.yaml` dans `micro`. La règle à compléter ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# --- Outils de reconnaissance réseau : aucun pod du Campus n'en a besoin ------
+- list: campus_outils_reseau
+  items: [nc, ncat, netcat, nmap, socat]
+
+- rule: Campus - Outil de reconnaissance reseau
+  desc: Un outil de scan ou de connexion brute est lance dans un pod du Campus (scan interne, mouvement lateral)
+  condition: >
+    spawned_process
+    and container
+    and k8s.ns.name = "???"
+    and proc.name in (???)
+  output: "Outil reseau lance dans le Campus | outil=%proc.name commande=%proc.cmdline pod=%k8s.pod.name image=%container.image.repository"
+  priority: ???
+  tags: [campus, network, mitre_discovery, T1046]
+```
 
 **Terminal `lab`**
 
 ```bash
+# Ouvre les règles du Campus : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro regles-campus.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon Falco refuserait de démarrer
+grep -c '???' regles-campus.yaml
+
 # Installe Falco : réglages dans valeurs-falco.yaml, règles du Campus dans regles-campus.yaml
 helm upgrade --install falco falcosecurity/falco --version 9.2.2 -n falco --create-namespace \
   -f valeurs-falco.yaml --set-file 'customRules.regles-campus\.yaml=regles-campus.yaml'
@@ -91,6 +126,16 @@ helm upgrade --install falco falcosecurity/falco --version 9.2.2 -n falco --crea
 # Attend que Falco tourne sur le nœud (jusqu'à 4 minutes)
 kubectl -n falco rollout status daemonset/falco --timeout=240s
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* La slide « Lire une règle Falco et router l'alerte » montre une règle complète du Campus.
+* Une `list` se réutilise par son **nom**, entre parenthèses, dans la condition.
+* Les niveaux de Falco, du moins au plus grave : `INFO`, `NOTICE`, `WARNING`, `ERROR`, puis le plus grave (la règle du dessus utilise `ERROR`).
+* Falco ne démarre pas ? `kubectl -n falco logs daemonset/falco | grep -i error` cite la ligne fautive.
+
+</details>
 
 Résultat attendu : `daemon set "falco" successfully rolled out`.
 
@@ -103,7 +148,7 @@ Résultat attendu : `daemon set "falco" successfully rolled out`.
 
 ---
 
-## Exercice 1 : Déclencher et lire des alertes (23 min)
+## Exercice 1 : Déclencher et lire des alertes
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -113,7 +158,7 @@ Résultat attendu : `daemon set "falco" successfully rolled out`.
 
 </div>
 
-**Résumé :** dans le **second** terminal, vous laissez tourner l'affichage des alertes du Campus.
+**a) Objectif :** suivre les alertes du Campus en direct, dans le **second** terminal.
 
 **Terminal `lab`** (second terminal)
 
@@ -122,7 +167,7 @@ Résultat attendu : `daemon set "falco" successfully rolled out`.
 bash ~/atelier12/suivre-alertes.sh
 ```
 
-**Résumé :** dans le premier terminal, vous jouez l'attaquant qui a pris le pod `campus-postgres`. Une action à la fois : regardez le second terminal après chacune.
+**b) Objectif :** jouer l'attaquant qui a pris le pod `campus-postgres`, une action à la fois, en regardant le second terminal après chacune.
 
 **Terminal `lab`**
 
@@ -131,7 +176,7 @@ bash ~/atelier12/suivre-alertes.sh
 kubectl -n campus exec -it deploy/campus-postgres -- sh
 ```
 
-**Résumé :** l'attaquant cherche des mots de passe, installe ses outils, sonde un voisin, puis dépose un fichier.
+**c) Objectif :** déclencher les alertes d'une intrusion : chercher des mots de passe, installer des outils, sonder un voisin, déposer un fichier.
 
 **Terminal `lab`**
 
@@ -149,7 +194,7 @@ kubectl -n campus exec deploy/campus-postgres -- nc -z -w 1 campus-backend 8080
 kubectl -n campus exec deploy/campus-postgres -- touch /etc/porte-derobee
 ```
 
-**Résumé :** l'attaquant lance un pod privilégié, pour sortir vers le nœud.
+**d) Objectif :** déclencher l'alerte d'un pod privilégié, lancé pour sortir vers le nœud.
 
 **Terminal `lab`**
 
@@ -199,7 +244,7 @@ Ces alertes couvrent les trois cas cités par le programme : **pods privilégié
 
 ---
 
-## Exercice 2 : Lire une règle écrite pour le Campus (10 min)
+## Exercice 2 : Lire une règle écrite pour le Campus
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -208,7 +253,7 @@ Ces alertes couvrent les trois cas cités par le programme : **pods privilégié
 
 </div>
 
-**Résumé :** vous lisez les deux règles du Campus, à l'aide du tableau.
+**Objectif :** comprendre une règle écrite pour **votre** application, brique par brique.
 
 **Terminal `lab`**
 
@@ -235,7 +280,7 @@ cat regles-campus.yaml
 
 ---
 
-## Exercice 3 : Router les alertes (20 min)
+## Exercice 3 : Router les alertes
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -244,7 +289,7 @@ cat regles-campus.yaml
 
 </div>
 
-**Résumé :** un script interroge Loki et affiche les dernières alertes `Critical`. Lisez-le, puis lancez-le.
+**a) Objectif :** retrouver dans Loki les dernières alertes `Critical`.
 
 **Terminal `lab`**
 
@@ -258,7 +303,23 @@ bash alertes-loki.sh
 
 Résultat attendu : des lignes `Critical` avec `Outil reseau lance dans le Campus | outil=nc …`.
 
-**Résumé :** vous déployez un récepteur de test. Il joue le rôle de Discord ou Teams : il écrit dans son journal tout ce qu'il reçoit.
+**b) Objectif :** router les alertes graves vers un récepteur de test (il joue le rôle de Discord ou Teams : il écrit tout ce qu'il reçoit).
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `address: http://???.falco…` | le **nom du Service** du récepteur (celui du Deployment que vous créez juste avant) |
+| `minimumpriority: ???` | seules les alertes les plus graves partent vers le récepteur (en minuscules) |
+
+**À faire :** ouvrez `valeurs-webhook.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Route les alertes critiques vers un webhook (ici, un récepteur de test dans le cluster)
+falcosidekick:
+  config:
+    webhook:
+      address: http://???.falco.svc.cluster.local:8080/
+      minimumpriority: ???
+```
 
 **Terminal `lab`**
 
@@ -269,23 +330,41 @@ kubectl apply -f recepteur-webhook.yaml
 # Attend qu'il soit prêt
 kubectl -n falco rollout status deployment/recepteur-alertes --timeout=90s
 
-# Affiche le réglage : seules les alertes « critical » partent vers le récepteur
-cat valeurs-webhook.yaml
+# Ouvre le réglage du routage : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro valeurs-webhook.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' valeurs-webhook.yaml
 ```
 
-**Résumé :** vous ajoutez ce réglage à Falco, sans toucher aux autres.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Dans le cluster, un Service s'appelle `nom.namespace.svc.cluster.local` : le namespace (`falco`) est déjà écrit, il manque le nom. `kubectl -n falco get svc` le donne.
+* On garde tout dans Loki, on ne **route** que le grave : le même niveau que la règle du Campus, mais en minuscules.
+
+</details>
+
+**c) Objectif :** ajouter ce routage à Falco, sans perdre ses autres réglages.
 
 **Terminal `lab`**
 
 ```bash
-# Met à jour Falco : garde les réglages actuels (--reuse-values) et ajoute le webhook
-helm upgrade falco falcosecurity/falco --version 9.2.2 -n falco --reuse-values -f valeurs-webhook.yaml
+# À compléter : met à jour Falco en GARDANT les réglages actuels, et ajoute le webhook
+helm upgrade falco falcosecurity/falco --version 9.2.2 -n falco --___-values -f valeurs-webhook.yaml
 
 # Attend le redémarrage du routeur d'alertes (Falcosidekick)
 kubectl -n falco rollout status deployment/falco-falcosidekick --timeout=90s
 ```
 
-**Résumé :** vous déclenchez une alerte `Warning` puis une alerte `Critical`. Attendez 5 secondes, puis comptez ce que le récepteur a reçu.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Sans cette option, `helm upgrade` repartirait des valeurs par défaut du chart et oublierait vos réglages de l'étape 0. L'option veut dire « réutiliser » en anglais.
+
+</details>
+
+**d) Objectif :** prouver que seul le grave est routé : déclencher une alerte `Warning` puis une `Critical`, et compter ce que le récepteur a reçu.
 
 **Terminal `lab`**
 
@@ -334,7 +413,7 @@ Résultat attendu : `1` (ou plus), puis `0`. Seule l'alerte critique est arrivé
 
 ## Nettoyage
 
-**Résumé :** Falco et Loki occupent la mémoire : vous les retirez, puis vous supprimez le dossier.
+**Objectif :** libérer la mémoire : retirer Falco et Loki, puis le dossier de l'atelier.
 
 **Terminal `lab`**
 

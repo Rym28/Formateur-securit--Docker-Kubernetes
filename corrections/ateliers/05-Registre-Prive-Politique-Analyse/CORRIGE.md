@@ -8,6 +8,20 @@
 
 Scripts fournis dans `starter/` (copiés dans `~/atelier05`) : `compter-failles.sh` (Ex. 1), `lancer-registre.sh` et `declarer-registre-k3s.sh` (Ex. 2). Faites-les lire (`cat`) avant de les lancer.
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`. Ne donnez la solution qu'après avoir fait relire le cours (module 2 : moindre privilège, multi-étapes, barrière, registre privé).
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 1 | `Dockerfile.durci` : `COPY --from=build …`, `USER 10001:10001` |
+| 2 | `docker login 127.0.0.1:5000 -u campus-ci --password-stdin < …` |
+| 2 | `registries.yaml` : endpoint `"http://127.0.0.1:5000"`, `username: campus-ci` |
+| 3 | `trivy image … --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 …` |
+| 3 | `trivy image -q --format cyclonedx …` |
+
+Erreurs fréquentes : endpoint sans `http://` (k3s tente HTTPS : `http: server gave HTTP response to HTTPS client` dans les événements du pod) ; `--severity HIGH, CRITICAL` avec une espace (seul HIGH est pris).
+
 ## Réponses
 
 **Exercice 1**

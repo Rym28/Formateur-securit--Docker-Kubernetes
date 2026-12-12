@@ -8,4 +8,4 @@ metadata:
   namespace: campus
   labels:
     app.kubernetes.io/name: campus-backend
-automountServiceAccountToken: false
+automountServiceAccountToken: ???

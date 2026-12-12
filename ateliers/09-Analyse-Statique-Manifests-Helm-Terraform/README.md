@@ -8,7 +8,7 @@
 * **Lancer** votre premier pipeline Bitbucket : rouge sur le Terraform d'origine, vert sur la version corrigée.
 * **Comparer** avec SonarQube, le serveur d'analyse partagé de la session.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · Durée : 80 min
+> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
 >
 > Points traités : scans de configuration (manifests, charts Helm, YAML) · outils d'analyse statique Kubernetes / IaC (Kubernetes, Terraform), dont SonarQube.
 
@@ -16,8 +16,10 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). kubesec, Checkov, Trivy et Helm y sont installés.
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans le pipeline (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **Terraform n'est pas installé, et c'est voulu :** rien n'est créé sur AWS. Les scanners **lisent** les fichiers.
 * **Pour l'exercice 4 :** votre identifiant et votre mot de passe SonarQube, remis par le formateur en message privé.
@@ -47,9 +49,9 @@ Un collègue de l'Université Horizon a copié un manifest trouvé dans un tutor
 
 ---
 
-## Étape 0 : Préparer le dossier (2 min)
+## Étape 0 : Préparer le dossier
 
-**Résumé :** vous copiez les fichiers de l'atelier, le chart Helm du Campus et le Campus de départ.
+**Objectif :** rassembler ce qu'on va scanner : les fichiers de l'atelier, le chart Helm du Campus et le Campus de départ.
 
 **Terminal `lab`**
 
@@ -74,9 +76,9 @@ Résultat attendu : `analyse-sonar.sh  bitbucket-pipelines.yml  campus-chart  ca
 
 ---
 
-## Exercice 1 : Scanner les manifests (17 min)
+## Exercice 1 : Scanner les manifests
 
-**Résumé :** vous scannez le Campus de départ avec les trois outils : une note (kubesec), des règles (Checkov), des gravités (Trivy).
+**a) Objectif :** comparer trois scanners sur le Campus de départ : une note (kubesec), des règles (Checkov), des gravités (Trivy).
 
 **Terminal `lab`**
 
@@ -112,7 +114,7 @@ Failures: 9 (HIGH: 9, CRITICAL: 0)
 
 </details>
 
-**Résumé :** vous regardez le réglage de sécurité du backend durci, puis sa note kubesec.
+**b) Objectif :** vérifier qu'un manifest durci obtient une meilleure note.
 
 **Terminal `lab`**
 
@@ -126,13 +128,13 @@ kubesec scan manifests/campus-backend-durci.yaml | jq -c '.[] | {object, score}'
 
 Résultat attendu : `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` (le départ avait `0`).
 
-**Résumé :** un scan devient une **barrière** grâce à son code de retour : `0` = le pipeline passe, `1` = il s'arrête. Le rapport est jeté (`> /dev/null`) : seul le code compte.
+**c) Objectif :** transformer un scan en **barrière** : seul son code de retour compte (`0` = le pipeline passe, autre chose = il s'arrête). Le rapport est jeté (`> /dev/null`).
 
 **Terminal `lab`**
 
 ```bash
-# Barrière Trivy sur le Campus de départ
-trivy config -q --severity HIGH,CRITICAL --exit-code 1 campus-depart.yaml > /dev/null
+# À compléter : barrière Trivy sur le Campus de départ ; un problème grave doit rendre un code d'erreur
+trivy config -q --severity HIGH,CRITICAL --exit-code ___ campus-depart.yaml > /dev/null
 
 # Affiche le code de retour de la commande précédente
 echo $?
@@ -143,6 +145,13 @@ trivy config -q --severity HIGH,CRITICAL --exit-code 1 manifests/campus-backend-
 # Affiche le code de retour de la commande précédente
 echo $?
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Par convention, `0` veut dire « tout va bien ». Quel code un outil doit-il rendre pour arrêter un pipeline ? La slide « Barrière de sécurité CI/CD » le montre.
+
+</details>
 
 Résultat attendu : `1` pour le départ (refusé), puis `0` pour le backend durci (accepté).
 
@@ -156,15 +165,15 @@ Résultat attendu : `1` pour le départ (refusé), puis `0` pour le backend durc
 
 ---
 
-## Exercice 2 : Analyser le chart Helm (15 min)
+## Exercice 2 : Analyser le chart Helm
 
-**Résumé :** on scanne le **rendu** du chart (`helm template`) : c'est ce qui sera vraiment déployé.
+**a) Objectif :** scanner le **rendu** du chart, c'est-à-dire ce qui sera vraiment déployé.
 
 **Terminal `lab`**
 
 ```bash
-# Produit le rendu du chart dans rendu.yaml
-helm template campus ./campus-chart -n campus > rendu.yaml
+# À compléter : produit le rendu du chart (les manifests réels) dans rendu.yaml, sans rien installer
+helm ___ campus ./campus-chart -n campus > rendu.yaml
 
 # Compte les objets Kubernetes du rendu
 grep -c "^kind:" rendu.yaml
@@ -173,9 +182,16 @@ grep -c "^kind:" rendu.yaml
 trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Templates + values = les manifests réellement envoyés au cluster. La commande Helm qui les **affiche sans rien installer** porte le nom des fichiers du dossier `templates/`, au singulier.
+
+</details>
+
 Résultat attendu : `9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)`.
 
-**Résumé :** « aucune alerte » ne veut pas dire « aucun problème ». Vous cherchez un secret avec Trivy, puis à la main.
+**b) Objectif :** prouver que « aucune alerte » ne veut pas dire « aucun problème » : chercher un secret avec Trivy, puis à la main.
 
 **Terminal `lab`**
 
@@ -199,9 +215,9 @@ Résultat attendu : Trivy n'affiche **rien**, mais `grep` trouve `password: camp
 
 ---
 
-## Exercice 3 : Lire et corriger le Terraform de l'hébergement (16 min)
+## Exercice 3 : Lire et corriger le Terraform de l'hébergement
 
-**Résumé :** vous lisez le fichier **avant** de le scanner, et vous notez ce qui vous choque. Cherchez des **ports ouverts**, des **disques non chiffrés**, des **accès publics**. Quatre blocs : le pare-feu, le rôle IAM, la machine, le bucket des sauvegardes.
+**a) Objectif :** repérer à la lecture, **avant** tout scan, ce qui choque dans le Terraform : **ports ouverts**, **disques non chiffrés**, **accès publics**. Quatre blocs : le pare-feu, le rôle IAM, la machine, le bucket des sauvegardes.
 
 **Terminal `lab`**
 
@@ -218,7 +234,7 @@ trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
 
 Résultat attendu : `Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis la liste des règles, dont `AWS-0104` (sortie vers Internet).
 
-**Résumé :** vous comparez avec la version corrigée, puis vous la passez à la barrière.
+**b) Objectif :** comparer avec la version corrigée, puis la faire passer par la barrière.
 
 **Terminal `lab`**
 
@@ -256,11 +272,11 @@ Résultat attendu : `0` : la version corrigée passe la barrière.
 
 ---
 
-## Exercice 4 : Comparer avec SonarQube (10 min)
+## Exercice 4 : Comparer avec SonarQube
 
 SonarQube tourne sur l'**usine partagée** de la session, comme un serveur d'entreprise : chacun y envoie son analyse et retrouve son projet sur un tableau de bord.
 
-**Résumé :** dans le navigateur de votre PC, vous vous connectez à SonarQube et créez votre **jeton** personnel.
+**a) Objectif :** obtenir votre **jeton** SonarQube personnel, dans le navigateur de votre PC.
 
 **Navigateur (PC)**
 
@@ -269,7 +285,7 @@ SonarQube tourne sur l'**usine partagée** de la session, comme un serveur d'ent
 3. **Generate Tokens** : nom `atelier09`, type **Global Analysis Token**, expiration **30 days** → **Generate**.
 4. Copiez le jeton (`sqa_…`). Il ne s'affichera plus : ne le collez nulle part ailleurs que dans la commande suivante.
 
-**Résumé :** sur `lab`, vous saisissez le jeton sans l'afficher, puis vous lancez l'analyse du dossier (manifests, chart, Terraform).
+**b) Objectif :** envoyer le dossier (manifests, chart, Terraform) à SonarQube, sans jamais afficher le jeton.
 
 **Terminal `lab`**
 
@@ -289,7 +305,7 @@ bash analyse-sonar.sh <prenom>
 
 Résultat attendu : `ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse de votre tableau de bord.
 
-**Résumé :** dans le navigateur, vous ouvrez votre projet `campus-iac-<prenom>` et comparez avec Checkov et Trivy.
+**c) Objectif :** comparer, dans le navigateur, ce que SonarQube a trouvé avec Checkov et Trivy.
 
 **Navigateur (PC)**
 
@@ -320,7 +336,7 @@ SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` 
 
 ---
 
-## Exercice 5 : Votre premier pipeline : les scans deviennent une barrière (20 min)
+## Exercice 5 : Votre premier pipeline : les scans deviennent une barrière
 
 Jusqu'ici, vous avez lancé les scans **à la main**. Un pipeline les lance **tout seul, à chaque push**, et refuse la suite au premier problème grave. Vous allez le voir dans Bitbucket : d'abord rouge, puis vert.
 
@@ -331,7 +347,7 @@ Jusqu'ici, vous avez lancé les scans **à la main**. Un pipeline les lance **to
 
 ### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
 
-**Résumé :** vous créez un dépôt vide dans Bitbucket et vous y activez Pipelines.
+**a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
 
 **Navigateur (Bitbucket)**
 
@@ -340,7 +356,7 @@ Jusqu'ici, vous avez lancé les scans **à la main**. Un pipeline les lance **to
 3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
 4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines**.
 
-**Résumé :** vous créez une clé SSH sur `lab`, réservée à Bitbucket, puis vous affichez sa partie publique. Elle resservira à l'Atelier 13.
+**b) Objectif :** créer une clé SSH réservée à Bitbucket (elle resservira à l'Atelier 13).
 
 **Terminal `lab`**
 
@@ -358,7 +374,7 @@ chmod 600 ~/.ssh/config
 cat ~/.ssh/bitbucket.pub
 ```
 
-**Résumé :** vous donnez cette clé publique à Bitbucket.
+**c) Objectif :** faire connaître cette clé à Bitbucket.
 
 **Navigateur (Bitbucket)**
 
@@ -369,7 +385,34 @@ cat ~/.ssh/bitbucket.pub
 
 ### Étape 2 : Pousser : le pipeline est rouge
 
-**Résumé :** vous préparez le dépôt avec le backend durci, le Terraform **d'origine** et le pipeline fourni, puis vous lisez le pipeline. Remplacez `<prenom>`.
+**d) Objectif :** préparer le dépôt : le backend durci, le Terraform **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
+
+Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `--exit-code ???` (deux fois) | le code qui rend le step **rouge** quand Trivy trouve un problème |
+| `--severity ???` (seconde commande) | les mêmes niveaux de gravité que la première commande |
+| le dernier `???` | le dossier du Terraform de l'hébergement, avec sa barre finale |
+
+**À faire :** ouvrez `bitbucket-pipelines.yml` dans `micro` (commande ci-dessous). Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Atelier 09 : votre premier pipeline.
+# Il tourne sur les machines de Bitbucket (runner « cloud »), dans un conteneur Trivy :
+# rien à installer, et aucun accès à votre cluster.
+image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
+
+pipelines:
+  default:                       # à chaque push, sur toutes les branches
+    - step:
+        name: "Analyse statique (trivy config)"
+        script:
+          # Manifests Kubernetes : un problème HIGH ou CRITICAL = code de retour 1 = step rouge
+          - trivy config --severity HIGH,CRITICAL --exit-code ??? manifests/
+          # Terraform de l'hébergement : même seuil
+          - trivy config --severity ??? --exit-code ??? ???
+```
 
 **Terminal `lab`**
 
@@ -382,8 +425,11 @@ cd ~/campus-iac
 cp -r ~/atelier09/manifests ~/atelier09/terraform .
 cp ~/atelier09/bitbucket-pipelines.yml .
 
-# Affiche le pipeline (chaque ligne est commentée)
-cat bitbucket-pipelines.yml
+# Ouvre le pipeline : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
+micro bitbucket-pipelines.yml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' bitbucket-pipelines.yml
 
 # Crée le dépôt Git, avec main comme branche, et indique votre nom pour les commits
 git init -b main
@@ -395,7 +441,16 @@ git add .
 git commit -m "Analyse statique : manifests et Terraform"
 ```
 
-**Résumé :** vous reliez le dépôt à Bitbucket, puis vous poussez. Remplacez `<espace>` par le nom de votre workspace.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 1.
+* Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
+* Bitbucket refuse un fichier mal formé dès le push : la page **Pipelines** affiche alors l'erreur et sa ligne.
+
+</details>
+
+**e) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
 
 **Terminal `lab`**
 
@@ -420,7 +475,7 @@ git push -u origin main
 
 ### Étape 3 : Corriger : le pipeline est vert
 
-**Résumé :** vous remplacez le Terraform par sa version corrigée (exercice 3), vous enregistrez, vous poussez.
+**f) Objectif :** corriger le Terraform (version de l'exercice 3), pousser, et voir le pipeline passer au vert.
 
 **Terminal `lab`**
 
@@ -474,7 +529,7 @@ Résultat attendu : dans **Pipelines**, le **#2** est **vert**. Son journal mont
 
 ## Nettoyage
 
-**Résumé :** vous supprimez le dossier de l'atelier. Gardez la clé SSH `~/.ssh/bitbucket` et le dépôt `campus-iac` : l'Atelier 13 les réutilise.
+**Objectif :** remettre la machine propre, en gardant la clé SSH `~/.ssh/bitbucket` et le dépôt `campus-iac` : l'Atelier 13 les réutilise.
 
 **Terminal `lab`**
 

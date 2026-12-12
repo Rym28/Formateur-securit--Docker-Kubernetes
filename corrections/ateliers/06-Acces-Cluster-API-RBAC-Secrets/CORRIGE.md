@@ -10,6 +10,20 @@ Scripts fournis dans `scripts/` : `voir-identite-admin.sh` (Ex. 1), `voler-jeton
 
 Ex. 2 : `kubectl set serviceaccount` suffit à retirer le jeton, car le compte `campus-backend` porte `automountServiceAccountToken: false`.
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`. Le stagiaire travaille maintenant dans `~/atelier06` (copie du dossier de l'atelier).
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 2 | `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default` |
+| 2 | `kubectl delete clusterrolebinding debug-campus` |
+| 2 | `sa-campus-backend.yaml` : `automountServiceAccountToken: false` |
+| 3 | `rbac-dev-lecteur.yaml` : `kind: Role`, `verbs: ["get", "list", "watch"]`, `name: dev-lecteur`, `name: lecture-seule` |
+| 4 | `kubectl get secrets -A -o json \| kubectl replace -f - > /dev/null` |
+
+Erreurs fréquentes : `kind: ClusterRole` (le RoleBinding le refuse avec `kind: Role` dans `roleRef`) ; `verbs: get, list, watch` sans crochets (YAML le lit comme un texte : `cannot unmarshal string`).
+
 ## Réponses
 
 **Exercice 1**

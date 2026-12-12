@@ -1,0 +1,11 @@
+# Déclaration du registre privé à k3s (atelier 05)
+# Installé dans /etc/rancher/k3s/registries.yaml ; MOT_DE_PASSE est remplacé au moment de l'installation.
+mirrors:
+  "127.0.0.1:5000":
+    endpoint:
+      - "http://127.0.0.1:5000"     # boucle locale seulement : pas de TLS dans ce lab
+configs:
+  "127.0.0.1:5000":
+    auth:
+      username: campus-ci
+      password: MOT_DE_PASSE

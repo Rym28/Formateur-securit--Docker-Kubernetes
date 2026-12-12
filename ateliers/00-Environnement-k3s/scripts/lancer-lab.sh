@@ -11,15 +11,19 @@
 # La MÊME commande sert le matin : si la machine existe, elle est redémarrée.
 #
 # Options (après « | bash -s -- ») :
-#   --ip-pc <adresse>   autorise aussi le PC du stagiaire en SSH (tunnels vers le navigateur)
-#   --ssh-ouvert        autorise SSH depuis toute adresse (secours : adresse IP changeante)
+#   --ssh-restreint     n'autorise SSH QUE depuis CloudShell (et --ip-pc) au lieu de toute adresse
+#   --ip-pc <adresse>   avec --ssh-restreint : autorise aussi le PC du stagiaire
 #   --nom <prenom>      si plusieurs stagiaires partagent UN compte AWS : machine « lab-<prenom> »
 #   --type <type>       type d'instance (défaut : t3.large, le maximum du Learner Lab)
 #   --region <région>   us-east-1 (défaut) ou us-west-2
+#   --ouvrir-grafana    atelier 11 : ouvre le port 30300 (Grafana) le temps de l'exercice
+#   --fermer-grafana    atelier 11 : referme le port 30300
 #   --stop              le soir : arrête la machine (rien n'est perdu)
 #   --destroy           fin de formation : supprime tout, définitivement
 #
-# Seul le port 22 est ouvert, pour CloudShell et, sur demande, le PC du stagiaire.
+# Seul le port 22 est ouvert. Par défaut à toute adresse, pour que le PC du stagiaire se
+# connecte même quand son adresse change : la connexion exige la clé SSH (mot de passe et
+# root refusés). --ssh-restreint le limite à CloudShell (et --ip-pc).
 # La machine ne reçoit AUCUN rôle IAM : compromise, elle ne donne aucun droit AWS.
 # ==============================================================================
 set -euo pipefail
@@ -30,7 +34,7 @@ REPO_URL="${FORMATION_REPO:-https://github.com/Rym28/-Dawan-Formation-S-curit-Do
 SCRIPT_URL="${FORMATION_SCRIPT:-https://raw.githubusercontent.com/Rym28/-Dawan-Formation-S-curit-Docker-Et-Kubernetes/main/ateliers/00-Environnement-k3s/scripts/lancer-lab.sh}"
 
 REGION="us-east-1"; TYPE="t3.large"; DISQUE=50
-ACTION="lancer"; NOM=""; IP_PC=""; SSH_OUVERT=0
+ACTION="lancer"; NOM=""; IP_PC=""; SSH_OUVERT=1
 PROJET="Securite-Docker-Kubernetes"
 JOURNAL="/var/log/installer-lab.log"
 
@@ -48,9 +52,12 @@ main() {
       --nom)        NOM="${2:-}"; shift ;;
       --type)       TYPE="${2:-}"; shift ;;
       --region)     REGION="${2:-}"; shift ;;
-      --ssh-ouvert) SSH_OUVERT=1 ;;
+      --ssh-ouvert) SSH_OUVERT=1 ;;      # comportement par défaut (gardé pour compatibilité)
+      --ssh-restreint) SSH_OUVERT=0 ;;
       --stop)       ACTION="arreter" ;;
       --destroy)    ACTION="detruire" ;;
+      --ouvrir-grafana) ACTION="ouvrir_grafana" ;;
+      --fermer-grafana) ACTION="fermer_grafana" ;;
       *) die "option inconnue : $1 (voir l'en-tête du script)" ;;
     esac
     shift || die "il manque une valeur à la dernière option."
@@ -82,14 +89,38 @@ main() {
   case "$ACTION" in
     arreter)  arreter ;;
     detruire) detruire ;;
+    ouvrir_grafana) ouvrir_grafana ;;
+    fermer_grafana) fermer_grafana ;;
     lancer)   lancer ;;
   esac
+}
+
+# Atelier 11 : Grafana (NodePort 30300) visible depuis le navigateur du PC, le temps de l'exercice.
+# Ouvert à toute adresse : la page de connexion de Grafana est exposée, protégée par un mot de
+# passe aléatoire. À refermer dès la fin de l'exercice (--fermer-grafana).
+ouvrir_grafana() {
+  [ -n "$ID" ] && [ -n "$SG" ] || die "aucune machine « ${MACHINE} » : créez-la d'abord."
+  aws ec2 authorize-security-group-ingress --group-id "$SG" \
+    --ip-permissions "IpProtocol=tcp,FromPort=30300,ToPort=30300,IpRanges=[{CidrIp=0.0.0.0/0,Description=grafana-atelier11}]" >/dev/null 2>&1 || true
+  IP="$(aws ec2 describe-instances --instance-ids "$ID" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)"
+  ok "Port 30300 ouvert. Grafana : http://${IP}:30300  (refermez avec : bash ~/lancer-lab.sh --fermer-grafana)"
+}
+
+fermer_grafana() {
+  [ -n "$SG" ] || die "aucun groupe de sécurité « ${GROUPE} »."
+  local id
+  aws ec2 describe-security-group-rules --filters "Name=group-id,Values=${SG}" \
+    --query "SecurityGroupRules[?IsEgress==\`false\` && FromPort==\`30300\`].SecurityGroupRuleId" --output text \
+  | tr '\t' '\n' | while read -r id; do
+      [ -z "$id" ] || [ "$id" = "None" ] || aws ec2 revoke-security-group-ingress --group-id "$SG" --security-group-rule-ids "$id" >/dev/null
+    done
+  ok "Port 30300 refermé : Grafana n'est plus joignable depuis Internet."
 }
 
 arreter() {
   [ -n "$ID" ] || die "aucune machine « ${MACHINE} » à arrêter."
   aws ec2 stop-instances --instance-ids "$ID" >/dev/null
-  ok "« ${MACHINE} » s'arrête. Demain matin : bash ~/lancer-lab.sh --ip-pc <IP_DE_VOTRE_PC>"
+  ok "« ${MACHINE} » s'arrête. Demain matin : bash ~/lancer-lab.sh"
 }
 
 detruire() {
@@ -118,23 +149,37 @@ autoriser_ssh() { # libellé cidr
   done <<<"$anciennes"
 }
 
+# Retire les règles d'un libellé (passage en --ssh-restreint)
+retirer_ssh() { # libellé
+  local id
+  aws ec2 describe-security-group-rules --filters "Name=group-id,Values=${SG}" \
+    --query "SecurityGroupRules[?IsEgress==\`false\` && Description=='$1'].SecurityGroupRuleId" --output text \
+  | tr '\t' '\n' | while read -r id; do
+      [ -z "$id" ] || [ "$id" = "None" ] || aws ec2 revoke-security-group-ingress --group-id "$SG" --security-group-rule-ids "$id" >/dev/null
+    done
+}
+
 lancer() {
   local nouvelle=0 ip_cs
   if [ -z "$ID" ]; then
     case "$REPO_URL" in https://*) ;; *) die "adresse du dépôt non renseignée (REPO_URL, en tête du script) : prévenez la formatrice." ;; esac
   fi
 
-  etape 2 "Pare-feu : SSH seulement, depuis des adresses connues"
+  etape 2 "Pare-feu : SSH seulement (port 22), clé obligatoire"
   if [ -z "$SG" ]; then
     SG="$(aws ec2 create-security-group --group-name "$GROUPE" --vpc-id "$VPC" \
-      --description "Machine de lab : SSH depuis des adresses connues" \
+      --description "Machine de lab : SSH seulement, cle obligatoire" \
       --tag-specifications "ResourceType=security-group,Tags=[{Key=Name,Value=${GROUPE}},{Key=Project,Value=${PROJET}}]" \
       --query GroupId --output text)" || die "création du groupe de sécurité refusée."
   fi
   ip_cs="$(curl -4 -fsS --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')" || die "adresse IP de CloudShell introuvable."
   autoriser_ssh cloudshell "${ip_cs}/32"; ok "CloudShell autorisé (${ip_cs})"
   if [ -n "$IP_PC" ]; then autoriser_ssh pc "${IP_PC}/32"; ok "votre PC autorisé (${IP_PC})"; fi
-  if [ "$SSH_OUVERT" -eq 1 ]; then autoriser_ssh secours "0.0.0.0/0"; ok "SSH ouvert à toute adresse (clé obligatoire)"; fi
+  if [ "$SSH_OUVERT" -eq 1 ]; then
+    autoriser_ssh secours "0.0.0.0/0"; ok "SSH ouvert à toute adresse : clé SSH obligatoire, mot de passe et root refusés"
+  else
+    retirer_ssh secours; ok "SSH limité aux adresses connues (--ssh-restreint)"
+  fi
 
   # Adresse fixe réservée AVANT la machine : si AWS la refuse (5 au plus par compte),
   # aucune machine n'est créée pour rien.
@@ -210,7 +255,7 @@ CFG
     [ "$i" -ne 1 ] || echo "    attente de la machine…"
     sleep 5
   done
-  [ "$pret" -eq 1 ] || die "${MACHINE} (${IP}) ne répond pas en SSH. Relancez la commande ; si cela persiste, ajoutez l'option --ssh-ouvert."
+  [ "$pret" -eq 1 ] || die "${MACHINE} (${IP}) ne répond pas en SSH. Relancez la commande ; si cela persiste, prévenez la formatrice."
   ok "« ssh lab » fonctionne"
 
   etape 5 "Installation et vérification"

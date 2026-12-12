@@ -4,16 +4,36 @@
 
 Exercices repris des ateliers Docker de la formatrice (`C:\Traning\Docker` : commandes de base, publication de port, Dockerfile et couche du conteneur, volumes), avec un regard sécurité.
 
-## Timing (65 min)
+## Timing (50 min, en alternance avec le cours)
 
-| Partie | Durée |
-| :--- | :---: |
-| Étape 0 | 2 |
-| Ex. 1 lancer et lister | 15 |
-| Ex. 2 publier un port | 10 |
-| Ex. 3 image et couches | 20 |
-| Ex. 4 volumes et mémoire | 15 |
-| Questions, marge | 3 |
+| Partie | Durée | Slides du cours juste avant |
+| :--- | :---: | :--- |
+| Étape 0 | 2 | plan « Docker : quatre allers-retours » |
+| Ex. 1 lancer et lister | 12 | vocabulaire, processus isolé, architecture, Pas 1 |
+| Ex. 2 publier un port | 8 | Pas 2 |
+| Ex. 3 image et couches | 16 | Pas 3 à 6 |
+| Ex. 4 volumes et mémoire | 12 | Pas 7, Pas 8, aide-mémoire |
+
+## Trous à compléter (`___`)
+
+Le stagiaire trouve chaque réponse sur la slide citée en commentaire. Ne donnez la solution qu'après lui avoir fait relire la slide.
+
+| Exercice | Commande attendue | Slide |
+| :--- | :--- | :--- |
+| 1 | `docker run -d --name ping alpine:3.20 ping 127.0.0.1` | Pas 1 |
+| 1 | `docker ps -a` | Pas 1 |
+| 1 | `docker logs --tail 3 ping` | Pas 1 |
+| 2 | `docker run -d --name web -p 8080:80 nginx:1.27-alpine` | Pas 2 |
+| 2 | `docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27-alpine` | Pas 2 |
+| 3 | `Dockerfile` : `FROM nginx:1.27-alpine`, `COPY index.html …`, `EXPOSE 80` (fichier complet dans `solutions/`) | Pas 3 |
+| 3 | `docker build -t annonces:1.0 .` | Pas 4 |
+| 3 | `docker history annonces:1.0` | Pas 4 |
+| 3 | `docker diff web1` | Pas 6 |
+| 4 | `docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'` | Pas 7 |
+| 4 | `docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero` | Pas 8 |
+| 4 | `docker inspect gourmand \| grep OOMKilled` | Pas 8 |
+
+Erreurs fréquentes : `-p 80:8080` (sens inversé : `curl localhost:8080` ne répond pas) ; oubli du point final de `docker build` (`requires 1 argument`) ; `-v /donnees:/data` (bind mount d'un dossier vide au lieu du volume nommé : `cat` ne trouve rien).
 
 ## Réponses
 

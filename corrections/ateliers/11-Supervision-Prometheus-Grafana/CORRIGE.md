@@ -8,6 +8,18 @@ Inspiré de l'atelier 08-bis de la formation DevOps (kube-prometheus-stack, tabl
 
 Étape 0 : 5 (installation ≈ 1 min) · Ex. 1 collecte : 12 · Ex. 2 règles : 10 · Ex. 3 attaques et alertes : 18 · Ex. 4 Grafana : 15.
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`.
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 1 | `podmonitor-campus.yaml` : `app.kubernetes.io/name: campus-backend`, `path: /actuator/prometheus` |
+| 1 | `bash requete-prometheus.sh 'up{namespace="campus"}'` |
+| 2 | `regles-securite.yaml` : `status="404"`, `> 20`, `severity: critical`, `result="error"` |
+
+Erreurs fréquentes : `path: actuator/prometheus` sans barre initiale (cible `down`) ; `status=404` sans guillemets (règle refusée par l'opérateur : `kubectl apply` cite l'erreur PromQL).
+
 ## Mesuré sur `lab-test` (k3s v1.37.3, chart 94.4.0, opérateur v0.95.2, 12/12/2026)
 
 * Installation `--wait` : 57 s, 5 pods. Cibles : apiserver, coredns, kubelet (×3), kube-state-metrics, node-exporter, Grafana, opérateur, Prometheus.
@@ -41,5 +53,6 @@ Inspiré de l'atelier 08-bis de la formation DevOps (kube-prometheus-stack, tabl
 | `up{namespace="campus"}` vide | moins de 2 min après le PodMonitor | attendre et relancer |
 | requête à `0` après une attaque | `increase()` ne compte pas la toute première valeur d'une série | les scripts font un premier essai puis une pause : relancer l'attaque |
 | alerte revenue à `inactive` | plus de 2 min depuis l'attaque (fenêtre `[2m]`) | relancer l'attaque, `alertes.sh` une minute après |
-| Grafana injoignable dans le navigateur | tunnel SSH non ouvert ou fermé | relancer `ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab` |
+| Grafana injoignable dans le navigateur | tunnel SSH non ouvert ou fermé | relancer `ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab` (en secours, la formatrice peut ouvrir le port le temps de l'exercice : `bash ~/lancer-lab.sh --ouvrir-grafana`, puis `--fermer-grafana`) |
+| mot de passe Grafana inconnu | tiré au hasard à l'installation | `kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' \| base64 -d` |
 | manque de mémoire | Loki, Falco et Prometheus ensemble sur 8 Go | faire le nettoyage de l'atelier (désinstallation) |

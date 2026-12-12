@@ -6,6 +6,20 @@
 
 Étape 0 : 3 · Ex. 1 : 10 · Ex. 2 : 12 · Ex. 3 : 10 · Ex. 4 : 10 (dont 2 min de restitution à deux).
 
+## Trous à compléter
+
+Ne donnez la solution qu'après avoir fait relire le cours (rappels Linux et réseau, ConfigMaps et Secrets, architecture Docker).
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 1 | `kubectl get svc -A` (ou `services`) |
+| 1 | `curl -sk https://localhost:6443/version` |
+| 2 | `kubectl exec -n campus deploy/campus-backend -- id` |
+| 2 | `kubectl get networkpolicy -A` (ou `netpol`) |
+| 3 | `echo … \| base64 -d` (ou `--decode`) |
+| 3 | `getent group docker` |
+| 2 c) | `pod-espion.yaml` : `kind: Pod`, `namespace: campus` (fichier complet dans `solutions/`) |
+
 ## Preuves attendues par exercice
 
 | Exercice | Commande | Ce que le stagiaire doit relever |

@@ -9,6 +9,6 @@ pipelines:
         name: "Analyse statique (trivy config)"
         script:
           # Manifests Kubernetes : un problème HIGH ou CRITICAL = code de retour 1 = step rouge
-          - trivy config --severity HIGH,CRITICAL --exit-code 1 manifests/
+          - trivy config --severity HIGH,CRITICAL --exit-code ??? manifests/
           # Terraform de l'hébergement : même seuil
-          - trivy config --severity HIGH,CRITICAL --exit-code 1 terraform/
+          - trivy config --severity ??? --exit-code ??? ???

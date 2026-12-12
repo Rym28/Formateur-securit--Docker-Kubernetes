@@ -7,7 +7,7 @@ metadata:
 spec:
   type: ClusterIP               # joignable seulement depuis le cluster
   selector:
-    app: campus-backend         # choisit les Pods qui portent cette étiquette
+    app: ???                    # choisit les Pods qui portent cette étiquette
   ports:
   - port: 8080                  # port du Service
-    targetPort: 8080            # port du conteneur
+    targetPort: ???             # port du conteneur

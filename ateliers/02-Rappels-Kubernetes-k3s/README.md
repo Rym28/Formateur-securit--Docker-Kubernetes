@@ -6,15 +6,18 @@
 * **Relier** les Pods par un Service et par son nom DNS.
 * **Ouvrir** le frontend hors du cluster avec un Service NodePort.
 
-> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis du module 3 · Durée : 50 min, en alternance avec le cours (slides « Pas 1 » à « Pas 11 »)
+> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis du module 3
 
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
-* Comparez avec le **Résultat attendu**, puis répondez aux questions.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau sous la consigne dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
+* Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
+* Répondez enfin aux questions.
 * Tout se passe dans le namespace `campus-dev` : chaque commande `kubectl` porte `-n campus-dev`.
 
 </div>
@@ -38,9 +41,9 @@ L'équipe de l'Université Horizon monte le **Campus Summer Portal** sur Kuberne
 
 ---
 
-## Étape 0 : Préparer le dossier (3 min)
+## Étape 0 : Préparer le dossier
 
-**Résumé :** vous vérifiez le cluster, vous copiez les fichiers de l'atelier, puis vous créez le namespace `campus-dev`.
+**Objectif :** vérifier que le cluster répond et préparer un espace de travail rien qu'à vous, le namespace `campus-dev`.
 
 **Terminal `lab`**
 
@@ -65,9 +68,9 @@ Résultat attendu : `lab   Ready`, les 5 fichiers `1-…` à `5-…`, puis `name
 
 ---
 
-## Exercice 1 : Un premier Pod, et une erreur d'image (10 min)
+## Exercice 1 : Un premier Pod, et une erreur d'image
 
-**Résumé :** vous lisez le fichier d'un Pod de test du frontend, vous le créez, puis vous l'inspectez.
+**a) Objectif :** créer un premier Pod à partir d'un fichier, puis vérifier qu'il tourne et lire son journal.
 
 **Terminal `lab`**
 
@@ -75,8 +78,8 @@ Résultat attendu : `lab   Ready`, les 5 fichiers `1-…` à `5-…`, puis `name
 # Affiche le fichier du Pod (chaque ligne est commentée)
 cat 1-pod-frontend-test.yaml
 
-# Crée le Pod décrit dans le fichier
-kubectl apply -n campus-dev -f 1-pod-frontend-test.yaml
+# À compléter : crée (ou met à jour) le Pod décrit dans le fichier
+kubectl ___ -n campus-dev -f 1-pod-frontend-test.yaml
 
 # Liste les Pods (relancez jusqu'à voir « Running »)
 kubectl get pods -n campus-dev
@@ -88,9 +91,16 @@ kubectl describe pod frontend-test -n campus-dev | grep Image:
 kubectl logs frontend-test -n campus-dev --tail 5
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Façon **déclarative** : on donne un fichier, Kubernetes calcule ce qu'il faut créer ou changer. Le verbe veut dire « appliquer » en anglais.
+
+</details>
+
 Résultat attendu : `frontend-test   1/1   Running`, puis `Image: regaieg/campus:frontend-1.0.0`, puis les lignes de démarrage de Nginx.
 
-**Résumé :** vous lancez un Pod avec une version d'image qui n'existe pas, puis vous trouvez la cause de l'erreur.
+**b) Objectif :** diagnostiquer un Pod qui ne démarre pas, en trouvant la cause exacte de l'erreur.
 
 **Terminal `lab`**
 
@@ -101,9 +111,17 @@ kubectl run frontend-typo -n campus-dev --image=regaieg/campus:frontend-9.9.9
 # Liste les Pods (relancez après 10 secondes)
 kubectl get pods -n campus-dev
 
-# Cherche la cause dans les événements du Pod
-kubectl describe pod frontend-typo -n campus-dev | grep Failed
+# À compléter : cherche la cause dans les événements (Events) du Pod
+kubectl ___ pod frontend-typo -n campus-dev | grep Failed
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* La méthode de diagnostic tient en trois verbes : `get` (quoi ?), puis un verbe qui **décrit** l'objet en détail (pourquoi ?), puis `logs`.
+* Ici le conteneur n'a jamais démarré : `logs` n'aurait rien à dire.
+
+</details>
 
 <details class="example" markdown>
 <summary><strong>Résultat attendu</strong></summary>
@@ -117,7 +135,7 @@ frontend-typo   0/1     ImagePullBackOff   0          15s
 
 </details>
 
-**Résumé :** vous supprimez les deux Pods. Rien ne les recrée : un Pod seul n'est surveillé par personne.
+**c) Objectif :** constater qu'un Pod seul, une fois supprimé, n'est recréé par personne.
 
 **Terminal `lab`**
 
@@ -144,9 +162,47 @@ Résultat attendu : `No resources found in campus-dev namespace.`
 
 ---
 
-## Exercice 2 : Deployments, mise à l'échelle et retour arrière (17 min)
+## Exercice 2 : Deployments, mise à l'échelle et retour arrière
 
-**Résumé :** vous déployez la base de développement, puis l'API en 2 copies. L'API met environ une minute à démarrer.
+**a) Objectif :** faire tourner la base, puis l'API en deux copies surveillées par un Deployment. L'API met environ une minute à démarrer.
+
+Dans `3-backend.yaml`, trois valeurs ont été remplacées par `???` :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `replicas: ???` | l'API doit tourner en **deux** copies |
+| `maxUnavailable: ???` | pendant une mise à jour, **aucune** copie prête ne doit manquer |
+| `app: ???` (sous `matchLabels`) | l'étiquette que portent les Pods de l'API (regardez le `template`, plus bas dans le fichier) |
+
+**À faire :** ouvrez `3-backend.yaml` dans `micro` (commande ci-dessous). Le début du fichier ressemble à ce squelette : remplacez chaque `???`, sans toucher à l'indentation.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  labels:
+    app: campus-backend
+spec:
+  replicas: ???                 # nombre de copies du Pod
+  strategy:
+    type: RollingUpdate         # mise à jour progressive
+    rollingUpdate:
+      maxSurge: 1               # au plus 1 Pod en plus pendant la mise à jour
+      maxUnavailable: ???       # jamais moins de 2 Pods prêts
+  selector:
+    matchLabels:
+      app: ???                  # le Deployment gère les Pods qui portent cette étiquette
+  template:                     # modèle des Pods
+    metadata:
+      labels:
+        app: campus-backend
+    spec:
+      containers:
+      - name: campus-backend
+        image: regaieg/campus:backend-1.0.0
+        …
+```
 
 **Terminal `lab`**
 
@@ -157,7 +213,13 @@ cat 2-postgres-dev.yaml
 # Crée la base et son Service
 kubectl apply -n campus-dev -f 2-postgres-dev.yaml
 
-# Crée l'API du Campus (2 copies)
+# Ouvre le fichier de l'API : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro 3-backend.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' 3-backend.yaml
+
+# Crée l'API du Campus
 kubectl apply -n campus-dev -f 3-backend.yaml
 
 # Attend que les 2 copies de l'API soient prêtes (3 min au plus)
@@ -166,6 +228,15 @@ kubectl rollout status deployment/campus-backend -n campus-dev --timeout=180s
 # Liste les Deployments, leurs ReplicaSets et leurs Pods
 kubectl get deployment,replicaset,pods -n campus-dev
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le `selector` d'un Deployment doit reprendre **exactement** l'étiquette écrite dans `template.metadata.labels` : sinon, `kubectl apply` refuse le fichier.
+* `maxUnavailable` compte des Pods : la valeur cherchée est un nombre.
+* Si `rollout status` ne se termine pas, relisez votre fichier : `kubectl apply` affiche l'erreur.
+
+</details>
 
 Résultat attendu : `successfully rolled out`, puis `campus-backend 2/2`, `campus-postgres 1/1`, un ReplicaSet par Deployment et 3 Pods `Running`.
 
@@ -176,21 +247,28 @@ Les deux copies de l'API créent en même temps les tables de la base neuve : l'
 
 </div>
 
-**Résumé :** vous passez l'API à 3 copies. Le Deployment crée la copie manquante.
+**b) Objectif :** passer l'API à trois copies, et voir le Deployment créer la copie manquante.
 
 **Terminal `lab`**
 
 ```bash
-# Passe l'API à 3 copies
-kubectl scale deployment campus-backend -n campus-dev --replicas=3
+# À compléter : passe l'API à 3 copies
+kubectl ___ deployment campus-backend -n campus-dev --replicas=3
 
 # Liste les Pods de l'API (étiquette app=campus-backend)
 kubectl get pods -n campus-dev -l app=campus-backend
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Changer le nombre de copies, c'est changer l'**échelle** du Deployment : le verbe en porte le nom anglais.
+
+</details>
+
 Résultat attendu : 3 Pods `campus-backend-…`, dont un tout neuf (colonne `AGE`).
 
-**Résumé :** vous déployez par erreur une image qui n'existe pas. Les anciens Pods continuent de servir ; vous revenez en arrière.
+**c) Objectif :** survivre à une mauvaise image : les anciens Pods continuent de servir, puis vous revenez à la version précédente.
 
 **Terminal `lab`**
 
@@ -204,12 +282,19 @@ kubectl get pods -n campus-dev -l app=campus-backend
 # Affiche l'historique des versions du Deployment
 kubectl rollout history deployment/campus-backend -n campus-dev
 
-# Revient à la version précédente
-kubectl rollout undo deployment/campus-backend -n campus-dev
+# À compléter : revient à la version précédente
+kubectl rollout ___ deployment/campus-backend -n campus-dev
 
 # Affiche l'image utilisée maintenant (colonne IMAGES)
 kubectl get deployment campus-backend -n campus-dev -o wide
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `rollout status` suit un déploiement, `rollout history` liste les versions. Pour **annuler** le dernier changement, le mot anglais est celui de « défaire ».
+
+</details>
 
 <details class="example" markdown>
 <summary><strong>Résultat attendu</strong></summary>
@@ -241,15 +326,39 @@ campus-backend   3/3     …   regaieg/campus:backend-1.0.0
 
 ---
 
-## Exercice 3 : Un Service et son nom DNS (10 min)
+## Exercice 3 : Un Service et son nom DNS
 
-**Résumé :** vous créez le Service `campus-backend` devant les Pods de l'API, puis vous regardez les adresses qu'il a choisies.
+**a) Objectif :** donner à l'API un nom et une adresse stables, le Service `campus-backend`, et voir quels Pods il a trouvés.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `app: ???` (sous `selector`) | l'étiquette des Pods de l'API, celle de l'exercice 2 |
+| `targetPort: ???` | le port sur lequel le conteneur de l'API écoute (`containerPort` dans `3-backend.yaml`) |
+
+**À faire :** ouvrez `4-service-backend.yaml` dans `micro`. Le fichier ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-backend          # nom DNS dans le cluster : campus-backend
+spec:
+  type: ClusterIP               # joignable seulement depuis le cluster
+  selector:
+    app: ???                    # choisit les Pods qui portent cette étiquette
+  ports:
+  - port: 8080                  # port du Service
+    targetPort: ???             # port du conteneur
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le fichier du Service
-cat 4-service-backend.yaml
+# Ouvre le fichier du Service : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro 4-service-backend.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' 4-service-backend.yaml
 
 # Crée le Service
 kubectl apply -n campus-dev -f 4-service-backend.yaml
@@ -257,13 +366,21 @@ kubectl apply -n campus-dev -f 4-service-backend.yaml
 # Affiche le Service et son adresse interne (CLUSTER-IP)
 kubectl get service campus-backend -n campus-dev
 
-# Affiche les adresses des Pods derrière le Service
-kubectl get endpoints campus-backend -n campus-dev
+# À compléter : affiche les adresses des Pods que le Service a trouvés derrière lui
+kubectl get ___ campus-backend -n campus-dev
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un Service sans Pod derrière ne répond pas : c'est presque toujours un `selector` qui ne correspond à aucune étiquette.
+* La liste des adresses réelles derrière un Service s'appelle ses **points de terminaison**, en anglais (au pluriel).
+
+</details>
 
 Résultat attendu : un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière.
 
-**Résumé :** depuis un Pod « outil », vous appelez l'API **par son nom**. N'importe quel Pod du cluster peut le faire.
+**b) Objectif :** appeler l'API **par son nom** depuis un autre Pod, et mesurer que n'importe quel Pod du cluster peut le faire.
 
 **Terminal `lab`**
 
@@ -274,9 +391,17 @@ kubectl run outil -n campus-dev --image=curlimages/curl:8.11.1 --command -- slee
 # Attend que le Pod outil soit prêt
 kubectl wait --for=condition=Ready pod/outil -n campus-dev
 
-# Depuis le Pod outil, appelle l'API par le nom du Service
-kubectl exec outil -n campus-dev -- curl -s campus-backend:8080/api/dashboard
+# À compléter : depuis le Pod outil, appelle l'API par le NOM du Service (pas par une adresse IP)
+kubectl exec outil -n campus-dev -- curl -s ___:8080/api/dashboard
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Dans le cluster, le **nom** d'un Service devient un nom DNS : un Pod du même namespace l'appelle simplement par ce nom.
+* Ce nom est écrit dans `metadata.name` du fichier du Service.
+
+</details>
 
 Résultat attendu : `{"departments":3,"publishedOffers":3,…}` : les données du Campus, lues sans aucune autorisation.
 
@@ -289,15 +414,40 @@ Résultat attendu : `{"departments":3,"publishedOffers":3,…}` : les données d
 
 ---
 
-## Exercice 4 : Ouvrir le frontend hors du cluster (10 min)
+## Exercice 4 : Ouvrir le frontend hors du cluster
 
-**Résumé :** vous déployez le frontend (2 copies) avec un Service NodePort sur le port 30088, puis vous l'appelez depuis la machine.
+**a) Objectif :** ouvrir le site du Campus hors du cluster, sur le port 30088 de la machine.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `type: ???` | le type de Service qui ouvre un port **sur le nœud** |
+| `nodePort: ???` | le port ouvert sur le nœud, celui que la suite de l'exercice appelle |
+
+**À faire :** ouvrez `5-frontend.yaml` dans `micro`. Le Deployment du frontend est complet ; le Service, à la fin du fichier, ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-frontend
+spec:
+  type: ???                     # ouvre un port sur le nœud
+  selector:
+    app: campus-frontend
+  ports:
+  - targetPort: 8080            # 1. port du conteneur
+    port: 80                    # 2. port du Service, pour les autres Pods
+    nodePort: ???               # 3. port ouvert sur le nœud (plage 30000-32767)
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le fichier du frontend (Deployment et Service NodePort)
-cat 5-frontend.yaml
+# Ouvre le fichier du frontend : remplacez les deux ??? du Service, puis Ctrl+S et Ctrl+Q
+micro 5-frontend.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' 5-frontend.yaml
 
 # Crée le frontend et son Service
 kubectl apply -n campus-dev -f 5-frontend.yaml
@@ -315,9 +465,17 @@ curl -s localhost:30088 | grep title
 curl -s localhost:30088/api/dashboard
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Quatre types d'ouverture, du plus fermé au plus ouvert : ClusterIP, celui qui ouvre un port sur le nœud, LoadBalancer, puis l'Ingress.
+* Le port du nœud est choisi entre 30000 et 32767 : la commande `curl` de ce bloc vous le donne.
+
+</details>
+
 Résultat attendu : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1.
 
-**Résumé :** vous regardez sur quelles adresses le port 30088 est ouvert.
+**b) Objectif :** découvrir sur quelles adresses de la machine ce port est ouvert.
 
 **Terminal `lab`**
 
@@ -328,11 +486,43 @@ sudo ss -tlnp | grep 30088
 
 Résultat attendu : `*:30088` (ou `0.0.0.0:30088`) : **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
 
+**c) Objectif :** voir le Campus dans le navigateur de votre PC **sans ouvrir le port du frontend** au pare-feu : un tunnel SSH réutilise la seule porte ouverte, le port 22.
+
+```text
+ PC : navigateur ── http://localhost:8080 ══ tunnel SSH (port 22) ══►  lab : localhost:<port du frontend> ─► Campus
+```
+
+**PC (PowerShell)** (nouvelle fenêtre ; laissez-la ouverte : le tunnel vit tant qu'elle vit)
+
+```powershell
+# À compléter : relie le port 8080 du PC au port du frontend sur lab (-N : pas de terminal, la fenêtre reste muette)
+ssh -N -L 8080:localhost:___ lab
+```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `-L port_du_PC:localhost:port_sur_lab` : à droite, le port que le Service du frontend ouvre sur le nœud. C'est celui que vous avez appelé avec `curl` au début de cet exercice.
+* `Address already in use` : le port 8080 du PC est pris. Utilisez `-L 18080:localhost:…`, puis <http://localhost:18080>.
+
+</details>
+
+**Navigateur (PC)**
+
+1. Ouvrez <http://localhost:8080> : la page **Campus Summer Portal** s'affiche, avec les chiffres lus dans l'API.
+
+    ![Le Campus Summer Portal dans le navigateur du PC, par le tunnel SSH : départements, offres publiées, candidatures](images/atelier02-01-campus-navigateur.png)
+
+2. Revenez dans la fenêtre du tunnel et fermez-le avec `Ctrl+C`.
+
+Si la page s'affiche sans chiffres, l'API démarre encore : rechargez dans 30 secondes.
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Pour un service de production exposé sur Internet, que préférez-vous au NodePort ? (indice : Ingress, Atelier 07)
 2. Le Service `postgres` est en `ClusterIP`. Pourquoi ne faut-il jamais le passer en NodePort ?
+3. Dans votre entreprise, comment accède-t-on aux interfaces d'administration (base de données, tableau de bord) : port ouvert, VPN, tunnel SSH, bastion ?
 
 </div>
 
@@ -355,12 +545,13 @@ L'Atelier 03 déploie le Campus « tel qu'en production » et liste les risques 
 - [ ] L'API a eu 3 copies, une mauvaise image, puis un retour à `backend-1.0.0`.
 - [ ] Le Pod `outil` a lu `/api/dashboard` par le nom `campus-backend`.
 - [ ] `curl localhost:30088` affiche la page du Campus.
+- [ ] Le Campus s'est affiché dans le navigateur de votre PC, par tunnel SSH.
 
 ---
 
 ## Nettoyage
 
-**Résumé :** vous supprimez le namespace (et tout ce qu'il contient), puis le dossier de l'atelier.
+**Objectif :** remettre la machine propre : le namespace, tout ce qu'il contient, et le dossier de l'atelier.
 
 **Terminal `lab`**
 

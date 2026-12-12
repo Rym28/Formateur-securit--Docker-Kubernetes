@@ -2,5 +2,5 @@
 falcosidekick:
   config:
     webhook:
-      address: http://recepteur-alertes.falco.svc.cluster.local:8080/
-      minimumpriority: critical
+      address: http://???.falco.svc.cluster.local:8080/
+      minimumpriority: ???

@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Backend du Campus : Dockerfile durci (atelier 05)
+
+# --- Étape 1 : construction (Maven et le JDK ne partent pas dans l'image finale) ---
+FROM maven:3.9.11-eclipse-temurin-21 AS build
+WORKDIR /workspace
+COPY pom.xml .
+# Le cache Maven est gardé entre deux constructions, jamais écrit dans une couche
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
+COPY src src
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
+
+# --- Étape 2 : exécution (un JRE minimal, le JAR, rien d'autre) ---
+FROM eclipse-temurin:21-jre-alpine
+# Correctifs publiés depuis la sortie de l'image de base, puis un utilisateur dédié
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 campus && adduser -S -D -H -u 10001 -G campus campus
+WORKDIR /app
+# Le JAR appartient à root : l'application peut le lire, pas le modifier
+COPY --from=build /workspace/target/campus-backend-0.0.1-SNAPSHOT.jar /app/app.jar
+USER 10001:10001
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD wget -q -O- http://127.0.0.1:8080/actuator/health/liveness || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

@@ -5,7 +5,7 @@
 * **Construire** une image durcie : base minimale, build multi-étapes, utilisateur non-root, secret de build, `.dockerignore`.
 * **Lancer** le conteneur avec les bonnes options : lecture seule, sans capabilities, limites, port sur la boucle locale.
 
-> **Programme Dawan CYB102776-F, module 2** « Sécuriser les images, registres et exécutions Docker » · Durée : 65 min
+> **Programme Dawan CYB102776-F, module 2** « Sécuriser les images, registres et exécutions Docker »
 >
 > Points traités : construire des images durcies (surface d'attaque, dépendances, secrets, utilisateurs) · contrôler les options de runtime Docker (capabilities, root, volumes, réseau).
 
@@ -13,9 +13,12 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
-* Comparez avec le **Résultat attendu**, puis répondez aux questions.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau sous la consigne dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
+* Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
+* Répondez enfin aux questions.
 * Les secrets de cet atelier sont **factices** (`FAUX-…`).
 
 </div>
@@ -36,9 +39,9 @@ Une petite API de l'Université Horizon est livrée avec un Dockerfile écrit «
 
 ---
 
-## Étape 0 : Préparer le dossier (2 min)
+## Étape 0 : Préparer le dossier
 
-**Résumé :** vous copiez l'application de démonstration, puis vous créez son fichier `.env` (valeurs factices).
+**Objectif :** préparer l'application de démonstration et le fichier `.env` du développeur (valeurs factices).
 
 **Terminal `lab`**
 
@@ -60,7 +63,7 @@ Résultat attendu : `.env`, `Dockerfile`, `Dockerfile.durci`, `app.py`, `jeton-p
 
 ---
 
-## Exercice 1 : Attaquer l'image de départ (20 min)
+## Exercice 1 : Attaquer l'image de départ
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -70,7 +73,7 @@ Résultat attendu : `.env`, `Dockerfile`, `Dockerfile.durci`, `app.py`, `jeton-p
 
 </div>
 
-**Résumé :** vous lisez le Dockerfile de départ, vous construisez l'image (une à deux minutes), puis vous la mesurez.
+**a) Objectif :** construire l'image de départ et mesurer son état : taille, mauvaises pratiques, failles graves.
 
 **Terminal `lab`**
 
@@ -93,16 +96,16 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 
 Résultat attendu : `1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles.
 
-**Résumé :** vous lisez les secrets comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers de l'image.
+**b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers.
 
 **Terminal `lab`**
 
 ```bash
-# Cherche la clé d'API dans les métadonnées de l'image
-docker inspect atelier04/app:avant | grep API_KEY
+# À compléter : cherche la clé d'API dans les métadonnées de l'image
+docker ___ atelier04/app:avant | grep API_KEY
 
-# Affiche les dernières instructions de construction (on y voit le « rm » du jeton)
-docker history atelier04/app:avant | head -6
+# À compléter : affiche les dernières instructions de construction, couche par couche (on y voit le « rm » du jeton)
+docker ___ atelier04/app:avant | head -6
 
 # Affiche l'utilisateur du conteneur
 docker run --rm atelier04/app:avant whoami
@@ -110,6 +113,14 @@ docker run --rm atelier04/app:avant whoami
 # Affiche le .env embarqué par « COPY . . »
 docker run --rm atelier04/app:avant cat /app/.env
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Une instruction `ENV` est gravée dans les **métadonnées** de l'image : la commande qui affiche tout le détail d'une image ou d'un conteneur les montre en clair.
+* La commande qui liste les couches d'une image porte le nom anglais de l'**historique**.
+
+</details>
 
 <details class="example" markdown>
 <summary><strong>Résultat attendu (extrait)</strong></summary>
@@ -124,7 +135,7 @@ API_KEY=FAUX-cle-api-demo-0000
 
 </details>
 
-**Résumé :** un petit script ouvre l'image couche par couche et y retrouve le jeton « supprimé ».
+**c) Objectif :** prouver qu'un fichier « supprimé » reste lisible dans une couche de l'image.
 
 **Terminal `lab`**
 
@@ -148,7 +159,7 @@ Résultat attendu : `FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien ef
 
 ---
 
-## Exercice 2 : Construire l'image durcie (20 min)
+## Exercice 2 : Construire l'image durcie
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -158,20 +169,84 @@ Résultat attendu : `FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien ef
 
 </div>
 
-**Résumé :** vous lisez le Dockerfile durci et la liste des fichiers à exclure, puis vous installez cette liste en `.dockerignore`.
+**a) Objectif :** compléter le Dockerfile durci (multi-étapes, utilisateur non root) et la liste des fichiers à ne jamais envoyer à Docker.
+
+| Fichier, ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `Dockerfile.durci` : `FROM … AS ???` | le nom de l'étape de **construction** |
+| `Dockerfile.durci` : `COPY --from=???` | la même étape : on n'en garde que l'environnement Python |
+| `Dockerfile.durci` : `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` deux lignes plus haut (numéros) |
+| `dockerignore.durci` : `???` | le fichier du développeur qui contient ses secrets locaux (vous l'avez créé à l'étape 0) |
+
+**À faire :** ouvrez les deux fichiers dans `micro` (commandes ci-dessous). Ils ressemblent à ces squelettes : remplacez chaque `???`.
+
+`Dockerfile.durci`
+
+```dockerfile
+# --- Étape 1 : construction (installe les dépendances dans un environnement virtuel) ---
+FROM python:3.13-alpine3.22 AS ???
+WORKDIR /build
+COPY requirements.txt .
+# Le jeton n'existe que le temps de ce RUN, dans /run/secrets/jeton : il n'entre dans aucune couche
+RUN --mount=type=secret,id=jeton,required=true \
+    echo "Jeton lu : $(wc -c < /run/secrets/jeton) octets (simulation)" \
+ && python -m venv /opt/venv \
+ && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# --- Étape 2 : exécution (Python, l'environnement virtuel et app.py, rien d'autre) ---
+FROM python:3.13-alpine3.22
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
+# Applique les correctifs Alpine publiés depuis la fabrication de l'image de base, puis crée l'utilisateur
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+WORKDIR /app
+COPY --from=??? /opt/venv /opt/venv
+COPY app.py .
+USER ???
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "app:app"]
+```
+
+`dockerignore.durci`
+
+```text
+???
+env.demo
+jeton-prive.txt
+Dockerfile*
+.dockerignore
+.git
+__pycache__/
+*.pyc
+secrets/
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le Dockerfile durci (commenté)
-cat Dockerfile.durci
+# Ouvre le Dockerfile durci : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro Dockerfile.durci
 
-# Affiche les fichiers qui ne doivent jamais partir vers Docker
-cat dockerignore.durci
+# Ouvre la liste des fichiers à exclure : remplacez le ???, puis Ctrl+S et Ctrl+Q
+micro dockerignore.durci
+
+# Vérifie qu'il ne reste aucun ??? dans les deux fichiers (deux fois 0)
+grep -c '???' Dockerfile.durci dockerignore.durci
 
 # Installe cette liste sous le nom .dockerignore
 cp dockerignore.durci .dockerignore
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un build multi-étapes donne un **nom** à sa première étape avec `AS` ; l'étape finale y reprend un résultat avec `COPY --from=` suivi de ce même nom.
+* `USER` attend `UID:GID` : regardez les options `-u` et `-g` de la ligne `addgroup … adduser`.
+* Le fichier oublié par `COPY . .` dans l'image de départ, vous l'avez lu à l'exercice 1 avec `cat /app/…`.
+
+</details>
 
 | Dans `Dockerfile.durci` | Ce que ça protège |
 | :--- | :--- |
@@ -183,7 +258,7 @@ cp dockerignore.durci .dockerignore
 | `USER 10001:10001` | l'application ne tourne plus en root |
 | `HEALTHCHECK`, `ENTRYPOINT` en JSON | santé surveillée, serveur de production (gunicorn) |
 
-**Résumé :** vous construisez l'image en donnant le jeton comme **secret de build**, puis vous relancez hadolint.
+**b) Objectif :** construire l'image durcie en prêtant le jeton comme **secret de build**, sans qu'il entre dans une couche.
 
 **Terminal `lab`**
 
@@ -197,7 +272,7 @@ hadolint Dockerfile.durci
 
 Résultat attendu : la construction se termine, puis hadolint n'affiche **rien** (aucune remarque).
 
-**Résumé :** vous regardez l'intérieur de l'image durcie : son contenu, son utilisateur, et vous cherchez le jeton.
+**c) Objectif :** vérifier l'intérieur de l'image durcie : son contenu, son utilisateur, et l'absence du jeton.
 
 **Terminal `lab`**
 
@@ -214,7 +289,7 @@ docker run --rm --entrypoint find atelier04/app:apres / -name "jeton*" 2>/dev/nu
 
 Résultat attendu : `app.py` seul, puis `uid=10001(app) gid=10001(app) groups=10001(app)`, puis **aucune ligne** pour la recherche : le jeton n'est nulle part.
 
-**Résumé :** vous comparez les deux images : taille, utilisateur par défaut, failles graves.
+**d) Objectif :** mesurer le gain : taille, utilisateur par défaut et failles graves des deux images.
 
 **Terminal `lab`**
 
@@ -253,7 +328,7 @@ Le nombre exact varie avec la base de Trivy du jour : il passe de plusieurs cent
 
 ---
 
-## Exercice 3 : Durcir l'exécution (20 min)
+## Exercice 3 : Durcir l'exécution
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -263,7 +338,7 @@ Le nombre exact varie avec la base de Trivy du jour : il passe de plusieurs cent
 
 </div>
 
-**Résumé :** vous lancez l'image de départ comme l'équipe le fait aujourd'hui, et vous regardez son adresse d'écoute.
+**a) Objectif :** lancer l'image de départ comme l'équipe le fait aujourd'hui, et voir sur quelles adresses elle écoute.
 
 **Terminal `lab`**
 
@@ -277,7 +352,7 @@ ss -tln | grep 8081
 
 Résultat attendu : `0.0.0.0:8081` : le port écoute sur toutes les adresses.
 
-**Résumé :** vous regardez ce qu'un attaquant aurait dans ce conteneur : l'utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
+**b) Objectif :** mesurer ce qu'un attaquant aurait dans ce conteneur : son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
 
 **Terminal `lab`**
 
@@ -297,7 +372,7 @@ docker rm -f app-avant
 
 Résultat attendu : `uid=0(root)`, une valeur `CapEff` **non nulle**, et aucune erreur : le code est modifiable.
 
-**Résumé :** vous préparez le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
+**c) Objectif :** ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
 
 **Terminal `lab`**
 
@@ -315,37 +390,46 @@ sudo chown 10001:10001 secrets/cle_api
 sudo chmod 400 secrets/cle_api
 ```
 
-**Résumé :** vous lancez l'image durcie avec toutes les protections. C'est **une seule** commande, écrite sur plusieurs lignes (une option par ligne, expliquée dans le tableau ci-dessous) : copiez-la en entier.
+**d) Objectif :** lancer l'image durcie avec toutes les protections. C'est **une seule** commande, écrite sur plusieurs lignes (une option par ligne, expliquée dans le tableau ci-dessous) : complétez-la, puis copiez-la en entier.
 
 **Terminal `lab`**
 
 ```bash
-# Lance l'image durcie avec toutes les protections
+# À compléter (trois trous) : lance l'image durcie avec toutes les protections
 docker run -d --name app-durcie \
-  --read-only \
+  ___ \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m \
   --cap-drop ALL \
   --security-opt no-new-privileges \
-  --user 10001:10001 \
+  --user ___ \
   --memory 128m \
   --cpus 0.5 \
   --pids-limit 64 \
-  -p 127.0.0.1:8081:8000 \
+  -p ___:8081:8000 \
   -v ~/atelier04/secrets/cle_api:/run/secrets/cle_api:ro \
   -e API_KEY_FILE=/run/secrets/cle_api \
   atelier04/app:apres
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* La racine du conteneur doit être **en lecture seule**, avec seulement `/tmp` inscriptible en mémoire : l'option est sur la slide « Verrouiller le système de fichiers ».
+* `--user` reprend l'utilisateur et le groupe que vous avez écrits dans `USER` du Dockerfile durci.
+* Le port ne doit être joignable que depuis la machine elle-même : quelle adresse écrire devant les deux ports ?
+
+</details>
+
 | Option | Ce qu'elle empêche |
 | :--- | :--- |
-| `--read-only` + `--tmpfs /tmp` | modifier le code ou déposer un outil ; seul `/tmp` est inscriptible, sans exécution |
+| `___` + `--tmpfs /tmp` (racine en lecture seule) | modifier le code ou déposer un outil ; seul `/tmp` est inscriptible, sans exécution |
 | `--cap-drop ALL`, `no-new-privileges` | utiliser les pouvoirs de root, ou en regagner par un programme `setuid` |
-| `--user 10001:10001` | tourner en root, même si l'image l'oubliait |
+| `--user ___` | tourner en root, même si l'image l'oubliait |
 | `--memory`, `--cpus`, `--pids-limit` | affamer la machine (minage, fork bomb) |
-| `-p 127.0.0.1:…` | exposer l'API au réseau |
+| `-p ___:…` | exposer l'API au réseau |
 | `-v …:ro` + `API_KEY_FILE` | lire la clé avec `docker inspect` ou dans `env` |
 
-**Résumé :** vous vérifiez que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
+**e) Objectif :** vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
 
 **Terminal `lab`**
 
@@ -359,7 +443,7 @@ ss -tln | grep 8081
 
 Résultat attendu : `{"cle_api_configuree":true,"service":"atelier04-api","uid":10001}`, puis `127.0.0.1:8081`.
 
-**Résumé :** vous vérifiez que chaque protection tient : aucune capability, code non modifiable, clé absente des variables.
+**f) Objectif :** prouver que chaque protection tient : aucune capability, code non modifiable, clé absente des variables.
 
 **Terminal `lab`**
 
@@ -421,7 +505,7 @@ L'Atelier 05 applique la même démarche au vrai backend du Campus, puis ajoute 
 
 ## Nettoyage
 
-**Résumé :** vous supprimez le conteneur, les deux images et les dossiers de l'atelier.
+**Objectif :** remettre la machine propre : conteneur, images et dossiers de l'atelier supprimés.
 
 **Terminal `lab`**
 

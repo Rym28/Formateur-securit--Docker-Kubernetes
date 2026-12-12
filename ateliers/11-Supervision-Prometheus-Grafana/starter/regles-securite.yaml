@@ -10,15 +10,15 @@ spec:
     rules:
     # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
     - alert: CampusBalayageAPI
-      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[2m])) > 20
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="???"}[2m])) > ???
       for: 30s
       labels:
-        severity: critical
+        severity: ???
       annotations:
         summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
     # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
     - alert: JetonsRefusesAPIServer
-      expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[2m])) > 20
+      expr: sum(increase(authentication_attempts{job="apiserver", result="???"}[2m])) > 20
       for: 30s
       labels:
         severity: warning

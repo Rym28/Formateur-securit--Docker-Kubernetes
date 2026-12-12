@@ -6,6 +6,18 @@
 
 Étape 0 : 3 · Ex. 1 évasion : 10 · Ex. 2 PSA baseline : 12 · Ex. 3 Campus restricted : 20 · Ex. 4 NetworkPolicies : 30 · marge : 5.
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`. Le stagiaire travaille dans `~/atelier07` (copie du dossier de l'atelier).
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 2 | `kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline` |
+| 3 | `backend-durci.yaml` : `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]` |
+| 4 | `netpol-03-base.yaml` : `policyTypes: ["Egress"]` (backend-sortie), `["Ingress"]` (postgres), `app.kubernetes.io/name: campus-backend` |
+
+Erreurs fréquentes : `drop: ALL` sans crochets (`cannot unmarshal string into … []Capability`) ; `Egress` et `Ingress` inversés (le Campus renvoie 500 : la base reste injoignable).
+
 ## Réponses
 
 **Exercice 1**

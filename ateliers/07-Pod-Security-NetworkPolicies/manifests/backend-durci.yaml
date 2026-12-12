@@ -28,7 +28,7 @@ spec:
       serviceAccountName: campus-backend
       automountServiceAccountToken: false
       securityContext:
-        runAsNonRoot: true
+        runAsNonRoot: ???
         runAsUser: 10001
         runAsGroup: 10001
         seccompProfile:
@@ -48,10 +48,10 @@ spec:
                   name: campus-postgres-secret
                   key: POSTGRES_PASSWORD
           securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: ???
+            readOnlyRootFilesystem: ???
             capabilities:
-              drop: ["ALL"]
+              drop: ???
           resources:
             requests:
               cpu: 250m

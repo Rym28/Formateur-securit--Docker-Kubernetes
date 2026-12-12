@@ -3,7 +3,6 @@
 ### Objectifs Pédagogiques :
 * **Créer** votre machine de lab `lab` en **une commande**, depuis **AWS CloudShell** : Docker, un cluster **k3s** par défaut et les outils de la formation.
 * **Vous y connecter** depuis CloudShell et depuis votre PC, avec le raccourci `ssh lab`.
-* **Ouvrir** une application du cluster dans votre navigateur par un **tunnel SSH**, sans ouvrir de port.
 * **Maîtriser** son coût : arrêt le soir, reprise le matin, suppression en fin de formation.
 
 > Programme Dawan CYB102776-F : préparation de l'environnement des ateliers 01 à 14 (aucun module) · Durée : 20 min, dont 3 min d'installation automatique
@@ -26,8 +25,7 @@
 | :--- | :--- | :--- | :--- |
 | Exercice 1 | Navigateur, puis CloudShell | Ouvrir CloudShell, lancer **une** commande qui crée `lab` | 8 min |
 | Exercice 2 | CloudShell, puis PC | Vérifier `lab`, puis s'y connecter depuis le PC | 7 min |
-| Exercice 3 | `lab`, puis PC | Afficher le Campus dans le navigateur par un tunnel SSH | 5 min |
-| Chaque soir et matin | CloudShell | `bash ~/lancer-lab.sh --stop`, puis `bash ~/lancer-lab.sh --ip-pc …` | 1 min |
+| Chaque soir et matin | CloudShell | `bash ~/lancer-lab.sh --stop`, puis `bash ~/lancer-lab.sh` | 1 min |
 
 ```text
  Navigateur ─► AWS CloudShell ── lancer-lab.sh ──► crée, arrête, redémarre, supprime
@@ -61,32 +59,27 @@ La machine consomme vos crédits AWS tant qu'elle tourne : arrêtez-la **chaque 
 **Navigateur**
 
 1. Sur **AWS Academy** : votre cours **Learner Lab** → **Modules** → **Launch AWS Academy Learner Lab**.
-2. Cliquez sur **Start Lab** et attendez que le voyant passe au **vert** (1 à 2 min).
+
+    ![AWS Academy : menu Modules, puis Launch AWS Academy Learner Lab](images/atelier00-01-modules.png)
+
+2. Cliquez sur **Start Lab** et attendez que le voyant **AWS** passe au **vert** (1 à 2 min).
+
+    ![Learner Lab : bouton Start Lab, voyant AWS vert](images/atelier00-02-start-lab-voyant-vert.png)
+
 3. Cliquez sur **AWS**, à gauche du voyant : la console AWS s'ouvre dans un nouvel onglet.
 4. En haut à droite, vérifiez la région : **N. Virginia** (`us-east-1`).
 5. Cliquez sur l'icône **CloudShell** (`>_`) dans la barre du haut. Un terminal s'ouvre en bas de la page (invite `~ $`).
 
-### Étape 2 : Noter l'adresse de votre PC
+### Étape 2 : Créer la machine
 
-**Résumé :** seules les adresses connues pourront se connecter à `lab` : CloudShell (automatique) et votre PC.
-
-**Navigateur**
-
-1. Ouvrez <https://checkip.amazonaws.com>.
-2. Notez l'adresse affichée, par exemple `203.0.113.25`.
-
-### Étape 3 : Créer la machine
-
-**Résumé :** vous lancez la création. Remplacez `<IP_DE_VOTRE_PC>` par l'adresse notée. Dans CloudShell, collez avec `Ctrl+Maj+V`.
+**Résumé :** vous lancez la création. Dans CloudShell, collez avec `Ctrl+Maj+V`.
 
 **AWS CloudShell**
 
 ```bash
 # Crée la machine « lab » et installe Docker, k3s et les outils de la formation (environ 4 min)
-curl -fsSL https://raw.githubusercontent.com/Rym28/-Dawan-Formation-S-curit-Docker-Et-Kubernetes/main/ateliers/00-Environnement-k3s/scripts/lancer-lab.sh | bash -s -- --ip-pc <IP_DE_VOTRE_PC>
+curl -fsSL https://raw.githubusercontent.com/Rym28/-Dawan-Formation-S-curit-Docker-Et-Kubernetes/main/ateliers/00-Environnement-k3s/scripts/lancer-lab.sh | bash
 ```
-
-Avec l'adresse de l'exemple, la fin de la commande serait : `… | bash -s -- --ip-pc 203.0.113.25`.
 
 **Laissez CloudShell ouvert** pendant ces 4 minutes : les étapes `[1/5]` à `[5/5]` défilent, puis l'installation sur `lab` (`1/9` à `9/9`).
 
@@ -96,9 +89,9 @@ Avec l'adresse de l'exemple, la fin de la commande serait : `… | bash -s -- --
 ```text
 ==> [1/5] Accès AWS (région us-east-1) et recherche de la machine « lab »
     aucune machine « lab » pour le moment
-==> [2/5] Pare-feu : SSH seulement, depuis des adresses connues
+==> [2/5] Pare-feu : SSH seulement (port 22), clé obligatoire
     CloudShell autorisé (3.236.x.x)
-    votre PC autorisé (203.0.113.25)
+    SSH ouvert à toute adresse : clé SSH obligatoire, mot de passe et root refusés
 ==> [3/5] Création de la machine (t3.large, Ubuntu 24.04, 50 Gio)
     lab : i-0abc…, adresse fixe 52.86.230.17
 ==> [4/5] Raccourci « ssh lab » dans CloudShell
@@ -124,7 +117,7 @@ Avec l'adresse de l'exemple, la fin de la commande serait : `… | bash -s -- --
 
 Ce que la commande a mis en place :
 
-* un pare-feu qui n'ouvre que le **port 22**, pour CloudShell et votre PC ;
+* un pare-feu qui n'ouvre que le **port 22** ; la connexion exige une **clé SSH** (celle que le script a créée dans CloudShell, et `labsuser.pem` sur votre PC) : mot de passe et root sont refusés. Vous n'avez rien à refaire si l'adresse de votre PC change ;
 * une VM **sans rôle IAM** (compromise, elle ne donne aucun droit sur AWS), avec une adresse IP fixe ;
 * Docker, k3s `v1.37.3+k3s1`, Helm, Trivy, hadolint, kubesec, Checkov, yq ;
 * `~/.kube/config` (mode 600), qui donne **tous les droits** sur le cluster ;
@@ -136,10 +129,9 @@ Ce que la commande a mis en place :
 | Message | Que faire |
 | :--- | :--- |
 | `AWS refuse l'accès` | La session du Learner Lab est arrêtée : **Start Lab**, rouvrez CloudShell, relancez la commande. |
-| `--ip-pc attend une adresse IPv4` | Vous avez laissé `< >` ou une faute dans l'adresse. Recopiez-la depuis checkip. |
 | `adresse IP fixe refusée (5 au plus par compte)` | Le compte a déjà 5 adresses fixes : prévenez la formatrice. |
 | CloudShell s'est fermé, ou `l'installation ne s'est pas terminée` | Relancez **la même commande** : elle reprend là où elle en était, sans rien recréer. |
-| `ne répond pas en SSH` | Relancez la commande. Si cela persiste, ajoutez `--ssh-ouvert` à la fin. |
+| `ne répond pas en SSH` | Relancez la commande. Si cela persiste, prévenez la formatrice. |
 
 </details>
 
@@ -191,14 +183,17 @@ Cluster k3s
 Tout est prêt.
 
 NAME                                      READY   STATUS      RESTARTS   AGE
-coredns-…                                 1/1     Running     0          5m
-helm-install-traefik-…                    0/1     Completed   1          5m
-local-path-provisioner-…                  1/1     Running     0          5m
-metrics-server-…                          1/1     Running     0          5m
-svclb-traefik-…                           2/2     Running     0          5m
-traefik-…                                 1/1     Running     0          5m
-…
+coredns-…                                 1/1     Running     0          8m18s
+helm-install-gateway-api-crd-…            0/1     Completed   0          8m18s
+helm-install-traefik-…                    0/1     Completed   0          8m18s
+helm-install-traefik-crd-…                0/1     Completed   0          8m18s
+local-path-provisioner-…                  1/1     Running     0          8m18s
+metrics-server-…                          1/1     Running     0          8m18s
+svclb-traefik-…                           2/2     Running     0          7m52s
+traefik-…                                 1/1     Running     0          7m53s
 ```
+
+Les pods `helm-install-…` en `Completed` sont normaux : ce sont des tâches qui ont installé Traefik et ses définitions, puis se sont terminées.
 
 </details>
 
@@ -215,13 +210,16 @@ Revenez dans CloudShell avec `exit`.
 
 ### Étape 2 : Se connecter depuis votre PC
 
-Les pages web des ateliers s'ouvrent dans **votre** navigateur, par un tunnel SSH qui part de votre PC. Votre PC doit donc pouvoir se connecter à `lab`.
+Les pages web des ateliers (le Campus dès l'Atelier 02, Grafana à l'Atelier 11) s'ouvrent dans **votre** navigateur, par un tunnel SSH qui part de votre PC. Votre PC doit donc pouvoir se connecter à `lab`.
 
 **Résumé :** vous téléchargez la clé de connexion du Learner Lab.
 
 **Navigateur**
 
-1. Dans la page du Learner Lab, cliquez sur **AWS Details** → **Download PEM**.
+1. Dans la page du Learner Lab, cliquez sur **AWS Details** (en haut, à droite de **End Lab**), puis sur **Download PEM**, en face de **SSH key**.
+
+    ![Learner Lab : panneau AWS Details, bouton Download PEM en face de SSH key](images/atelier00-03-aws-details-pem.png)
+
 2. Le fichier `labsuser.pem` arrive dans votre dossier **Téléchargements**.
 
 **Résumé :** vous rangez la clé dans le dossier SSH de votre PC, et vous la protégez.
@@ -258,107 +256,12 @@ Résultat attendu : l'invite devient `ubuntu@lab:~$`. C'est la même machine que
 
 | Message | Que faire |
 | :--- | :--- |
-| `Connection timed out` | L'adresse de votre PC a changé (VPN, partage de connexion) : relancez `bash ~/lancer-lab.sh --ip-pc <NOUVELLE_IP>` dans CloudShell. En attendant, travaillez dans CloudShell. |
+| `Connection timed out` | `lab` est arrêtée (le soir, ou session du Learner Lab expirée) : lancez `bash ~/lancer-lab.sh` dans CloudShell. Un réseau d'entreprise peut aussi bloquer le port 22 en sortie : travaillez alors dans CloudShell. |
 | `UNPROTECTED PRIVATE KEY FILE` | Relancez la ligne `icacls`. |
 | `Permission denied (publickey)` | Le fichier vient d'un autre Learner Lab, ou s'appelle `labsuser (1).pem` : retéléchargez-le et refaites le `Move-Item`. |
 | `Could not resolve hostname lab` | Le bloc `Host lab` n'a pas été ajouté : relancez la ligne `Add-Content`. |
 
 </details>
-
----
-
-## Exercice 3 : Le Campus dans votre navigateur (5 min)
-
-Le Campus est publié sur le port **30080** de `lab`. Ouvrir ce port sur Internet ? Des robots le trouveraient en quelques minutes, avec la base PostgreSQL publiée à côté. On passe donc par un **tunnel SSH**, qui réutilise la seule porte ouverte, le port 22.
-
-```text
- PC : navigateur ── http://localhost:8080 ══ tunnel SSH (port 22) ══►  lab : localhost:30080 ─► Campus
-```
-
-**Résumé :** vous déployez le Campus, vous attendez ses trois pods, puis vous l'interrogez depuis `lab`.
-
-**Terminal `lab`**
-
-```bash
-# Déploie le Campus « tel qu'en production » (volontairement non sécurisé)
-kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
-
-# Attend que les pods du namespace campus soient prêts (3 minutes au plus)
-kubectl wait --for=condition=Ready pods --all -n campus --timeout=180s
-
-# Affiche les pods et les services
-kubectl get pods,svc -n campus
-
-# Interroge la page d'accueil et garde son titre
-curl -s localhost:30080 | grep -i "<title>"
-```
-
-<details class="example" markdown>
-<summary><strong>Résultat attendu</strong></summary>
-
-```text
-pod/campus-backend-…    condition met
-pod/campus-frontend-…   condition met
-pod/campus-postgres-…   condition met
-NAME                                   READY   STATUS    RESTARTS   AGE
-pod/campus-backend-6d9…                1/1     Running   0          75s
-pod/campus-frontend-5c4…               1/1     Running   0          75s
-pod/campus-postgres-7b8…               1/1     Running   0          75s
-
-NAME                      TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
-service/campus-backend    ClusterIP   10.43.120.17    <none>        8080/TCP         75s
-service/campus-frontend   NodePort    10.43.88.201    <none>        8080:30080/TCP   75s
-service/campus-postgres   NodePort    10.43.15.64     <none>        5432:30432/TCP   75s
-  <title>Campus Summer Portal</title>
-```
-
-</details>
-
-<details class="tip" markdown>
-<summary><strong>Indice : <code>kubectl wait</code> expire (<code>timed out</code>)</strong></summary>
-
-Le backend démarre lentement, ou l'image se télécharge encore. Attendez une minute et relancez la commande `kubectl wait`.
-
-</details>
-
-**Résumé :** vous ouvrez le tunnel dans une **seconde** fenêtre PowerShell. Laissez-la ouverte : le tunnel vit tant qu'elle vit.
-
-**PC (PowerShell)** (nouvelle fenêtre)
-
-```powershell
-# Relie le port 8080 du PC au port 30080 de lab (-N : pas de terminal, la fenêtre reste muette)
-ssh -N -L 8080:localhost:30080 lab
-```
-
-**Navigateur**
-
-1. Ouvrez <http://localhost:8080> : la page **Campus Summer Portal** s'affiche.
-2. Revenez dans la fenêtre du tunnel et fermez-le avec `Ctrl+C`.
-
-<details class="tip" markdown>
-<summary><strong>Indice : la page ne s'ouvre pas</strong></summary>
-
-* **`Address already in use`** : le port 8080 de votre PC est déjà pris. Utilisez `ssh -N -L 18080:localhost:30080 lab`, puis <http://localhost:18080>.
-* **La page s'affiche sans données** : le backend démarre encore ; rechargez dans 30 secondes.
-
-</details>
-
-**Résumé :** vous supprimez le Campus : chaque atelier redéploie ce dont il a besoin.
-
-**Terminal `lab`**
-
-```bash
-# Supprime le namespace campus et tout ce qu'il contient
-kubectl delete namespace campus
-```
-
-<div class="admonition question" markdown>
-<p class="admonition-title"><strong>À vous de répondre</strong></p>
-
-1. Citez deux services du Campus qui seraient joignables depuis Internet si l'on ouvrait les ports 30000 à 32767 dans le pare-feu AWS.
-2. Dans votre entreprise, comment accède-t-on aux interfaces d'administration (base de données, tableau de bord) : port ouvert, VPN, tunnel ?
-
-</div>
 
 ---
 
@@ -369,10 +272,10 @@ Ces commandes se tapent dans **AWS CloudShell** (invite `~ $`), **jamais** dans 
 | Quand | Commande (AWS CloudShell) | Effet |
 | :--- | :--- | :--- |
 | Chaque soir | `bash ~/lancer-lab.sh --stop` | Arrête `lab` ; disque, cluster et fichiers sont conservés |
-| Chaque matin | `bash ~/lancer-lab.sh --ip-pc <IP_DE_VOTRE_PC>` | Redémarre `lab`, autorise l'adresse du jour de votre PC, met à jour les ateliers |
+| Chaque matin | `bash ~/lancer-lab.sh` | Redémarre `lab` et met à jour les ateliers |
 | Fin de formation | `bash ~/lancer-lab.sh --destroy` | Supprime `lab`, son adresse IP et son pare-feu : **définitif** |
 
-**Le matin**, dans l'ordre : **Start Lab** (voyant vert) → console **AWS** → **CloudShell** → notez l'adresse de votre PC sur <https://checkip.amazonaws.com> → commande du matin. L'adresse de `lab` ne change pas : rien à modifier sur votre PC. Docker et k3s repartent seuls ; seuls les tunnels SSH et le contenu de `/tmp` sont perdus.
+**Le matin**, dans l'ordre : **Start Lab** (voyant vert) → console **AWS** → **CloudShell** → commande du matin. L'adresse de `lab` ne change pas : rien à modifier sur votre PC. Docker et k3s repartent seuls ; seuls les tunnels SSH et le contenu de `/tmp` sont perdus.
 
 **En fin de formation**, copiez d'abord vos livrables sur votre PC, **puis** supprimez la machine.
 
@@ -386,7 +289,7 @@ scp -r lab:~/livrables .
 <details class="tip" markdown>
 <summary><strong>Indice : <code>~/lancer-lab.sh</code> est introuvable</strong></summary>
 
-Reprenez la commande `curl` de l'exercice 1 en remplaçant seulement la fin : `… | bash -s -- --stop` (ou `--ip-pc <IP_DE_VOTRE_PC>`, ou `--destroy`). Elle recrée aussi la copie `~/lancer-lab.sh`.
+Reprenez la commande `curl` de l'exercice 1 en remplaçant seulement la fin : `… | bash -s -- --stop` (ou rien pour le matin, ou `--destroy`). Elle recrée aussi la copie `~/lancer-lab.sh`.
 
 </details>
 
@@ -394,11 +297,11 @@ Reprenez la commande `curl` de l'exercice 1 en remplaçant seulement la fin : `�
 
 ## À retenir
 
-* `lab` n'expose **que SSH** (clé + adresses IP filtrées) ; les pages web passent par un **tunnel SSH**.
+* `lab` n'expose **que SSH**, avec **clé obligatoire** (ni mot de passe, ni root) ; les pages web passent par un **tunnel SSH**.
 * Un port ouvert sur Internet est trouvé en **minutes** par des robots : on n'expose que le strict nécessaire.
 * Le cluster est un **k3s par défaut** : sans chiffrement des Secrets ni journal d'audit (Ateliers 06 et 10).
 * `~/.kube/config` donne **tous les droits** sur le cluster : jamais copié ni versionné.
-* Dans CloudShell : `bash ~/lancer-lab.sh --stop` le soir, `--ip-pc <IP>` le matin, `--destroy` à la fin.
+* Dans CloudShell : `bash ~/lancer-lab.sh --stop` le soir, `bash ~/lancer-lab.sh` le matin, `--destroy` à la fin.
 
 ---
 
@@ -407,8 +310,6 @@ Reprenez la commande `curl` de l'exercice 1 en remplaçant seulement la fin : `�
 - [ ] Dans CloudShell, la création s'est terminée par `==> Environnement prêt.`, et vous avez noté l'adresse de `lab`.
 - [ ] `ssh lab` ouvre une session `ubuntu@lab`, depuis CloudShell **et** depuis votre PC.
 - [ ] `verifier-lab.sh` se termine par `Tout est prêt.`
-- [ ] Le Campus s'est affiché à l'adresse `http://localhost:8080`, par tunnel SSH.
-- [ ] Le namespace `campus` a été supprimé.
 
 ---
 

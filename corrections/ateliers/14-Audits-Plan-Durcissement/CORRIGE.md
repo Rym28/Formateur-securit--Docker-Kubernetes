@@ -8,6 +8,19 @@
 
 Scripts de l'atelier : `etat-securite.sh` (indicateurs), `lancer-kube-bench.sh <sortie>` (télécharge kube-bench v0.17.0 la première fois, profil `k3s-cis-1.11`, affiche le bilan), `scanner-images.sh` (`trivy k8s` en arrière-plan vers `trivy-campus.txt`). Fichiers : `30-cis.yaml` (copié dans `/etc/rancher/k3s/config.yaml.d/`), `patch-clusterip.json` (quick win A).
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`.
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 2 | `30-cis.yaml` : `kube-apiserver-arg+:` et `service-account-extend-token-expiration=false` |
+| 3 A | `patch-clusterip.json` : `"value": "ClusterIP"` |
+| 3 B | `kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite` |
+| 3 C | `kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": false}'` |
+
+Erreurs fréquentes : `kube-apiserver-arg:` sans `+` (k3s redémarre, mais les arguments de l'audit de l'atelier 10 sont remplacés : plus de journal d'audit) ; `"false"` entre guillemets dans le patch (`cannot unmarshal string into … bool`).
+
 ## Valeurs mesurées (lab du 11/12/2026)
 
 * `etat-securite.sh` : 4/11 au départ, 7/11 après les quick wins.

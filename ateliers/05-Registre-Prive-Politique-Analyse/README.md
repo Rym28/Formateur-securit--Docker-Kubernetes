@@ -6,7 +6,7 @@
 * **Poser** une barrière d'analyse qui bloque une image vulnérable, et **produire** son inventaire (SBOM).
 * **Rédiger** la politique d'analyse d'images de votre équipe.
 
-> **Programme Dawan CYB102776-F, module 2** « Sécuriser les images, registres et exécutions Docker » · **atelier fil rouge du module** · Durée : 65 min
+> **Programme Dawan CYB102776-F, module 2** « Sécuriser les images, registres et exécutions Docker » · **atelier fil rouge du module**
 >
 > Points traités : registre sécurisé (authentification, autorisation, scan de vulnérabilités) · scans d'images dans la chaîne CI/CD · politique d'analyse d'images.
 
@@ -14,9 +14,12 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez **deux terminaux** sur votre machine : `ssh lab` (Atelier 00). La construction du backend dure quelques minutes.
-* **Tout est donné**, sauf le livrable : `~/livrables/POLITIQUE-ANALYSE-IMAGES.md`. Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
-* Comparez avec le **Résultat attendu**, puis répondez aux questions.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans le Dockerfile et le fichier YAML, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
+* Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
+* Le livrable `~/livrables/POLITIQUE-ANALYSE-IMAGES.md` est rédigé par vous.
 * Le registre écoute sur `127.0.0.1` seulement, sans TLS : acceptable pour un lab. **En production, TLS est obligatoire.**
 
 </div>
@@ -35,9 +38,9 @@ Le backend Spring Boot du Campus est construit par un Dockerfile minimal : JRE c
 
 ---
 
-## Étape 0 : Préparer le dossier (3 min)
+## Étape 0 : Préparer le dossier
 
-**Résumé :** vous déployez le Campus de départ, puis vous créez vos dossiers de travail.
+**a) Objectif :** remettre le Campus dans son état de départ et créer vos dossiers de travail.
 
 **Terminal `lab`**
 
@@ -49,7 +52,7 @@ kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 mkdir -p ~/atelier05 ~/livrables
 ```
 
-**Résumé :** vous copiez le code du backend et les fichiers de l'atelier, puis le modèle du livrable (sans écraser une version déjà commencée).
+**b) Objectif :** récupérer le code du backend, les fichiers de l'atelier et le modèle du livrable (sans écraser une version déjà commencée).
 
 **Terminal `lab`**
 
@@ -74,7 +77,7 @@ Résultat attendu : un Dockerfile court. Repérez ce qui manque : `USER`, image 
 
 ---
 
-## Exercice 1 : Durcir le Dockerfile du backend (20 min)
+## Exercice 1 : Durcir le Dockerfile du backend
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -83,11 +86,42 @@ Résultat attendu : un Dockerfile court. Repérez ce qui manque : `USER`, image 
 
 </div>
 
-**Résumé :** vous gardez l'ancien Dockerfile, vous installez le Dockerfile durci, puis vous lancez la construction (3 à 5 minutes).
+**a) Objectif :** compléter le Dockerfile durci du backend, l'installer à la place de l'ancien, puis lancer la construction (3 à 5 minutes).
+
+Le Dockerfile durci est presque complet. Dans sa seconde étape, deux valeurs sont à écrire :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `COPY --from=???` | le nom donné à l'étape de **construction** avec `AS`, en tête du fichier |
+| `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` juste au-dessus (numéros `UID:GID`) |
+
+**À faire :** ouvrez `Dockerfile.durci` dans `micro`. Sa seconde étape ressemble à ce squelette : remplacez chaque `???`.
+
+```dockerfile
+# --- Étape 2 : exécution (un JRE minimal, le JAR, rien d'autre) ---
+FROM eclipse-temurin:21-jre-alpine
+# Correctifs publiés depuis la sortie de l'image de base, puis un utilisateur dédié
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 campus && adduser -S -D -H -u 10001 -G campus campus
+WORKDIR /app
+# Le JAR appartient à root : l'application peut le lire, pas le modifier
+COPY --from=??? /workspace/target/campus-backend-0.0.1-SNAPSHOT.jar /app/app.jar
+USER ???
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD wget -q -O- http://127.0.0.1:8080/actuator/health/liveness || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+```
 
 **Terminal `lab`**
 
 ```bash
+# Ouvre le Dockerfile durci : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro Dockerfile.durci
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' Dockerfile.durci
+
 # Renomme l'ancien Dockerfile, pour comparer
 mv backend/Dockerfile backend/Dockerfile.avant
 
@@ -101,7 +135,15 @@ cp dockerignore.durci backend/.dockerignore
 docker build -t campus/backend:1.1.0 backend
 ```
 
-**Résumé :** pendant la construction, dans le **second** terminal, vous comparez les deux Dockerfiles et vous les faites relire par `hadolint`.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Multi-étapes : la première étape porte un nom (`FROM … AS nom`) ; la seconde y reprend le JAR avec `COPY --from=nom`.
+* `USER` attend `UID:GID` : lisez les options `-u` et `-g` de `addgroup` et `adduser`. Vous avez fait la même chose à l'Atelier 04.
+
+</details>
+
+**b) Objectif :** pendant la construction, dans le **second** terminal, mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
 
 **Terminal `lab`** (second terminal)
 
@@ -119,7 +161,7 @@ hadolint backend/Dockerfile.avant
 hadolint backend/Dockerfile
 ```
 
-**Résumé :** toujours dans le second terminal, vous regardez l'image publiée aujourd'hui : son utilisateur et sa taille.
+**c) Objectif :** connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
 
 **Terminal `lab`** (second terminal)
 
@@ -133,7 +175,7 @@ docker images regaieg/campus:backend-1.0.0
 
 Notez l'utilisateur et la taille : vous les comparerez à la nouvelle image.
 
-**Résumé :** une fois la construction finie, vous vérifiez la nouvelle image : utilisateur, et JAR non modifiable.
+**d) Objectif :** vérifier la nouvelle image : utilisateur non root, et JAR non modifiable.
 
 **Terminal `lab`**
 
@@ -147,7 +189,7 @@ docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
 
 Résultat attendu : `uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
 
-**Résumé :** un petit script compte les failles graves qui ont un correctif, dans le **système** (`os`) puis dans les **bibliothèques** (`library`), avant puis après.
+**e) Objectif :** mesurer le gain en failles graves corrigeables, dans le **système** (`os`) puis dans les **bibliothèques** (`library`), avant puis après.
 
 **Terminal `lab`**
 
@@ -185,7 +227,7 @@ Les nombres changent avec la base de Trivy. Le système est propre ; les bibliot
 
 ---
 
-## Exercice 2 : Un registre privé, avec mot de passe (20 min)
+## Exercice 2 : Un registre privé, avec mot de passe
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -195,7 +237,7 @@ Les nombres changent avec la base de Trivy. Le système est propre ; les bibliot
 
 </div>
 
-**Résumé :** vous lancez le registre « tout simple » du collègue, **sans mot de passe**, et l'équipe y pousse son backend.
+**a) Objectif :** reproduire la proposition du collègue : un registre **sans mot de passe**, où l'équipe pousse son backend.
 
 **Terminal `lab`**
 
@@ -210,7 +252,7 @@ docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 ```
 
-**Résumé :** un « attaquant » pousse **son** image (Alpine) sous le même nom et le même tag. Personne ne lui demande qui il est.
+**b) Objectif :** jouer l'attaquant : pousser **sa** propre image sous le même nom et le même tag, sans que personne ne lui demande qui il est.
 
 **Terminal `lab`**
 
@@ -222,7 +264,7 @@ docker tag alpine:3.20 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 ```
 
-**Résumé :** l'équipe retélécharge « son » backend, et regarde ce qu'elle a obtenu. Puis vous arrêtez la démonstration.
+**c) Objectif :** constater ce que l'équipe obtient en retéléchargeant « son » backend, puis arrêter la démonstration.
 
 **Terminal `lab`**
 
@@ -245,7 +287,7 @@ docker rmi 127.0.0.1:5000/campus/backend:1.1.0
 
 Résultat attendu : `NAME="Alpine Linux"`. Le registre n'a demandé l'identité de personne.
 
-**Résumé :** un script lance le registre privé : il crée le compte `campus-ci` avec un mot de passe aléatoire, puis lance le registre durci (comme à l'Atelier 04).
+**d) Objectif :** lancer un registre privé, avec un compte `campus-ci` et un mot de passe aléatoire, et vérifier qu'il refuse les anonymes.
 
 **Terminal `lab`**
 
@@ -262,13 +304,13 @@ curl -s -i http://127.0.0.1:5000/v2/_catalog | head -1
 
 Résultat attendu : `HTTP/1.1 401 Unauthorized` : le registre refuse.
 
-**Résumé :** vous vous connectez au registre avec le compte `campus-ci`, puis vous y poussez le backend.
+**e) Objectif :** se connecter au registre sans exposer le mot de passe, puis y pousser le backend.
 
 **Terminal `lab`**
 
 ```bash
-# Se connecte (le mot de passe est lu dans le fichier, il n'apparaît pas à l'écran)
-docker login 127.0.0.1:5000 -u campus-ci --password-stdin < ~/registre/mdp-campus-ci.txt
+# À compléter : se connecte ; le mot de passe est lu sur l'entrée standard (le fichier), jamais tapé en argument
+docker login 127.0.0.1:5000 -u campus-ci --password-___ < ~/registre/mdp-campus-ci.txt
 
 # Donne au backend son nom dans le registre privé
 docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
@@ -277,15 +319,46 @@ docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un mot de passe passé en argument reste dans l'historique et dans la liste des processus. L'option de `docker login` qui le lit sur l'**entrée standard** se termine par l'abréviation anglaise de *standard input*.
+
+</details>
+
 Résultat attendu : `Login Succeeded`, puis le nom de l'image poussée.
 
-**Résumé :** un script déclare le registre à k3s (fichier `registries.yaml`, avec le mot de passe), puis redémarre k3s. Les pods continuent de tourner.
+**f) Objectif :** apprendre à k3s où tirer les images du registre privé, et avec quel compte. Le script redémarre k3s ; les pods continuent de tourner.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| sous `endpoint:` | l'adresse complète du registre, **en HTTP** (pas de TLS dans ce lab), entre guillemets |
+| `username: ???` | le compte créé par `lancer-registre.sh`, celui de votre `docker login` |
+
+**À faire :** ouvrez `registries.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`. Laissez `MOT_DE_PASSE` : le script le remplacera par le vrai mot de passe.
+
+```yaml
+# Déclaration du registre privé à k3s (atelier 05)
+# Installé dans /etc/rancher/k3s/registries.yaml ; MOT_DE_PASSE est remplacé au moment de l'installation.
+mirrors:
+  "127.0.0.1:5000":
+    endpoint:
+      - "???"                       # boucle locale seulement : pas de TLS dans ce lab
+configs:
+  "127.0.0.1:5000":
+    auth:
+      username: ???
+      password: MOT_DE_PASSE
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le modèle de déclaration (MOT_DE_PASSE sera remplacé)
-cat registries.yaml
+# Ouvre le modèle de déclaration : remplacez les deux ??? (pas MOT_DE_PASSE), puis Ctrl+S et Ctrl+Q
+micro registries.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' registries.yaml
 
 # Affiche le script
 cat declarer-registre-k3s.sh
@@ -294,9 +367,17 @@ cat declarer-registre-k3s.sh
 bash declarer-registre-k3s.sh
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `mirrors` dit à k3s **où** tirer les images de ce registre : une adresse de la forme `http://adresse:port`, celle que vous utilisez depuis le début de l'exercice.
+* `configs` dit **avec quel compte** : le nom qui suit `-u` dans votre `docker login`.
+
+</details>
+
 Résultat attendu : `node/lab condition met`.
 
-**Résumé :** le backend du Campus est maintenant tiré depuis le registre privé.
+**g) Objectif :** faire tirer le backend du Campus depuis le registre privé, et vérifier qu'il tourne en non-root.
 
 **Terminal `lab`**
 
@@ -336,7 +417,7 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 
 ---
 
-## Exercice 3 : Une barrière d'analyse et un inventaire (10 min)
+## Exercice 3 : Une barrière d'analyse et un inventaire
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -346,13 +427,13 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 
 </div>
 
-**Résumé :** vous passez l'image à la barrière : toute faille HIGH ou CRITICAL corrigeable = refus. Vous lisez ensuite son code retour.
+**a) Objectif :** faire passer l'image par une barrière : toute faille grave corrigeable doit la refuser, par un code retour.
 
 **Terminal `lab`**
 
 ```bash
-# La barrière : analyse l'image, rapport écrit dans rapport-trivy.txt
-trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
+# À compléter : la barrière ; seules les failles graves (deux niveaux) bloquent, et un refus doit rendre un code d'erreur
+trivy image -q --scanners vuln --severity ___ --ignore-unfixed --exit-code ___ campus/backend:1.1.0 > rapport-trivy.txt
 
 # Affiche le code retour de la commande précédente (0 = accepté, 1 = refusé)
 echo $?
@@ -361,9 +442,17 @@ echo $?
 grep "^Total" rapport-trivy.txt
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Les niveaux CVSS qui **bloquent**, d'après le cours : les deux plus graves, en majuscules, séparés par une virgule sans espace.
+* Sans `--exit-code`, Trivy rend toujours 0 : ce n'est qu'un rapport. Quel code doit-il rendre pour arrêter un pipeline ?
+
+</details>
+
 Résultat attendu : `1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13.
 
-**Résumé :** vous lisez le modèle d'exception, puis vous produisez l'inventaire de l'image (SBOM) et y cherchez le pilote PostgreSQL.
+**b) Objectif :** lire une exception datée, puis produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
 
 **Terminal `lab`**
 
@@ -371,12 +460,19 @@ Résultat attendu : `1`, puis des totaux non nuls. **L'image est refusée, et c'
 # Affiche le modèle d'exception (justifiée et datée)
 cat trivyignore.exemple
 
-# Produit l'inventaire de l'image, au format CycloneDX
-trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+# À compléter : produit l'inventaire de l'image (SBOM), au format CycloneDX
+trivy image -q --format ___ --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 
 # « Utilisons-nous le pilote PostgreSQL, en quelle version ? »
 grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le format s'écrit en minuscules, en un seul mot : c'est le nom du standard d'inventaire cité dans le commentaire.
+
+</details>
 
 Résultat attendu : des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
 
@@ -389,7 +485,7 @@ Résultat attendu : des lignes `pkg:maven/org.postgresql/postgresql@…` : la ve
 
 ---
 
-## Exercice 4 : Rédiger la politique d'analyse d'images (12 min)
+## Exercice 4 : Rédiger la politique d'analyse d'images
 
 **À faire :** complétez le livrable pour **votre** équipe. Ouvrez-le avec la commande ci-dessous. Appuyez-vous sur ce que vous venez de faire.
 
@@ -432,7 +528,7 @@ micro ~/livrables/POLITIQUE-ANALYSE-IMAGES.md
 
 ## Nettoyage
 
-**Résumé :** un script supprime le registre, sa déclaration à k3s, les images, le Campus et les dossiers de travail. Il garde `~/livrables`.
+**Objectif :** remettre la machine propre (registre, déclaration à k3s, images, Campus, dossiers), en gardant `~/livrables`.
 
 **Terminal `lab`**
 

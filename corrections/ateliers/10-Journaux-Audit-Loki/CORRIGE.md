@@ -6,6 +6,18 @@
 
 Étape 0 : 3 · Ex. 1 : 12 · Ex. 2 : 15 · Ex. 3 : 15.
 
+## Trous à compléter
+
+Politique complète dans `solutions/`.
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 1 | `audit-policy.yaml` : règle 1 `level: Metadata`, règle 2 `level: RequestResponse`, règle 4 `level: None` |
+| 2 | `kubectl get events -A --field-selector type=Warning` |
+| 3 | `bash scripts/requete-loki.sh '{job="k3s-audit"} \|= "porte-derobee"'` |
+
+Erreurs fréquentes : `metadata` en minuscules (k3s ne redémarre pas : `journalctl -u k3s` cite la politique) ; `RequestResponse` sur les Secrets (le mot de passe est recopié en clair dans `audit.log`).
+
 ## Scripts fournis (dossier `starter/`)
 
 | Fichier | Rôle |

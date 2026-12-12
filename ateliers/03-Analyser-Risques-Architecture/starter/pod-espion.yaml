@@ -1,0 +1,13 @@
+# Atelier 03 - Exercice 2 : un Pod « espion », comme celui qu'un attaquant ferait tourner
+# après avoir volé un accès au cluster. Il ne fait rien d'autre qu'attendre : vous l'utilisez
+# pour tester ce que le réseau du Campus laisse passer.
+apiVersion: v1
+kind: ???                      # le type d'objet : la plus petite unité que Kubernetes lance
+metadata:
+  name: espion
+  namespace: ???               # le namespace où tourne le Campus
+spec:
+  containers:
+  - name: outil
+    image: busybox:1.37        # une petite image qui contient nc (test de port)
+    command: ["sleep", "3600"] # attend une heure, sans rien faire

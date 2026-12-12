@@ -6,7 +6,7 @@
 * **Déclencher** des alertes Prometheus sur ces comportements.
 * **Lire** un tableau de bord Grafana orienté sécurité.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · Durée : 60 min
+> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
 >
 > Points traités : centraliser les événements de sécurité (ici, les **métriques** du cluster et des pods) · mettre en place des alertes sur les comportements anormaux (scans, essais d'accès).
 
@@ -14,8 +14,10 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). L'exercice 4 utilise aussi **PowerShell** sur votre PC et votre navigateur.
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * Les « attaques » sont des commandes inoffensives qui **ressemblent** à ce que ferait un intrus.
 
@@ -43,9 +45,9 @@ Les journaux **racontent**, les métriques **comptent** : on repère sur un grap
 
 ---
 
-## Étape 0 : Préparer le Campus et installer la supervision (5 min)
+## Étape 0 : Préparer le Campus et installer la supervision
 
-**Résumé :** vous déployez le Campus, vous copiez les fichiers de l'atelier, puis vous lisez les réglages de la supervision.
+**a) Objectif :** préparer le Campus et les fichiers de l'atelier, et lire les réglages de la supervision.
 
 **Terminal `lab`**
 
@@ -63,7 +65,7 @@ cd ~/atelier11
 cat valeurs-prometheus.yaml
 ```
 
-**Résumé :** vous installez Prometheus et Grafana (chart *kube-prometheus-stack*, version figée) dans un namespace à part, `supervision`. L'installation prend environ une minute.
+**b) Objectif :** installer Prometheus et Grafana (chart *kube-prometheus-stack*, version figée) dans un namespace à part, `supervision` (environ une minute).
 
 **Terminal `lab`**
 
@@ -74,8 +76,14 @@ helm repo add prometheus-community https://prometheus-community.github.io/helm-c
 # Télécharge la liste à jour des charts
 helm repo update
 
+# Tire au hasard le mot de passe admin de Grafana (il n'est écrit dans aucun fichier)
+GRAFANA_MDP="$(openssl rand -base64 18)"
+
 # Installe Prometheus et Grafana, et attend qu'ils soient prêts (6 min au plus)
-helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 94.4.0 -n supervision --create-namespace -f valeurs-prometheus.yaml --wait --timeout 6m
+helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 94.4.0 -n supervision --create-namespace -f valeurs-prometheus.yaml --set grafana.adminPassword="$GRAFANA_MDP" --wait --timeout 6m
+
+# Oublie le mot de passe dans ce terminal : il reste dans le Secret de Grafana
+unset GRAFANA_MDP
 
 # Liste les pods de la supervision
 kubectl get pods -n supervision
@@ -92,9 +100,34 @@ Résultat attendu : 5 pods `Running`, dont `prometheus-kube-prometheus-stack-pro
 
 ---
 
-## Exercice 1 : Collecter les métriques de l'API du Campus (12 min)
+## Exercice 1 : Collecter les métriques de l'API du Campus
 
-**Résumé :** l'API du Campus publie déjà ses chiffres sur `/actuator/prometheus`. Vous les regardez, puis vous lisez le PodMonitor qui demande à Prometheus de les lire.
+**a) Objectif :** faire lire à Prometheus les métriques que l'API du Campus publie déjà : écrire le PodMonitor.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `app.kubernetes.io/name: ???` | l'étiquette des pods de l'API du Campus |
+| `path: ???` | l'adresse où l'API publie ses métriques (la première commande ci-dessous l'appelle) |
+
+**À faire :** ouvrez `podmonitor-campus.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Atelier 11 : demande à Prometheus de lire les métriques de l'API du Campus
+# (Spring Boot Actuator expose /actuator/prometheus sur le port 8080)
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: campus-backend
+  namespace: campus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ???              # les pods de l'API
+  podMetricsEndpoints:
+  - portNumber: 8080                # port du conteneur
+    path: ???                       # adresse des métriques
+    interval: 15s                   # lecture toutes les 15 secondes
+```
 
 **Terminal `lab`**
 
@@ -102,16 +135,27 @@ Résultat attendu : 5 pods `Running`, dont `prometheus-kube-prometheus-stack-pro
 # Affiche 3 lignes des métriques publiées par l'API (compteurs de requêtes)
 kubectl exec -n campus deploy/campus-frontend -- curl -s campus-backend:8080/actuator/prometheus | grep -m3 http_server_requests_seconds_count
 
-# Affiche le PodMonitor (chaque ligne est commentée)
-cat podmonitor-campus.yaml
+# Ouvre le PodMonitor : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro podmonitor-campus.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' podmonitor-campus.yaml
 
 # Crée le PodMonitor
 kubectl apply -f podmonitor-campus.yaml
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un PodMonitor choisit ses pods par **étiquette**, comme un Service : celle de l'API est `campus-backend`… sous quelle clé ? Elle est déjà écrite à gauche.
+* L'adresse des métriques figure dans l'URL de la première commande, après le port 8080.
+
+</details>
+
 Résultat attendu : des lignes `http_server_requests_seconds_count{…status="200",uri="/api/dashboard"…}`, puis `podmonitor.monitoring.coreos.com/campus-backend created`.
 
-**Résumé :** Prometheus prend la nouvelle cible en compte en une à deux minutes. Le script `requete-prometheus.sh` lui pose une question en **PromQL** et affiche une ligne par réponse.
+**b) Objectif :** vérifier en **PromQL** que Prometheus lit bien la nouvelle cible (une à deux minutes ; le script `requete-prometheus.sh` affiche une ligne par réponse).
 
 **Terminal `lab`**
 
@@ -122,9 +166,16 @@ sleep 90
 # Affiche le script (il interroge Prometheus sur le port 30090)
 cat requete-prometheus.sh
 
-# La cible du Campus est-elle lue ? (1 = oui)
-bash requete-prometheus.sh 'up{namespace="campus"}'
+# À compléter : la cible du Campus est-elle lue ? (la métrique qui vaut 1 quand Prometheus joint sa cible)
+bash requete-prometheus.sh '___{namespace="campus"}'
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Pour chaque cible, Prometheus crée lui-même une métrique de deux lettres : 1 si la cible répond, 0 sinon. Son nom veut dire « debout, en marche » en anglais.
+
+</details>
 
 Résultat attendu : une ligne `… job=campus/campus-backend … pod=campus-backend-… => 1`. Relancez la dernière commande si elle n'affiche rien.
 
@@ -137,15 +188,58 @@ Résultat attendu : une ligne `… job=campus/campus-backend … pod=campus-back
 
 ---
 
-## Exercice 2 : Écrire deux règles d'alerte (10 min)
+## Exercice 2 : Écrire deux règles d'alerte
 
-**Résumé :** vous lisez deux règles d'alerte : un **balayage** de l'API du Campus (beaucoup de pages inconnues), et des **essais de jetons** sur l'API server. Puis vous les créez.
+**Objectif :** écrire deux règles d'alerte : un **balayage** de l'API du Campus (beaucoup de pages inconnues), et des **essais de jetons** sur l'API server.
+
+Une alerte = une métrique, une fenêtre, un seuil et une durée. Quatre valeurs sont à écrire :
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| règle 1 : `status="???"` | le code HTTP d'une page **qui n'existe pas** |
+| règle 1 : `> ???` | le seuil : plus de **vingt** réponses de ce type en 2 minutes |
+| règle 1 : `severity: ???` | le niveau le plus grave : un balayage doit réveiller quelqu'un |
+| règle 2 : `result="???"` | le résultat d'une authentification **refusée** |
+
+**À faire :** ouvrez `regles-securite.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Atelier 11 : deux alertes sur des comportements anormaux
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: campus-securite
+  namespace: campus
+spec:
+  groups:
+  - name: campus-securite
+    rules:
+    # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
+    - alert: CampusBalayageAPI
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="???"}[2m])) > ???
+      for: 30s
+      labels:
+        severity: ???
+      annotations:
+        summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
+    # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
+    - alert: JetonsRefusesAPIServer
+      expr: sum(increase(authentication_attempts{job="apiserver", result="???"}[2m])) > 20
+      for: 30s
+      labels:
+        severity: warning
+      annotations:
+        summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche les deux règles (chaque ligne est commentée)
-cat regles-securite.yaml
+# Ouvre les deux règles : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
+micro regles-securite.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' regles-securite.yaml
 
 # Crée les règles
 kubectl apply -f regles-securite.yaml
@@ -156,6 +250,15 @@ sleep 60
 # Affiche l'état des deux règles
 bash alertes.sh
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* La slide « De la métrique à l'alerte : une règle Prometheus » montre une règle complète, avec son code HTTP, son seuil et son niveau.
+* Deux niveaux sont utilisés ici : `warning` (la règle 2) et un niveau plus grave.
+* Les valeurs entre guillemets sont des étiquettes : elles s'écrivent en minuscules, sans espace.
+
+</details>
 
 Résultat attendu : `CampusBalayageAPI => inactive` et `JetonsRefusesAPIServer => inactive` : les règles sont chargées, rien d'anormal pour l'instant.
 
@@ -174,9 +277,9 @@ Résultat attendu : `CampusBalayageAPI => inactive` et `JetonsRefusesAPIServer =
 
 ---
 
-## Exercice 3 : Rejouer deux attaques et voir les alertes (18 min)
+## Exercice 3 : Rejouer deux attaques et voir les alertes
 
-**Résumé :** l'attaquant essaie 30 faux jetons sur l'API server. Le script envoie d'abord un essai, attend 35 secondes, puis envoie les 30 autres.
+**a) Objectif :** jouer un essai de jetons : 30 faux jetons envoyés à l'API server (un premier, puis 30 autres après 35 secondes).
 
 **Terminal `lab`**
 
@@ -193,7 +296,7 @@ bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver"
 
 Résultat attendu : `30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande.
 
-**Résumé :** depuis un pod du cluster, l'attaquant demande 60 adresses d'administration classiques à l'API du Campus (`/admin`, `/.env`, `/backup.sql`…). Elles n'existent pas : réponses 404.
+**b) Objectif :** jouer un balayage : depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus (`/admin`, `/.env`, `/backup.sql`…).
 
 **Terminal `lab`**
 
@@ -210,7 +313,7 @@ bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{stat
 
 Résultat attendu : `Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**.
 
-**Résumé :** vous attendez une minute, puis vous regardez l'état des alertes.
+**c) Objectif :** voir les deux alertes se déclencher.
 
 **Terminal `lab`**
 
@@ -234,9 +337,9 @@ Résultat attendu : `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => 
 
 ---
 
-## Exercice 4 : Le tableau de bord « Campus - Sécurité » (15 min)
+## Exercice 4 : Le tableau de bord « Campus - Sécurité »
 
-**Résumé :** vous créez le tableau de bord. Grafana le charge seul grâce à l'étiquette `grafana_dashboard: "1"`.
+**a) Objectif :** créer le tableau de bord ; Grafana le charge seul grâce à l'étiquette `grafana_dashboard: "1"`.
 
 **Terminal `lab`**
 
@@ -248,7 +351,14 @@ head -12 tableau-securite.yaml
 kubectl apply -f tableau-securite.yaml
 ```
 
-**Résumé :** Grafana et Prometheus écoutent sur `lab` (ports 30300 et 30090), fermés par le pare-feu AWS. Vous ouvrez un **tunnel SSH** depuis votre PC, comme à l'Atelier 00.
+**b) Objectif :** ouvrir Grafana et Prometheus dans votre navigateur par un **tunnel SSH** (ports 30300 et 30090, fermés par le pare-feu AWS), comme à l'Atelier 00.
+
+**Terminal `lab`**
+
+```bash
+# Affiche le mot de passe admin de Grafana, tiré au hasard à l'installation (à copier)
+kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
+```
 
 **PC (PowerShell)**
 
@@ -259,9 +369,12 @@ ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab
 
 **Navigateur (PC)**
 
-1. Ouvrez <http://localhost:3000>. Identifiant `admin`, mot de passe `campus-grafana`.
+1. Ouvrez <http://localhost:3000>. Identifiant `admin`, mot de passe : celui affiché plus haut.
 2. Menu **Dashboards** → **Campus - Sécurité**.
 3. Relancez une attaque de l'exercice 3 dans le terminal `lab`, puis regardez le panneau correspondant monter (rafraîchissement : 30 s).
+
+    ![Tableau Campus - Sécurité dans Grafana : pic de réponses 404 (balayage) et de jetons refusés, pods non prêts par namespace](images/atelier11-01-tableau-campus-securite.png)
+
 4. Ouvrez <http://localhost:9090/alerts> : la page **Alerts** de Prometheus montre vos deux règles et leur état.
 
 | Panneau | Ce qu'il peut trahir |
@@ -274,7 +387,7 @@ ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Le mot de passe de Grafana est dans `valeurs-prometheus.yaml`. Qu'en penser pour un vrai cluster ? (Atelier 06 : Secrets)
+1. Le mot de passe de Grafana a été tiré au hasard, et Grafana n'est joignable que par le tunnel. Pourquoi ne pas simplement ouvrir le port 30300 au pare-feu ? Comment exposeriez-vous Grafana en production ? (Ingress en HTTPS, authentification unique, ou accès réservé au réseau interne)
 2. Choisissez **un** panneau à afficher en permanence dans votre équipe, et justifiez.
 
 </div>
@@ -304,7 +417,7 @@ L'Atelier 12 regarde **à l'intérieur** des conteneurs : Falco détecte un shel
 
 ## Nettoyage
 
-**Résumé :** vous supprimez la supervision (elle consomme de la mémoire), le PodMonitor, les règles et le dossier de l'atelier. Le Campus reste en place.
+**Objectif :** remettre la machine propre (supervision, PodMonitor, règles, dossier), en gardant le Campus.
 
 **Terminal `lab`**
 

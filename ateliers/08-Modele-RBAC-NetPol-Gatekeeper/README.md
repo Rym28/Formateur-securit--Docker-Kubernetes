@@ -5,7 +5,7 @@
 * **Appliquer** ce modèle, puis le **prouver** par un script de 14 contrôles.
 * **Imposer** vos propres règles à l'entrée du cluster avec le contrôleur d'admission Gatekeeper, et **déployer** une règle sans casser la production.
 
-> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes » · **atelier fil rouge du module** · Durée : 70 min
+> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes » · **atelier fil rouge du module**
 >
 > Points traités : modèle de RBAC et de Network Policies d'entreprise · règles imposées par un contrôleur d'admission (Gatekeeper).
 
@@ -13,8 +13,9 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **Livrable :** `~/livrables/MODELE-RBAC-NETPOL.md`. Votre travail : lire les fichiers du modèle, remplir le livrable et le justifier.
 
@@ -41,18 +42,20 @@ L'Université Horizon passe à un **cluster partagé** : une recette, une produc
 
 ---
 
-## Étape 0 : Préparer le cluster partagé (5 min)
+## Étape 0 : Préparer le cluster partagé
 
-**Résumé :** vous créez le cluster partagé (namespaces et comptes, **sans aucun droit**), puis vous copiez le modèle de livrable.
+**a) Objectif :** créer le cluster partagé (namespaces et comptes, **sans aucun droit**) et préparer le livrable.
 
 **Terminal `lab`**
 
 ```bash
-# Se place dans le dossier de l'atelier
-cd ~/formation/ateliers/08-Modele-RBAC-NetPol-Gatekeeper
+# Copie les fichiers de l'atelier dans ~/atelier08 (un essai précédent est remplacé), puis s'y place
+rm -rf ~/atelier08
+cp -r ~/formation/ateliers/08-Modele-RBAC-NetPol-Gatekeeper ~/atelier08
+cd ~/atelier08
 
 # Crée campus-recette, campus-prod, monitoring et les comptes des personas
-bash scripts/preparer-cluster.sh
+bash ~/formation/ateliers/08-Modele-RBAC-NetPol-Gatekeeper/scripts/preparer-cluster.sh
 
 # Crée le dossier des livrables (s'il n'existe pas)
 mkdir -p ~/livrables
@@ -61,7 +64,7 @@ mkdir -p ~/livrables
 cp --update=none starter/MODELE-RBAC-NETPOL.md ~/livrables/
 ```
 
-**Résumé :** vous lancez le script de vérification pour voir le point de départ.
+**b) Objectif :** mesurer le point de départ avec le script de vérification.
 
 **Terminal `lab`**
 
@@ -74,7 +77,7 @@ Résultat attendu : un score bas (`Score : …/14`) : aucun droit, aucun flux n'
 
 ---
 
-## Exercice 1 : Concevoir avant d'appliquer (15 min)
+## Exercice 1 : Concevoir avant d'appliquer
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -84,23 +87,125 @@ Résultat attendu : un score bas (`Score : …/14`) : aucun droit, aucun flux n'
 
 </div>
 
-**Résumé :** vous lisez les trois fichiers du modèle et un rôle prédéfini.
+**Objectif :** traduire la conception en fichiers : compléter les droits et les profils PSA, lire les flux réseau et un rôle prédéfini.
+
+Le modèle se lit dans trois fichiers ; dans deux d'entre eux, quelques choix sont à écrire :
+
+| Fichier, ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `rbac.yaml` : `name: ???` du RoleBinding `lecture` | le rôle prédéfini qui donne la **lecture** de presque tout, **sans les Secrets** |
+| `rbac.yaml` : `verbs: ["???"]` du Role `redemarrage` | le seul verbe dont `kubectl rollout restart` a besoin : il modifie le Deployment (une annotation) |
+| `namespaces.yaml` : `enforce: ???` de `campus-prod` | le profil PSA qui bloque les pods dangereux **sans** casser le backend actuel, qui tourne en root |
+| `namespaces.yaml` : `enforce: ???` de `monitoring` | le profil le plus strict : rien n'y tourne en root |
+
+**À faire :** ouvrez les deux fichiers dans `micro` (commandes ci-dessous). Ils ressemblent à ces squelettes : remplacez chaque `???`.
+
+`manifests/rbac.yaml` (début)
+
+```yaml
+# Atelier 08 : modèle RBAC
+# 1. Développeur : tout en recette (edit), lecture sans Secrets en production (view)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developpeur-edition
+  namespace: campus-recette
+subjects:
+  - { kind: ServiceAccount, name: developpeur, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: edit }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lecture
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: developpeur, namespace: personas }
+  - { kind: ServiceAccount, name: astreinte, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ??? }
+---
+# 2. Astreinte : la lecture ci-dessus, plus « patch » pour kubectl rollout restart
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: redemarrage
+  namespace: campus-prod
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["campus-frontend", "campus-backend", "campus-postgres"]
+    verbs: ["???"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: astreinte-redemarrage
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: astreinte, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: redemarrage }
+…
+```
+
+`manifests/namespaces.yaml`
+
+```yaml
+# Atelier 08 : profils PSA par namespace
+# Le Campus de départ tourne en root (backend) : « restricted » bloquerait ses pods
+# au prochain redémarrage. On impose baseline, on prépare restricted avec warn et audit.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: campus-prod
+  labels:
+    pod-security.kubernetes.io/enforce: ???
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: campus-recette
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    pod-security.kubernetes.io/enforce: ???
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche les droits : un bloc commenté par persona
-cat manifests/rbac.yaml
+# Ouvre les droits : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro manifests/rbac.yaml
 
 # Affiche les flux d'un environnement (servira en recette et en production)
 cat manifests/netpol-campus.yaml
 
-# Affiche le profil Pod Security de chaque namespace
-cat manifests/namespaces.yaml
+# Ouvre les profils Pod Security : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro manifests/namespaces.yaml
+
+# Vérifie qu'il ne reste aucun ??? (deux fois 0)
+grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
 
 # Affiche le début du rôle prédéfini view
 kubectl describe clusterrole view | head -20
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Kubernetes fournit des rôles prédéfinis : `view` (lire), `edit` (modifier, Secrets compris), `admin`. Lequel ne montre pas les Secrets ?
+* `kubectl rollout restart` pose une annotation sur le Deployment : c'est une modification partielle, dont le verbe RBAC est cité dans le commentaire du Role.
+* Les deux profils PSA du cours : le profil de base bloque `privileged` et `hostPath` mais tolère root ; le profil strict refuse root.
+
+</details>
 
 **À faire :** remplissez les parties 2, 3 et 4 du livrable : `micro ~/livrables/MODELE-RBAC-NETPOL.md`.
 
@@ -120,9 +225,9 @@ kubectl describe clusterrole view | head -20
 
 ---
 
-## Exercice 2 : Appliquer le modèle et le prouver (15 min)
+## Exercice 2 : Appliquer le modèle et le prouver
 
-**Résumé :** vous appliquez les droits et les profils PSA, d'abord en simulation.
+**a) Objectif :** appliquer les droits et les profils PSA, en simulant d'abord.
 
 **Terminal `lab`**
 
@@ -134,7 +239,7 @@ kubectl apply --dry-run=server -f manifests/rbac.yaml -f manifests/namespaces.ya
 kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
 ```
 
-**Résumé :** vous appliquez les flux réseau : en recette, en production, puis pour la supervision.
+**b) Objectif :** appliquer les flux réseau : en recette, en production, puis pour la supervision.
 
 **Terminal `lab`**
 
@@ -149,7 +254,7 @@ kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
 kubectl apply -f manifests/netpol-monitoring.yaml
 ```
 
-**Résumé :** vous posez trois questions à RBAC avec `kubectl auth can-i`, en vous faisant passer pour un compte (`--as`).
+**c) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte (`--as`).
 
 **Terminal `lab`**
 
@@ -166,7 +271,7 @@ kubectl auth can-i patch deployments -n campus-prod --as=system:serviceaccount:c
 
 Résultat attendu : `no` trois fois.
 
-**Résumé :** vous relancez les 14 contrôles : droits, flux réseau et profils.
+**d) Objectif :** mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
 
 **Terminal `lab`**
 
@@ -187,7 +292,7 @@ Résultat attendu : `Score : 14/14`.
 
 ---
 
-## Exercice 3 : Interdire l'image `latest` avec Gatekeeper (15 min)
+## Exercice 3 : Interdire l'image `latest` avec Gatekeeper
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -197,7 +302,7 @@ Résultat attendu : `Score : 14/14`.
 
 </div>
 
-**Résumé :** vous installez Gatekeeper avec Helm (une seule copie, nœud unique), puis vous exemptez les namespaces système.
+**a) Objectif :** installer Gatekeeper (une seule copie, nœud unique) et exempter les namespaces système.
 
 **Terminal `lab`**
 
@@ -218,7 +323,30 @@ kubectl rollout status deploy/gatekeeper-controller-manager -n gatekeeper-system
 kubectl apply -f manifests/gatekeeper/config-exemptions.yaml
 ```
 
-**Résumé :** vous lisez la règle « tag obligatoire », vous l'installez, puis vous l'activez en mode `deny` (bloquer).
+**b) Objectif :** installer la règle « tag obligatoire », puis l'activer en mode bloquant.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `enforcementAction: ???` | le mode qui **refuse** l'objet, parmi les trois cités en commentaire |
+
+```yaml
+# Atelier 08 — Politique 1 : activation (Constraint)
+# Constraint = OÙ et COMMENT appliquer la logique du template.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusTagObligatoire
+metadata:
+  name: tag-obligatoire
+spec:
+  enforcementAction: ???              # dryrun | warn | deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    # Pas de « namespaces: » : la règle vaut pour tout le cluster,
+    # sauf les namespaces exclus par la Config (kube-system, gatekeeper-system).
+```
 
 **Terminal `lab`**
 
@@ -232,13 +360,26 @@ kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
 # Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire
 kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
 
-# Active la règle sur campus-prod
+# Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
+micro manifests/gatekeeper/contrainte-tag-obligatoire.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' manifests/gatekeeper/contrainte-tag-obligatoire.yaml
+
+# Active la règle sur le cluster
 kubectl apply -f manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le template (Rego) dit **quoi** vérifier ; la contrainte dit **où** et **comment** : `dryrun` ne fait que compter, `warn` avertit, le troisième mode bloque.
+
+</details>
+
 Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et relancez-la.
 
-**Résumé :** vous testez trois images, en simulation (`--dry-run=server`) : rien n'est créé.
+**c) Objectif :** tester la règle sur trois images, en simulation (`--dry-run=server`) : rien n'est créé.
 
 **Terminal `lab`**
 
@@ -264,7 +405,7 @@ Résultat attendu : `denied the request: [tag-obligatoire] … le tag 'latest' e
 
 ---
 
-## Exercice 4 : Déployer une règle sans casser la production (15 min)
+## Exercice 4 : Déployer une règle sans casser la production
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -274,7 +415,30 @@ Résultat attendu : `denied the request: [tag-obligatoire] … le tag 'latest' e
 
 </div>
 
-**Résumé :** vous installez la règle 2 et l'activez en mode `dryrun` : rien n'est bloqué, l'audit compte les objets qui la violent.
+**a) Objectif :** déployer une règle nouvelle sans risque : rien n'est bloqué, l'audit compte les objets qui la violent.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
+
+```yaml
+# Atelier 08 — Politique 3 : activation, d'abord en mode « dryrun »
+# dryrun : rien n'est bloqué, rien n'est affiché ; l'AUDIT liste les violations
+#          des objets DÉJÀ présents dans le cluster (status.violations).
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusRessourcesObligatoires
+metadata:
+  name: ressources-obligatoires
+spec:
+  enforcementAction: ???
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    namespaces: ["campus-prod"]
+```
 
 **Terminal `lab`**
 
@@ -285,14 +449,24 @@ kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
 # Attend que Gatekeeper crée le type CampusRessourcesObligatoires
 kubectl wait --for=create crd/campusressourcesobligatoires.constraints.gatekeeper.sh --timeout=60s
 
-# Affiche la contrainte : repérez enforcementAction: dryrun
-cat manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+# Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
+micro manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 
 # Active la contrainte en mode dryrun
 kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 ```
 
-**Résumé :** vous attendez un passage de l'audit, puis vous lisez le nombre de violations.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* On ne déploie jamais une règle nouvelle directement en blocage : on mesure d'abord. Le mode cherché est cité dans le commentaire du fichier, et dans l'objectif de ce bloc.
+
+</details>
+
+**b) Objectif :** lire, après un passage de l'audit, le nombre d'objets en faute.
 
 **Terminal `lab`**
 
@@ -306,7 +480,7 @@ kubectl get campusressourcesobligatoires
 
 Résultat attendu : `ressources-obligatoires   dryrun   …` avec un nombre de violations non nul : les objets du Campus de production.
 
-**Résumé :** vous passez la règle en mode `warn`, puis vous testez un pod sans limites : il passe, avec un avertissement.
+**c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
 
 **Terminal `lab`**
 
@@ -334,7 +508,7 @@ Résultat attendu : des lignes `Warning: [ressources-obligatoires] …`, puis `p
 
 </div>
 
-**Résumé :** vous désinstallez Gatekeeper : il gênerait les ateliers suivants.
+**d) Objectif :** désinstaller Gatekeeper, qui gênerait les ateliers suivants.
 
 **Terminal `lab`**
 
@@ -373,7 +547,7 @@ kubectl delete namespace gatekeeper-system
 
 ## Nettoyage
 
-**Résumé :** vous supprimez le modèle et le cluster partagé (Gatekeeper est déjà désinstallé).
+**Objectif :** remettre la machine propre : le modèle, le cluster partagé et le dossier de l'atelier.
 
 **Terminal `lab`**
 
@@ -383,4 +557,7 @@ kubectl delete -f manifests/rbac.yaml --ignore-not-found
 
 # Supprime les namespaces du cluster partagé
 kubectl delete namespace campus-prod campus-recette monitoring personas --ignore-not-found
+
+# Supprime le dossier de l'atelier
+rm -rf ~/atelier08
 ```

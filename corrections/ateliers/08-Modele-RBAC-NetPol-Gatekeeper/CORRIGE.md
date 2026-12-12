@@ -6,6 +6,19 @@
 
 Étape 0 : 5 · Ex. 1 conception : 15 · Ex. 2 application et preuve : 15 · Ex. 3 Gatekeeper, règle `latest` : 15 · Ex. 4 règle 2 `dryrun` → `warn` et désinstallation : 15 · livrable : 5.
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`. Le stagiaire travaille dans `~/atelier08` (copie du dossier de l'atelier).
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 1 | `rbac.yaml` : RoleBinding `lecture` → `name: view` ; Role `redemarrage` → `verbs: ["patch"]` |
+| 1 | `namespaces.yaml` : `campus-prod` → `enforce: baseline` ; `monitoring` → `enforce: restricted` |
+| 3 | `contrainte-tag-obligatoire.yaml` : `enforcementAction: deny` |
+| 4 | `contrainte-ressources-obligatoires.yaml` : `enforcementAction: dryrun` |
+
+Erreurs fréquentes : `enforce: restricted` sur `campus-prod` (les pods du backend, en root, ne redémarrent plus : le script de vérification le signale) ; `name: edit` pour la lecture (le développeur lit alors les Secrets de production : contrôle en échec).
+
 ## Matrice RBAC attendue
 
 | Persona | recette | production | monitoring | cluster | Secrets | exec |

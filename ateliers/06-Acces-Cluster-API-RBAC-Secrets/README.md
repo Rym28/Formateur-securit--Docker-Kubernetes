@@ -6,7 +6,7 @@
 * **Donner** un accès en lecture seule à un développeur, et le **prouver** avec `kubectl auth can-i`.
 * **Chiffrer** les Secrets dans la base de k3s, et le **prouver** en lisant la base.
 
-> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes » · Durée : 70 min
+> **Programme Dawan CYB102776-F, module 3** « Renforcer la sécurité d'un cluster Kubernetes »
 >
 > Points traités : namespaces, RBAC et comptes de service · protéger l'API server, l'accès au cluster et les Secrets.
 
@@ -14,9 +14,12 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
-* Comparez avec le **Résultat attendu**, puis répondez aux questions.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers YAML, remplacez chaque **`???`** : le tableau sous la consigne dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
+* Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
+* Répondez enfin aux questions.
 * L'exercice 4 **redémarre k3s** : les pods continuent de tourner, `kubectl` est indisponible une trentaine de secondes.
 
 </div>
@@ -37,9 +40,9 @@ Lundi matin, l'hébergeur de l'Université Horizon signale 4 000 tentatives de c
 
 ---
 
-## Étape 0 : Préparer le Campus (2 min)
+## Étape 0 : Préparer le Campus
 
-**Résumé :** vous déployez le Campus de départ, attendez qu'il soit prêt, puis vous allez dans le dossier de l'atelier.
+**Objectif :** remettre le Campus dans son état de départ et préparer le dossier de l'atelier.
 
 **Terminal `lab`**
 
@@ -50,13 +53,14 @@ kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 # Attend que toutes ses applications soient prêtes
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 
-# Se place dans le dossier de l'atelier
-cd ~/formation/ateliers/06-Acces-Cluster-API-RBAC-Secrets
+# Copie les fichiers de l'atelier dans ~/atelier06, puis s'y place
+cp -r ~/formation/ateliers/06-Acces-Cluster-API-RBAC-Secrets ~/atelier06
+cd ~/atelier06
 ```
 
 ---
 
-## Exercice 1 : L'API server vue par un attaquant (10 min)
+## Exercice 1 : L'API server vue par un attaquant
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -66,7 +70,7 @@ cd ~/formation/ateliers/06-Acces-Cluster-API-RBAC-Secrets
 
 </div>
 
-**Résumé :** vous regardez où écoutent l'API server (port 6443) et le kubelet (port 10250), puis vous envoyez une requête anonyme, comme un robot.
+**a) Objectif :** voir l'API server comme un robot : où écoutent l'API (6443) et le kubelet (10250), et que répond l'API à une requête anonyme ?
 
 **Terminal `lab`**
 
@@ -83,7 +87,7 @@ curl -sk https://127.0.0.1:6443/api
 
 Résultat attendu : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401`.
 
-**Résumé :** un petit script affiche l'identité contenue dans votre kubeconfig d'administration, et sa date de fin.
+**b) Objectif :** savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
 
 **Terminal `lab`**
 
@@ -107,7 +111,7 @@ Résultat attendu : `subject=O = system:masters, CN = system:admin`, puis `notAf
 
 ---
 
-## Exercice 2 : Le jeton du pod et le binding oublié (23 min)
+## Exercice 2 : Le jeton du pod et le binding oublié
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -117,7 +121,7 @@ Résultat attendu : `subject=O = system:masters, CN = system:admin`, puis `notAf
 
 </div>
 
-**Résumé :** vous voyez le jeton monté dans le backend, puis un script l'utilise, depuis le pod, pour demander les Secrets du système.
+**a) Objectif :** mesurer ce que vaut le jeton monté dans le backend, quand un attaquant l'utilise pour demander les Secrets du système.
 
 **Terminal `lab`**
 
@@ -134,7 +138,7 @@ bash scripts/voler-jeton.sh
 
 Résultat attendu : `ca.crt  namespace  token`, puis `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…`. Le compte `default` n'a pas de droits.
 
-**Résumé :** vous créez le binding « de dépannage », puis vous rejouez la même attaque.
+**b) Objectif :** comprendre l'effet d'un seul binding trop large : créer le binding « de dépannage », puis rejouer l'attaque.
 
 **Terminal `lab`**
 
@@ -148,30 +152,61 @@ bash scripts/voler-jeton.sh
 
 Résultat attendu : la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé du serveur).
 
-**Résumé :** vous détectez le problème comme un auditeur, sans passer par le pod.
+**c) Objectif :** détecter le problème comme un auditeur, sans passer par le pod.
 
 **Terminal `lab`**
 
 ```bash
-# Le compte default de campus peut-il lire les Secrets de kube-system ?
-kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
+# À compléter : le compte de service « default » du namespace campus peut-il lire les Secrets de kube-system ?
+kubectl auth can-i list secrets -n kube-system --as=___
 
 # Liste les bindings qui donnent cluster-admin, et à qui
 kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `--as` emprunte une identité. Un compte de service s'écrit `system:serviceaccount:` suivi du namespace, de deux-points, puis du nom du compte.
+* La slide des commandes kubectl utiles en sécurité montre un exemple complet avec `auth can-i … --as=`.
+
+</details>
+
 Résultat attendu : `yes`, puis une ligne `debug-campus … campus/default`.
 
-**Résumé :** vous corrigez : suppression du binding, et un compte dédié au backend, sans droit et sans jeton monté.
+**d) Objectif :** corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `automountServiceAccountToken: ???` | le backend n'appelle jamais l'API : **aucun** jeton ne doit être monté dans ses pods |
+
+**À faire :** ouvrez `manifests/sa-campus-backend.yaml` dans `micro`. Il ressemble à ce squelette : remplacez le `???`.
+
+```yaml
+# Atelier 06 — Identité dédiée du backend du Campus
+# Le backend n'appelle jamais l'API Kubernetes : son compte de service
+# n'a aucun droit (aucun RoleBinding) et aucun jeton n'est monté dans ses pods.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+automountServiceAccountToken: ???
+```
 
 **Terminal `lab`**
 
 ```bash
-# Supprime le binding
-kubectl delete clusterrolebinding debug-campus
+# À compléter : supprime le binding de dépannage (le type d'objet que vous avez créé plus haut)
+kubectl delete ___ debug-campus
 
-# Affiche le compte dédié (automountServiceAccountToken: false = pas de jeton monté)
-cat manifests/sa-campus-backend.yaml
+# Ouvre le compte dédié : remplacez le ???, puis Ctrl+S et Ctrl+Q
+micro manifests/sa-campus-backend.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' manifests/sa-campus-backend.yaml
 
 # Crée le compte
 kubectl apply -f manifests/sa-campus-backend.yaml
@@ -180,7 +215,15 @@ kubectl apply -f manifests/sa-campus-backend.yaml
 kubectl set serviceaccount deployment campus-backend campus-backend -n campus
 ```
 
-**Résumé :** le compte `default` ne monte plus de jeton non plus ; vous attendez la fin de la mise à jour du backend.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le binding a été créé par `kubectl create clusterrolebinding debug-campus …` : on le supprime avec le même type d'objet.
+* `automountServiceAccountToken` est un interrupteur : il attend `true` ou `false`.
+
+</details>
+
+**e) Objectif :** retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
 
 **Terminal `lab`**
 
@@ -192,7 +235,7 @@ kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToke
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
-**Résumé :** vous vérifiez la correction, et que le Campus fonctionne toujours.
+**f) Objectif :** prouver que la correction tient, et que le Campus fonctionne toujours.
 
 **Terminal `lab`**
 
@@ -219,7 +262,7 @@ Résultat attendu : `No such file or directory`, `no`, puis `HTTP/1.1 200`.
 
 ---
 
-## Exercice 3 : Un accès en lecture seule pour un développeur (15 min)
+## Exercice 3 : Un accès en lecture seule pour un développeur
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -229,19 +272,81 @@ Résultat attendu : `No such file or directory`, `no`, puis `HTTP/1.1 200`.
 
 </div>
 
-**Résumé :** vous créez le compte `dev-lecteur`, son Role de lecture et la liaison, à partir d'un fichier commenté.
+**a) Objectif :** donner à un développeur un accès en lecture seule : le compte `dev-lecteur`, son Role et la liaison.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `kind: ???` (partie 2) | un ensemble de droits valable dans **un seul namespace**, pas dans tout le cluster |
+| `verbs: ???` (première règle) | les **trois** verbes de lecture, entre crochets (la seconde règle vous montre l'écriture) |
+| `name: ???` (sous `subjects`) | le compte qui reçoit les droits : celui créé en partie 1 |
+| `name: ???` (sous `roleRef`) | les droits donnés : le nom du Role de la partie 2 |
+
+**À faire :** ouvrez `starter/rbac-dev-lecteur.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Atelier 06 : accès en lecture seule au namespace campus, pour un développeur
+---
+# 1. L'identité
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-lecteur
+  namespace: campus
+automountServiceAccountToken: false
+---
+# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ???
+metadata:
+  name: lecture-seule
+  namespace: campus
+rules:
+  - apiGroups: [""]                     # groupe « core »
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ???
+  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+# 3. La liaison : qui reçoit ces droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-lecteur-lecture-seule
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: ???
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ???
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le fichier : un compte, un Role de lecture, une liaison
-cat starter/rbac-dev-lecteur.yaml
+# Ouvre le fichier : remplacez les quatre ???, puis Ctrl+S et Ctrl+Q
+micro starter/rbac-dev-lecteur.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' starter/rbac-dev-lecteur.yaml
 
 # Crée les trois objets
 kubectl apply -f starter/rbac-dev-lecteur.yaml
 ```
 
-**Résumé :** vous posez quatre questions à RBAC, au nom du développeur.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* RBAC = **qui** (`subjects`) + **quoi** (le Role : ressources et verbes) + **où** (le namespace), reliés par le RoleBinding.
+* Deux sortes de Role : l'un vaut pour un namespace, l'autre (préfixé *Cluster*) pour tout le cluster. Pour un développeur, le plus petit.
+* Lire, c'est obtenir un objet, lister les objets, et suivre leurs changements : trois verbes anglais, en minuscules.
+
+</details>
+
+**b) Objectif :** vérifier les droits du développeur sans se connecter avec son compte.
 
 **Terminal `lab`**
 
@@ -261,7 +366,7 @@ kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:de
 
 Résultat attendu : `yes`, `no`, `no`, `no`.
 
-**Résumé :** vous jouez le développeur. Le script `kubectl-dev.sh` lance kubectl **sans** votre kubeconfig d'administrateur, avec un jeton de deux heures de `dev-lecteur`.
+**c) Objectif :** jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
 
 **Terminal `lab`**
 
@@ -300,7 +405,7 @@ Error from server (Forbidden): … cannot create resource "pods/exec" …
 
 ---
 
-## Exercice 4 : Chiffrer les Secrets dans la base de k3s (20 min)
+## Exercice 4 : Chiffrer les Secrets dans la base de k3s
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -310,7 +415,7 @@ Error from server (Forbidden): … cannot create resource "pods/exec" …
 
 </div>
 
-**Résumé :** un script lit le mot de passe de la base du Campus **directement dans le fichier** de k3s, sans passer par l'API.
+**a) Objectif :** prouver qu'un Secret est lisible **directement dans le fichier** de la base de k3s, sans passer par l'API.
 
 **Terminal `lab`**
 
@@ -321,7 +426,7 @@ sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 
 Résultat attendu : `campus_secure_password` apparaît dans les « Textes lisibles ».
 
-**Résumé :** un script active le chiffrement, redémarre k3s et attend qu'il soit de nouveau prêt (environ 30 secondes).
+**b) Objectif :** activer le chiffrement des Secrets (k3s redémarre, environ 30 secondes).
 
 **Terminal `lab`**
 
@@ -335,17 +440,24 @@ bash scripts/activer-chiffrement.sh
 
 Résultat attendu : `secrets-encryption: true`, `L'API répond.`, puis `Encryption Status: Enabled`.
 
-**Résumé :** vous réécrivez tous les Secrets existants (l'API les enregistre alors chiffrés), puis vous relisez la base.
+**c) Objectif :** chiffrer aussi les Secrets déjà créés en les réécrivant, puis relire la base.
 
 **Terminal `lab`**
 
 ```bash
-# Relit tous les Secrets et les réécrit tels quels
-kubectl get secrets -A -o json | kubectl replace -f - > /dev/null
+# À compléter : relit tous les Secrets et les réécrit tels quels (l'API les enregistre alors chiffrés)
+kubectl get secrets -A -o json | kubectl ___ -f - > /dev/null
 
 # Relit le Secret dans la base de k3s
 sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* On ne crée rien et on ne modifie aucune valeur : on **remplace** chaque Secret par lui-même. La slide « Les Secrets de k3s : chiffrer, puis réécrire » donne la commande.
+
+</details>
 
 <details class="example" markdown>
 <summary><strong>Résultat attendu</strong></summary>
@@ -359,7 +471,7 @@ Un message `Conflict` sur `k3s-serving` est sans gravité : k3s vient de réécr
 
 </details>
 
-**Résumé :** par l'API, rien ne change pour qui a le droit de lire le Secret.
+**d) Objectif :** constater que, par l'API, rien ne change pour qui a le droit de lire le Secret.
 
 **Terminal `lab`**
 
@@ -407,7 +519,7 @@ L'Atelier 07 s'occupe de ce qui reste ouvert : ce qu'un pod peut faire sur son n
 
 Le chiffrement des Secrets **reste activé** : c'est le bon réglage.
 
-**Résumé :** vous supprimez le binding (au cas où) et le Campus, comptes et rôles compris.
+**Objectif :** remettre la machine propre : binding, Campus (comptes et rôles compris) et dossier de l'atelier.
 
 **Terminal `lab`**
 
@@ -417,4 +529,7 @@ kubectl delete clusterrolebinding debug-campus --ignore-not-found
 
 # Supprime le namespace campus et tout ce qu'il contient
 kubectl delete namespace campus
+
+# Supprime le dossier de l'atelier
+rm -rf ~/atelier06
 ```

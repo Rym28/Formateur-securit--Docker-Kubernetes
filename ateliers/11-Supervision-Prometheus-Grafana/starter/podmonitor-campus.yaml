@@ -8,8 +8,8 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: campus-backend   # les pods de l'API
+      app.kubernetes.io/name: ???              # les pods de l'API
   podMetricsEndpoints:
   - portNumber: 8080                # port du conteneur
-    path: /actuator/prometheus      # adresse des métriques
+    path: ???                       # adresse des métriques
     interval: 15s                   # lecture toutes les 15 secondes

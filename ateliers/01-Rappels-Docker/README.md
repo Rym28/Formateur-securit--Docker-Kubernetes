@@ -6,15 +6,18 @@
 * **Construire** une image et relier ses couches au Dockerfile.
 * **Conserver** des données avec un volume, et **limiter** la mémoire d'un conteneur.
 
-> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis des modules 1 et 2 · Durée : 50 min, en alternance avec le cours (slides « Pas 1 » à « Pas 8 »)
+> Programme Dawan CYB102776-F : rappels demandés par les stagiaires, prérequis des modules 1 et 2
 
 <div class="admonition note" markdown>
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
-* Comparez avec le **Résultat attendu**, puis répondez aux questions.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans le Dockerfile, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
+* Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
+* Répondez enfin aux questions.
 
 </div>
 
@@ -33,9 +36,9 @@ L'équipe de l'Université Horizon utilise Docker, mais l'a appris seule. Avant 
 
 ---
 
-## Étape 0 : Préparer le dossier (2 min)
+## Étape 0 : Préparer le dossier
 
-**Résumé :** vous vérifiez que Docker répond, puis vous copiez les fichiers de l'atelier.
+**Objectif :** vérifier que Docker répond et préparer le dossier de l'atelier.
 
 **Terminal `lab`**
 
@@ -57,9 +60,9 @@ Résultat attendu : un numéro de version (`29.x.x`), puis `Dockerfile  index.ht
 
 ---
 
-## Exercice 1 : Lancer et lister des conteneurs (12 min)
+## Exercice 1 : Lancer et lister des conteneurs
 
-**Résumé :** vous lancez un conteneur qui s'arrête tout de suite, puis un conteneur qui tourne en arrière-plan. Vous les listez, lisez leur journal, et retrouvez le second parmi les processus de la machine.
+**a) Objectif :** comprendre qu'un conteneur vit le temps de sa commande : en lancer un qui s'arrête tout de suite, un autre qui tourne en arrière-plan, puis les lister et lire leur journal.
 
 **Terminal `lab`**
 
@@ -67,20 +70,29 @@ Résultat attendu : un numéro de version (`29.x.x`), puis `Dockerfile  index.ht
 # Lance un conteneur alpine qui affiche « hello » puis s'arrête
 docker run alpine:3.20 echo hello
 
-# Lance en arrière-plan (-d) un conteneur nommé « ping » qui pingue sa propre adresse en boucle
-docker run -d --name ping alpine:3.20 ping 127.0.0.1
+# À compléter : lance EN ARRIÈRE-PLAN un conteneur nommé « ping » qui pingue sa propre adresse en boucle
+docker run ___ --name ping alpine:3.20 ping 127.0.0.1
 
 # Liste les conteneurs en cours d'exécution
 docker ps
 
-# Liste TOUS les conteneurs, y compris ceux qui sont arrêtés
-docker ps -a
+# À compléter : liste TOUS les conteneurs, y compris ceux qui sont arrêtés
+docker ps ___
 
-# Affiche les 3 dernières lignes du journal du conteneur « ping »
-docker logs --tail 3 ping
+# À compléter : affiche les 3 dernières lignes du journal du conteneur « ping »
+docker logs ___ 3 ping
 ```
 
-**Résumé :** un conteneur est un processus de la machine. Vous le retrouvez avec `ps`, comme n'importe quel programme.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Sans option, `docker run` garde votre terminal attaché au conteneur. Une option d'**une lettre** le détache et le laisse tourner en arrière-plan.
+* `docker ps` ne montre que les conteneurs qui tournent. Une option d'une lettre, l'initiale de *all* (tous), montre aussi les arrêtés.
+* Pour ne lire que la **fin** d'un journal, l'option porte le nom anglais de la queue, suivi du nombre de lignes.
+
+</details>
+
+**b) Objectif :** prouver qu'un conteneur est un simple processus de la machine, visible avec `ps` comme n'importe quel programme.
 
 **Terminal `lab`**
 
@@ -119,15 +131,15 @@ root       4321  4300  0 10:02 ?   00:00:00 ping 127.0.0.1    ← vu depuis la m
 
 ---
 
-## Exercice 2 : Publier un port (8 min)
+## Exercice 2 : Publier un port
 
-**Résumé :** vous publiez le port 80 d'un serveur Nginx sur le port 8080 de la machine, vous le testez, puis vous regardez sur quelle adresse il écoute.
+**a) Objectif :** rendre un serveur Nginx joignable par le port 8080 de la machine, puis découvrir sur quelles adresses ce port est ouvert.
 
 **Terminal `lab`**
 
 ```bash
-# Lance Nginx et publie son port 80 sur le port 8080 de la machine
-docker run -d --name web -p 8080:80 nginx:1.27-alpine
+# À compléter : lance Nginx et publie son port 80 sur le port 8080 de la machine
+docker run -d --name web -p ___:___ nginx:1.27-alpine
 
 # Teste la page d'accueil
 curl -s localhost:8080 | grep title
@@ -136,9 +148,17 @@ curl -s localhost:8080 | grep title
 sudo ss -tlnp | grep 8080
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `-p` se lit **de gauche à droite** : d'abord le port de la machine, puis celui du conteneur, séparés par deux-points.
+* Ici, Nginx écoute sur le port 80 **dans** le conteneur ; vous voulez l'atteindre par le port 8080 **de la machine** (regardez la commande `curl` qui suit).
+
+</details>
+
 Résultat attendu : `<title>Welcome to nginx!</title>`, puis `0.0.0.0:8080` : le port écoute sur **toutes** les adresses de la machine.
 
-**Résumé :** vous recommencez en limitant la publication à la machine elle-même (`127.0.0.1`).
+**b) Objectif :** publier le même serveur pour la machine elle-même seulement, sans l'exposer au réseau.
 
 **Terminal `lab`**
 
@@ -146,12 +166,20 @@ Résultat attendu : `<title>Welcome to nginx!</title>`, puis `0.0.0.0:8080` : le
 # Supprime le premier conteneur
 docker rm -f web
 
-# Relance Nginx, publié seulement sur 127.0.0.1
-docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27-alpine
+# À compléter : relance Nginx, publié SEULEMENT pour la machine elle-même
+docker run -d --name web -p ___:8080:80 nginx:1.27-alpine
 
 # Montre la nouvelle adresse d'écoute
 sudo ss -tlnp | grep 8080
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Devant les deux ports, on peut écrire l'**adresse d'écoute**. Sans elle, Docker écoute sur toutes les adresses (`0.0.0.0`).
+* L'adresse qui désigne « la machine elle-même » est l'adresse de boucle locale, celle que l'on appelle aussi `localhost`.
+
+</details>
 
 Résultat attendu : `127.0.0.1:8080` : seule la machine elle-même peut joindre le port.
 
@@ -165,26 +193,62 @@ Résultat attendu : `127.0.0.1:8080` : seule la machine elle-même peut joindre 
 
 ---
 
-## Exercice 3 : Construire une image et voir ses couches (16 min)
+## Exercice 3 : Construire une image et voir ses couches
 
-**Résumé :** vous lisez un Dockerfile de 4 instructions, vous construisez l'image, puis vous affichez ses couches.
+**a) Objectif :** relier chaque instruction d'un Dockerfile à une couche de l'image construite.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `FROM ???` | l'image de base : Nginx en version **1.27**, sur **Alpine** (tag précis, jamais `latest`) ; c'est l'image de l'exercice 2 |
+| `COPY ???` | le fichier de la page d'accueil, présent dans le dossier de l'atelier |
+| `EXPOSE ???` | le port sur lequel Nginx écoute **dans** le conteneur |
+
+**À faire :** ouvrez le `Dockerfile` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```dockerfile
+# Atelier 01 : image « annonces » du Campus (page statique servie par Nginx)
+
+# Image de base : Nginx 1.27 sur Alpine Linux (tag précis, jamais latest)
+FROM ???
+
+# Outil de diagnostic ajouté par l'équipe (change rarement : placé avant le contenu)
+RUN apk add --no-cache curl
+
+# Page d'accueil : copiée là où Nginx sert ses pages
+COPY ??? /usr/share/nginx/html/index.html
+
+# Port d'écoute de Nginx dans le conteneur (documentation)
+EXPOSE ???
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le Dockerfile (chaque instruction est commentée)
-cat Dockerfile
+# Ouvre le Dockerfile : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro Dockerfile
 
-# Construit l'image « annonces:1.0 » à partir du dossier courant (.)
-docker build -t annonces:1.0 .
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' Dockerfile
 
-# Affiche les couches de l'image, de la plus récente à la plus ancienne
-docker history annonces:1.0
+# À compléter : construit l'image nommée « annonces:1.0 » à partir du dossier courant
+docker build ___ annonces:1.0 ___
+
+# À compléter : affiche les couches de l'image, de la plus récente à la plus ancienne
+docker ___ annonces:1.0
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `docker build` : une option d'**une lettre** (pour *tag*) donne le nom et la version de l'image.
+* Le dernier argument est le **dossier envoyé au build**. Le dossier courant s'écrit avec un seul caractère.
+* La commande qui raconte l'image couche par couche porte le nom anglais de l'**historique**.
+
+</details>
 
 Résultat attendu : `docker history` montre en haut `COPY index.html`, puis `RUN apk add`, puis les couches de `nginx:1.27-alpine`.
 
-**Résumé :** deux conteneurs de la même image ont chacun leur **couche d'écriture**. Vous modifiez la page du premier et regardez ce qui change.
+**b) Objectif :** montrer que deux conteneurs d'une même image ont chacun leur **couche d'écriture** : ce qu'on modifie dans l'un ne touche ni l'autre, ni l'image.
 
 **Terminal `lab`**
 
@@ -204,9 +268,17 @@ docker exec web1 curl -s localhost
 # Ce que sert web2 (le titre de la page)
 docker exec web2 curl -s localhost | grep h1
 
-# Les fichiers changés dans la couche d'écriture de web1 (C = modifié)
-docker diff web1
+# À compléter : liste les fichiers changés dans la couche d'écriture de web1
+docker ___ web1
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Vous voulez la **différence** entre la couche d'écriture de `web1` et son image : la commande en porte le nom anglais, en quatre lettres.
+* Elle affiche `A` (ajouté), `C` (changé) ou `D` (supprimé) devant chaque fichier.
+
+</details>
 
 <details class="example" markdown>
 <summary><strong>Résultat attendu</strong></summary>
@@ -233,9 +305,9 @@ web2 n'est pas touché : chaque conteneur a sa propre couche d'écriture.
 
 ---
 
-## Exercice 4 : Volumes et limite de mémoire (12 min)
+## Exercice 4 : Volumes et limite de mémoire
 
-**Résumé :** vous écrivez un fichier dans un volume, supprimez le conteneur, et retrouvez le fichier avec un nouveau conteneur.
+**a) Objectif :** prouver qu'un fichier écrit dans un volume survit au conteneur qui l'a écrit.
 
 **Terminal `lab`**
 
@@ -243,16 +315,24 @@ web2 n'est pas touché : chaque conteneur a sa propre couche d'écriture.
 # Crée un volume nommé « donnees »
 docker volume create donnees
 
-# Un conteneur écrit un fichier dans le volume, puis s'arrête et est supprimé (--rm)
-docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'
+# À compléter : un conteneur monte le volume « donnees » sur /data, y écrit un fichier, puis est supprimé (--rm)
+docker run --rm -v ___:___ alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'
 
 # Un AUTRE conteneur lit le fichier : il a survécu au premier
 docker run --rm -v donnees:/data alpine:3.20 cat /data/hello.txt
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `-v NOM:CHEMIN` : à gauche, le **nom du volume** que vous venez de créer ; à droite, le **dossier** où il apparaît dans le conteneur.
+* Ce dossier, c'est celui où la commande `echo` écrit son fichier.
+
+</details>
+
 Résultat attendu : `bonjour`.
 
-**Résumé :** monter un dossier de la machine (`-v /:/hote`) donne au conteneur l'accès à ce dossier. Sans `sudo`, vous lisez un fichier réservé à root.
+**b) Objectif :** mesurer le danger d'un montage de la machine (`-v /:/hote`) : lire, sans `sudo`, un fichier réservé à root.
 
 **Terminal `lab`**
 
@@ -266,17 +346,26 @@ docker run --rm -v /:/hote alpine:3.20 head -1 /hote/etc/shadow
 
 Résultat attendu : `Permission denied`, puis la première ligne du fichier. Utiliser Docker revient à être **root** sur la machine.
 
-**Résumé :** un conteneur limité à 64 Mo de mémoire est arrêté par le noyau s'il en demande plus. La machine, elle, ne souffre pas.
+**c) Objectif :** limiter un conteneur à 64 Mo de mémoire, et constater que le noyau l'arrête quand il en demande plus, sans que la machine en souffre.
 
 **Terminal `lab`**
 
 ```bash
-# Un programme qui consomme toute la mémoire, limité à 64 Mo
-docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero
+# À compléter : un programme qui consomme toute la mémoire, limité à 64 Mo
+docker run --name gourmand ___ 64m alpine:3.20 tail /dev/zero
 
-# Pourquoi s'est-il arrêté ? (cherchez OOMKilled)
-docker inspect gourmand | grep OOMKilled
+# À compléter : pourquoi s'est-il arrêté ? Cherchez dans le détail du conteneur le mot qui signifie
+# « tué faute de mémoire »
+docker inspect gourmand | grep ___
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* L'option de limite porte le nom anglais de la **mémoire**, avec deux tirets devant.
+* Le mot cherché assemble `OOM` (*out of memory*, plus de mémoire) et le mot anglais pour « tué ».
+
+</details>
 
 Résultat attendu : `"OOMKilled": true` : le noyau a tué le conteneur (OOM = *out of memory*).
 
@@ -314,7 +403,7 @@ L'Atelier 02 fait le même tour pour Kubernetes.
 
 ## Nettoyage
 
-**Résumé :** vous supprimez les conteneurs, l'image, le volume et le dossier de l'atelier.
+**Objectif :** remettre la machine propre : conteneurs, image, volume et dossier de l'atelier supprimés.
 
 **Terminal `lab`**
 

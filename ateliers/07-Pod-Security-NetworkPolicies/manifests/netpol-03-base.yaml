@@ -8,7 +8,7 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: campus-backend
-  policyTypes: ["Egress"]
+  policyTypes: ["???"]
   egress:
     - to:
         - podSelector:
@@ -27,12 +27,12 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: campus-postgres
-  policyTypes: ["Ingress"]
+  policyTypes: ["???"]
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: campus-backend
+              app.kubernetes.io/name: ???
       ports:
         - protocol: TCP
           port: 5432

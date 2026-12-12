@@ -3,9 +3,9 @@
 mirrors:
   "127.0.0.1:5000":
     endpoint:
-      - "http://127.0.0.1:5000"     # boucle locale seulement : pas de TLS dans ce lab
+      - "???"                       # boucle locale seulement : pas de TLS dans ce lab
 configs:
   "127.0.0.1:5000":
     auth:
-      username: campus-ci
+      username: ???
       password: MOT_DE_PASSE

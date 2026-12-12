@@ -10,14 +10,14 @@ automountServiceAccountToken: false
 ---
 # 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+kind: ???
 metadata:
   name: lecture-seule
   namespace: campus
 rules:
   - apiGroups: [""]                     # groupe « core »
     resources: ["pods", "pods/log", "services", "configmaps", "events"]
-    verbs: ["get", "list", "watch"]
+    verbs: ???
   - apiGroups: ["apps"]                 # Deployments et ReplicaSets
     resources: ["deployments", "replicasets"]
     verbs: ["get", "list", "watch"]
@@ -30,9 +30,9 @@ metadata:
   namespace: campus
 subjects:
   - kind: ServiceAccount
-    name: dev-lecteur
+    name: ???
     namespace: campus
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: lecture-seule
+  name: ???

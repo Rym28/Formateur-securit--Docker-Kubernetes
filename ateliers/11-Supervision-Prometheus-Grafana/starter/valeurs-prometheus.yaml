@@ -5,7 +5,8 @@ alertmanager:
   enabled: false            # pas d'envoi de notifications : les alertes se lisent dans Prometheus
 
 grafana:
-  adminPassword: campus-grafana   # mot de passe de démonstration, machine de lab seulement
+  # Le mot de passe admin n'est PAS écrit ici : il est tiré au hasard à l'installation
+  # (--set grafana.adminPassword=…) et rangé par le chart dans un Secret.
   service:
     type: NodePort
     nodePort: 30300         # Grafana sur le port 30300 de lab (fermé au pare-feu AWS : tunnel SSH)
@@ -17,7 +18,7 @@ grafana:
 prometheus:
   service:
     type: NodePort
-    nodePort: 30090         # Prometheus sur le port 30090 de lab
+    nodePort: 30090         # Prometheus sur le port 30090 de lab (toujours fermé au pare-feu AWS)
   prometheusSpec:
     retention: 1d           # mesures gardées un jour : économise le disque
     # Lire TOUS les PodMonitor et PrometheusRule du cluster, pas seulement ceux de la release

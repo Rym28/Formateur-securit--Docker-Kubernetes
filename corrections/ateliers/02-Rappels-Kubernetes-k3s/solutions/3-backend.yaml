@@ -1,0 +1,41 @@
+# Atelier 02 - Exercice 2 : l'API du Campus (Spring Boot), 2 copies
+# (reprise du lab « Les Déploiements » de la formatrice)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  labels:
+    app: campus-backend
+spec:
+  replicas: 2                   # nombre de copies du Pod
+  strategy:
+    type: RollingUpdate         # mise à jour progressive
+    rollingUpdate:
+      maxSurge: 1               # au plus 1 Pod en plus pendant la mise à jour
+      maxUnavailable: 0         # jamais moins de 2 Pods prêts
+  selector:
+    matchLabels:
+      app: campus-backend       # le Deployment gère les Pods qui portent cette étiquette
+  template:                     # modèle des Pods
+    metadata:
+      labels:
+        app: campus-backend
+    spec:
+      containers:
+      - name: campus-backend
+        image: regaieg/campus:backend-1.0.0
+        ports:
+        - containerPort: 8080
+        readinessProbe:         # le Pod reçoit du trafic seulement quand l'API répond
+          httpGet:
+            path: /api/dashboard
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 5
+        env:
+        - name: SPRING_DATASOURCE_URL
+          value: "jdbc:postgresql://postgres:5432/campus"
+        - name: SPRING_DATASOURCE_USERNAME
+          value: "campus"
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: "campus"       # en clair : voir Atelier 06 (Secrets)

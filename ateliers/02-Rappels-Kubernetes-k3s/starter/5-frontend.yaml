@@ -27,10 +27,10 @@ kind: Service
 metadata:
   name: campus-frontend
 spec:
-  type: NodePort                # ouvre un port sur le nœud
+  type: ???                     # ouvre un port sur le nœud
   selector:
     app: campus-frontend
   ports:
   - targetPort: 8080            # 1. port du conteneur
     port: 80                    # 2. port du Service, pour les autres Pods
-    nodePort: 30088             # 3. port ouvert sur le nœud (plage 30000-32767)
+    nodePort: ???               # 3. port ouvert sur le nœud (plage 30000-32767)

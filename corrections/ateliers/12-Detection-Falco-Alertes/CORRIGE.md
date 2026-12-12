@@ -8,6 +8,18 @@
 
 L'interface web de Falcosidekick est désactivée (`webui.enabled: false` dans `valeurs-falco.yaml`) : les alertes se lisent dans le second terminal et dans Loki (`alertes-loki.sh`).
 
+## Trous à compléter
+
+Fichiers complets dans `solutions/`.
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 0 | `regles-campus.yaml` : `k8s.ns.name = "campus"`, `proc.name in (campus_outils_reseau)`, `priority: CRITICAL` |
+| 3 | `valeurs-webhook.yaml` : `address: http://recepteur-alertes.falco.svc.cluster.local:8080/`, `minimumpriority: critical` |
+| 3 | `helm upgrade falco … --reuse-values -f valeurs-webhook.yaml` |
+
+Erreurs fréquentes : `???` oublié dans les règles (le pod Falco redémarre en boucle : `kubectl -n falco logs` cite la règle) ; `helm upgrade` sans `--reuse-values` (les règles du Campus disparaissent : plus d'alerte `outil=nc`).
+
 ## Réponses
 
 **Exercice 1**

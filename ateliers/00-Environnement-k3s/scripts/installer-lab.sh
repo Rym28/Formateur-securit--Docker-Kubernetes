@@ -103,6 +103,21 @@ grep -qE "^127\.0\.1\.1[[:space:]]+${NOM_HOTE}\b" /etc/hosts \
 if [ -d /etc/cloud/cloud.cfg.d ]; then
   echo "preserve_hostname: true" > /etc/cloud/cloud.cfg.d/99-lab-hostname.cfg
 fi
+# SSH est joignable depuis toute adresse (lancer-lab.sh) : clé seulement, jamais de mot de
+# passe, jamais root. L'image Ubuntu d'AWS le fait déjà ; on l'écrit pour que ce soit garanti.
+cat > /etc/ssh/sshd_config.d/10-formation-lab.conf <<'SSHD'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+SSHD
+if sshd -t; then
+  systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+  ok "SSH : clé obligatoire, mot de passe et root refusés"
+else
+  rm -f /etc/ssh/sshd_config.d/10-formation-lab.conf
+  echo "    ATTENTION : réglage SSH refusé par sshd -t, réglages d'origine conservés"
+fi
 
 # ------------------------------------------------------------------------------
 etape "2/9 Paquets de base"

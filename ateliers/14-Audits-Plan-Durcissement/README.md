@@ -6,7 +6,7 @@
 * **Préparer** une mise à jour de k3s par une sauvegarde vérifiée.
 * **Rédiger** le plan de durcissement par vagues de **votre** environnement, avec responsables, preuves et rituels.
 
-> **Programme Dawan CYB102776-F, module 5** « Limiter l'impact d'une compromission et améliorer en continu » · **atelier fil rouge final** · Durée : 90 min, puis 35 min de restitution
+> **Programme Dawan CYB102776-F, module 5** « Limiter l'impact d'une compromission et améliorer en continu » · **atelier fil rouge final**
 >
 > Points traités : architecture cloisonnée · mises à jour (cluster, nœuds, images) · audit régulier (benchmarks, revues de configuration et d'images) · feuille de route d'amélioration continue.
 
@@ -14,8 +14,10 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné** dans les exercices 1 à 3. Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
+* Dans les exercices 1 à 3, les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans les fichiers de correction, remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **L'exercice 4 est à vous** : vous écrivez le livrable `~/livrables/PLAN-DURCISSEMENT.md`. Il s'appuie sur vos livrables précédents (`RISQUES.md`, politique d'analyse, modèle RBAC, chaîne de contrôle).
 * L'exercice 2 **redémarre k3s** une fois.
@@ -37,9 +39,9 @@ Fin de la formation. L'équipe de l'Université Horizon repart avec des dizaines
 
 ---
 
-## Étape 0 : Préparer (5 min)
+## Étape 0 : Préparer
 
-**Résumé :** vous déployez le Campus, puis vous copiez les scripts et les fichiers de l'atelier dans `~/atelier14`.
+**a) Objectif :** préparer le Campus et les fichiers de l'atelier dans `~/atelier14`.
 
 **Terminal `lab`**
 
@@ -57,7 +59,7 @@ cp ~/formation/ateliers/14-Audits-Plan-Durcissement/manifests/* ~/atelier14/
 cd ~/atelier14
 ```
 
-**Résumé :** vous préparez vos livrables. Un plan ou un `RISQUES.md` déjà présent n'est pas écrasé.
+**b) Objectif :** préparer vos livrables (un plan ou un `RISQUES.md` déjà présent n'est pas écrasé).
 
 **Terminal `lab`**
 
@@ -72,7 +74,7 @@ cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/PLAN-D
 cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/RISQUES-exemple.md ~/livrables/RISQUES.md
 ```
 
-**Résumé :** vous attendez le Campus, puis vous lancez le scan de ses images. Il dure plusieurs minutes : il tourne en arrière-plan.
+**c) Objectif :** lancer dès maintenant le scan des images du Campus, qui dure plusieurs minutes, en arrière-plan.
 
 **Terminal `lab`**
 
@@ -86,7 +88,7 @@ bash scanner-images.sh
 
 ---
 
-## Exercice 1 : Mesurer l'état de départ (20 min)
+## Exercice 1 : Mesurer l'état de départ
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -96,7 +98,7 @@ bash scanner-images.sh
 
 </div>
 
-**Résumé :** vous vérifiez que le script d'état ne fait que lire, puis vous le lancez et gardez sa sortie.
+**a) Objectif :** mesurer l'état de sécurité du cluster avec un script dont vous vérifiez d'abord qu'il ne fait que lire.
 
 **Terminal `lab`**
 
@@ -110,7 +112,7 @@ bash etat-securite.sh | tee etat-avant.txt
 
 Résultat attendu : une liste de contrôles `✔` ou `✘`, des indicateurs, puis une ligne `SCORE : …`.
 
-**Résumé :** vous mesurez l'écart au benchmark CIS de k3s. Le script télécharge kube-bench la première fois, puis lance toujours la même commande.
+**b) Objectif :** mesurer l'écart au benchmark CIS de k3s (le script télécharge kube-bench la première fois, puis lance toujours la même commande).
 
 **Terminal `lab`**
 
@@ -127,7 +129,7 @@ grep -A6 "^1.2.30" cis-avant.txt
 
 Résultat attendu : deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier.
 
-**Résumé :** vous comparez votre version de k3s aux dernières versions publiées, puis vous lisez le scan des images.
+**c) Objectif :** mesurer le retard de version de k3s, puis lire le scan des images.
 
 **Terminal `lab`**
 
@@ -166,7 +168,7 @@ micro ~/livrables/PLAN-DURCISSEMENT.md
 
 ---
 
-## Exercice 2 : Sauvegarder, puis corriger l'écart CIS (15 min)
+## Exercice 2 : Sauvegarder, puis corriger l'écart CIS
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -176,7 +178,7 @@ micro ~/livrables/PLAN-DURCISSEMENT.md
 
 </div>
 
-**Résumé :** vous sauvegardez la base de k3s et ses clés dans un dossier lisible par root seul, puis vous vérifiez la copie.
+**a) Objectif :** sauvegarder la base de k3s et ses clés avant toute correction, dans un dossier lisible par root seul, et vérifier la copie.
 
 **Terminal `lab`**
 
@@ -196,13 +198,33 @@ sudo sqlite3 /root/sauvegarde-k3s/state.db 'PRAGMA integrity_check;'
 
 Résultat attendu : `ok`.
 
-**Résumé :** vous lisez le fichier de correction, vous le copiez dans la configuration de k3s, puis vous redémarrez k3s.
+**b) Objectif :** corriger un écart CIS par un fichier de configuration de k3s, sans perdre les réglages des ateliers précédents.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `kube-apiserver-arg???:` | le caractère qui **ajoute** ces arguments à ceux des autres fichiers, au lieu de les remplacer (sinon l'audit et le chiffrement disparaissent) |
+| `service-account-extend-token-expiration=???` | CIS 1.2.30 : les jetons de compte de service ne doivent **pas** voir leur durée prolongée |
+
+**À faire :** ouvrez `30-cis.yaml` dans `micro`. Il ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Écarts CIS corrigés (kube-bench, profil k3s-cis-1.11)
+# À copier dans /etc/rancher/k3s/config.yaml.d/, puis redémarrer k3s.
+# Le « + » AJOUTE ces arguments à ceux des autres fichiers (audit, chiffrement).
+kube-apiserver-arg???:
+  - "service-account-extend-token-expiration=???"    # CIS 1.2.30
+kube-controller-manager-arg+:
+  - "terminated-pod-gc-threshold=10"                   # CIS 1.3.1
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche la correction : CIS 1.2.30 (et 1.3.1)
-cat 30-cis.yaml
+# Ouvre la correction CIS : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
+micro 30-cis.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon k3s refuserait de redémarrer
+grep -c '???' 30-cis.yaml
 
 # Crée le dossier des fichiers de configuration complémentaires de k3s
 sudo mkdir -p /etc/rancher/k3s/config.yaml.d
@@ -217,11 +239,20 @@ sudo systemctl restart k3s
 kubectl get nodes
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* La ligne `kube-controller-manager-arg` du même fichier montre déjà la bonne forme de clé.
+* Vous avez rencontré ce caractère à l'Atelier 10, dans `20-audit.yaml`.
+* Un réglage qu'on **désactive** prend la valeur `false`.
+
+</details>
+
 Résultat attendu : `lab   Ready   control-plane …`. Le `+` de `kube-apiserver-arg+` **ajoute** ces arguments à ceux des autres fichiers : l'audit de l'Atelier 10 et le chiffrement de l'Atelier 06 sont conservés.
 
 ---
 
-## Exercice 3 : Trois quick wins, puis remesurer (20 min)
+## Exercice 3 : Trois quick wins, puis remesurer
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -237,13 +268,29 @@ Résultat attendu : `lab   Ready   control-plane …`. Le `+` de `kube-apiserver
 | **B.** Label Pod Security : `enforce=baseline`, `warn=restricted` | les pods privilégiés |
 | **C.** Plus de jeton de compte de service monté | le vol de jeton depuis un pod |
 
-**Résumé :** A. vous fermez les deux NodePorts, puis vous vérifiez que le site répond toujours.
+**a) Objectif :** A. fermer les deux NodePorts, et vérifier que le site répond toujours.
+
+Le correctif est un *patch JSON* : une liste d'opérations à appliquer au Service.
+
+| Ligne avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| `"value": "???"` | le type de Service joignable **seulement depuis le cluster** |
+
+```json
+[
+  {"op": "replace", "path": "/spec/type", "value": "???"},
+  {"op": "remove", "path": "/spec/ports/0/nodePort"}
+]
+```
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le correctif : type ClusterIP, et plus de port ouvert sur la machine
-cat patch-clusterip.json
+# Ouvre le correctif : remplacez le ???, puis Ctrl+S et Ctrl+Q
+micro patch-clusterip.json
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' patch-clusterip.json
 
 # Applique le correctif au Service de la base
 kubectl patch service campus-postgres -n campus --type=json --patch-file=patch-clusterip.json
@@ -255,24 +302,38 @@ kubectl patch service campus-frontend -n campus --type=json --patch-file=patch-c
 curl -sI http://localhost/ | head -n 1
 ```
 
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Quatre types de Service, du plus fermé au plus ouvert : le premier est le type par défaut, interne au cluster. Il s'écrit en un mot, avec deux majuscules.
+
+</details>
+
 Résultat attendu : `HTTP/1.1 200 OK`.
 
-**Résumé :** B. vous posez le label Pod Security sur le namespace `campus`.
+**b) Objectif :** B. protéger le namespace `campus` par Pod Security Admission.
 
 **Terminal `lab`**
 
 ```bash
-# Refuse ce que « baseline » interdit, et avertit pour « restricted »
-kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite
+# À compléter : refuse ce que le profil de base interdit, et avertit pour le profil strict
+kubectl label namespace campus pod-security.kubernetes.io/enforce=___ pod-security.kubernetes.io/warn=___ --overwrite
 ```
 
-**Résumé :** C. vous retirez le jeton automatique, puis vous recréez les pods. La base d'abord : le backend y recrée ses tables.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Les deux profils PSA du cours : le profil de **base**, puis le profil **restreint**. Leurs noms anglais s'écrivent en minuscules (tableau des quick wins ci-dessus, ligne B).
+
+</details>
+
+**c) Objectif :** C. retirer le jeton automatique des pods, puis les recréer (la base d'abord : le backend y recrée ses tables).
 
 **Terminal `lab`**
 
 ```bash
-# Ne monte plus de jeton automatique dans les pods du compte « default »
-kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": false}'
+# À compléter : ne monte plus de jeton automatique dans les pods du compte « default »
+kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": ___}'
 
 # Recrée le pod de la base
 kubectl rollout restart deployment/campus-postgres -n campus
@@ -281,7 +342,14 @@ kubectl rollout restart deployment/campus-postgres -n campus
 kubectl rollout status deployment/campus-postgres -n campus
 ```
 
-**Résumé :** vous recréez le backend et le site, vous attendez qu'ils soient prêts, puis vous vérifiez le Campus.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Même réglage qu'à l'Atelier 06, pour le compte `campus-backend` : un interrupteur, en JSON (sans guillemets).
+
+</details>
+
+**d) Objectif :** recréer le backend et le site, et vérifier que le Campus fonctionne.
 
 **Terminal `lab`**
 
@@ -301,7 +369,7 @@ curl -sI http://localhost/ | head -n 1
 
 Résultat attendu : `HTTP/1.1 200 OK`.
 
-**Résumé :** vous prouvez les trois quick wins : trois refus attendus.
+**e) Objectif :** prouver les trois quick wins : trois refus attendus.
 
 **Terminal `lab`**
 
@@ -327,7 +395,7 @@ ls: cannot access '/var/run/secrets/kubernetes.io/serviceaccount': No such file 
 
 </details>
 
-**Résumé :** vous remesurez avec exactement les mêmes commandes qu'à l'exercice 1.
+**f) Objectif :** remesurer avec exactement les mêmes commandes qu'à l'exercice 1.
 
 **Terminal `lab`**
 
@@ -348,7 +416,7 @@ Résultat attendu : un seul `FAIL` reste, `1.2.26` (sans objet avec SQLite) ; `1
 
 ---
 
-## Exercice 4 : Écrire votre plan (30 min)
+## Exercice 4 : Écrire votre plan
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -405,11 +473,11 @@ Pour chaque action candidate à la vague 1, trois questions. Un seul « non » :
 
 ---
 
-## Restitution (45 min, tous ensemble)
+## Restitution (tous ensemble)
 
 Chaque stagiaire présente sa **vague 1** en 4 minutes (partie 6 du plan), puis le groupe pose une question. Ensuite, emportez vos livrables.
 
-**Résumé :** vous copiez vos livrables de la machine `lab` vers votre PC.
+**Objectif :** récupérer vos livrables de la machine `lab` sur votre PC.
 
 **PC (PowerShell)**
 
@@ -444,7 +512,7 @@ scp -r lab:~/livrables .
 
 Les réglages de k3s (`30-cis.yaml`, audit, chiffrement) **restent** : ce sont les bons. La sauvegarde reste dans `/root/sauvegarde-k3s`.
 
-**Résumé :** vous supprimez le Campus, puis le dossier de l'atelier.
+**Objectif :** remettre la machine propre : le Campus et le dossier de l'atelier.
 
 **Terminal `lab`**
 

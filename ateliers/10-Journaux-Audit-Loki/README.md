@@ -5,7 +5,7 @@
 * **Enquêter** sur une attaque : qui a lu les Secrets, qui a créé une porte dérobée, quand, depuis où.
 * **Centraliser** les journaux des pods et l'audit dans Loki, et les **interroger** après la disparition des preuves locales.
 
-> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision » · Durée : 45 min
+> **Programme Dawan CYB102776-F, module 4** « Intégrer la sécurité Kubernetes dans les pipelines et la supervision »
 >
 > Point traité : centraliser les logs et les événements de sécurité (journaux d'audit, événements du cluster, journaux des pods).
 
@@ -13,8 +13,10 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00).
-* **Tout est donné.** Copiez les commandes **une par une**, dans l'ordre. Chaque commande est précédée d'un commentaire `#` qui dit ce qu'elle fait.
-* Chaque bloc commence par un **Résumé** : lisez-le avant de taper.
+* Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
+* Dans la politique d'audit (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
+* Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
+* Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * L'exercice 1 **redémarre k3s** : les pods continuent de tourner, `kubectl` ne répond plus pendant une trentaine de secondes.
 * **Gardez Loki installé à la fin** : l'Atelier 12 y envoie ses alertes.
@@ -39,9 +41,9 @@ Vendredi, l'équipe de l'Université Horizon découvre un `ClusterRoleBinding` q
 
 ---
 
-## Étape 0 : Préparer le dossier et lancer Loki (3 min)
+## Étape 0 : Préparer le dossier et lancer Loki
 
-**Résumé :** vous déployez le Campus de départ et copiez les fichiers de l'atelier.
+**a) Objectif :** remettre le Campus dans son état de départ et préparer les fichiers de l'atelier.
 
 **Terminal `lab`**
 
@@ -61,7 +63,7 @@ ls
 
 Résultat attendu : `audit  loki  manifests  scripts`.
 
-**Résumé :** vous installez Loki (le stockage) et Promtail (la collecte des journaux des pods **et** du fichier d'audit). Loki démarre pendant l'exercice 1.
+**b) Objectif :** installer Loki (le stockage) et Promtail (la collecte des journaux des pods **et** du fichier d'audit). Loki démarre pendant l'exercice 1.
 
 **Terminal `lab`**
 
@@ -80,28 +82,86 @@ Résultat attendu : `STATUS: deployed`.
 
 ---
 
-## Exercice 1 : Activer l'audit de l'API server (12 min)
+## Exercice 1 : Activer l'audit de l'API server
 
-**Résumé :** par défaut, k3s n'écrit **aucun** journal d'audit. Vous lisez la politique d'audit, puis le fichier qui l'active.
+**a) Objectif :** écrire la politique d'audit : par défaut, k3s n'écrit **aucun** journal d'audit.
+
+Quatre niveaux de détail existent :
+
+| Niveau | Ce qui est écrit | Utilisé pour |
+| :--- | :--- | :--- |
+| `None` | rien | les sondes de santé, le bruit des composants |
+| `Metadata` | qui, quoi, quand, d'où, résultat | savoir qui lit un objet, **sans** recopier sa valeur |
+| `Request` | + le contenu envoyé | création de pods (on y voit `privileged: true`) |
+| `RequestResponse` | + la réponse | ce qu'il faut garder **en entier** |
+
+Dans `audit/audit-policy.yaml`, trois règles attendent leur niveau :
+
+| Règle avec `???` | Ce qu'il faut écrire |
+| :--- | :--- |
+| 1. Secrets et ConfigMaps | savoir **qui** les lit, **sans** écrire leur valeur dans le journal |
+| 2. Entrer dans un pod | **tout** garder : la demande et la réponse |
+| 4. Le bruit | ne **rien** écrire |
+
+**À faire :** ouvrez la politique dans `micro`. Son début ressemble à ce squelette : remplacez chaque `???`.
+
+```yaml
+# Politique d'audit de l'API server k3s (atelier 10)
+# Niveaux : None (rien), Metadata (qui, quoi, quand), Request (+ la demande), RequestResponse (+ la réponse).
+# L'ORDRE COMPTE : pour chaque requête, la première règle qui correspond s'applique.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+# N'écrit pas deux fois la même requête : on garde la réponse, pas l'arrivée
+omitStages:
+  - RequestReceived
+rules:
+  # 1. Secrets et ConfigMaps : qui les lit ou les modifie, SANS leur contenu
+  - level: ???
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps", "serviceaccounts/token"]
+
+  # 2. Entrer dans un pod (kubectl exec, attach, port-forward) : tout garder
+  - level: ???
+    resources:
+      - group: ""
+        resources: ["pods/exec", "pods/attach", "pods/portforward"]
+
+  # 3. Modifier les droits RBAC : tout garder (quel rôle, donné à qui)
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "rbac.authorization.k8s.io"
+
+  # 4. Le bruit : sondes de santé, baux, événements. Ne rien écrire.
+  - level: ???
+    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/openapi/*"]
+  …
+```
 
 **Terminal `lab`**
 
 ```bash
-# La politique : quoi écrire, et avec quel niveau de détail (chaque règle est commentée)
-cat audit/audit-policy.yaml
+# Ouvre la politique : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro audit/audit-policy.yaml
+
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' audit/audit-policy.yaml
 
 # Le fichier qui demande à k3s d'utiliser cette politique
 cat audit/20-audit.yaml
 ```
 
-| Niveau | Ce qui est écrit | Utilisé pour |
-| :--- | :--- | :--- |
-| `None` | rien | les sondes de santé, le bruit des composants |
-| `Metadata` | qui, quoi, quand, d'où, résultat | les **Secrets** : savoir qui les lit, sans recopier leur valeur |
-| `Request` | + le contenu envoyé | création de pods (on y voit `privileged: true`) |
-| `RequestResponse` | + la réponse | `kubectl exec`, changements de droits |
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
 
-**Résumé :** vous copiez les deux fichiers à leur place. La politique n'est lisible que par root (`600`).
+* Un Secret en `Request` ou `RequestResponse` serait **recopié en clair** dans le journal : la slide « Le journal d'audit de l'API server » dit lequel des trois niveaux convient.
+* Les niveaux s'écrivent exactement comme dans le tableau, avec leurs majuscules.
+* L'ordre compte : pour chaque requête, la première règle qui correspond s'applique.
+
+</details>
+
+**b) Objectif :** installer la politique et son activation, la politique lisible par root seulement (`600`).
 
 **Terminal `lab`**
 
@@ -118,7 +178,7 @@ sudo install -m 644 audit/20-audit.yaml /etc/rancher/k3s/config.yaml.d/20-audit.
 
 k3s lit `config.yaml`, **puis** tous les fichiers de `config.yaml.d/`. Le `+` de `kube-apiserver-arg+` **ajoute** ces arguments sans remplacer les autres (le chiffrement des Secrets de l'Atelier 06 est conservé).
 
-**Résumé :** vous redémarrez k3s pour activer l'audit, puis vous vérifiez que le journal existe.
+**c) Objectif :** activer l'audit (redémarrage de k3s) et vérifier que le journal se remplit.
 
 **Terminal `lab`**
 
@@ -146,11 +206,11 @@ Pour revenir en arrière, supprimez le fichier : `sudo rm /etc/rancher/k3s/confi
 
 ---
 
-## Exercice 2 : Jouer l'attaque, puis enquêter (15 min)
+## Exercice 2 : Jouer l'attaque, puis enquêter
 
 Un attaquant contrôle le pod `campus-postgres`. Il utilise le jeton du compte de service monté dans ce pod. Le script `scripts/lire-secrets-depuis-pod.sh` joue sa commande : depuis le pod, demander la liste des Secrets à l'API server.
 
-**Résumé :** vous attendez que le Campus soit prêt, puis l'attaquant fait un premier essai.
+**a) Objectif :** voir l'attaquant échouer une première fois.
 
 **Terminal `lab`**
 
@@ -164,7 +224,7 @@ bash scripts/lire-secrets-depuis-pod.sh
 
 Résultat attendu : `403 Forbidden` : le compte du pod n'a pas le droit.
 
-**Résumé :** avec un accès administrateur volé, l'attaquant s'ouvre une porte dérobée, relit les Secrets, puis referme la porte pour effacer sa trace.
+**b) Objectif :** jouer l'attaque : avec un accès administrateur volé, ouvrir une porte dérobée, lire les Secrets, puis la refermer pour effacer sa trace.
 
 **Terminal `lab`**
 
@@ -181,7 +241,7 @@ kubectl delete clusterrolebinding porte-derobee
 
 Résultat attendu : le second essai affiche le début de la liste des Secrets (`SecretList`).
 
-**Résumé :** vous menez l'enquête dans le journal d'audit. Le script `scripts/enquete-audit.sh` filtre le journal et affiche une ligne courte par action.
+**c) Objectif :** reconstituer l'attaque dans le journal d'audit (le script `scripts/enquete-audit.sh` affiche une ligne courte par action).
 
 **Terminal `lab`**
 
@@ -207,7 +267,7 @@ Heures en UTC. Le binding a disparu du cluster, **pas** du journal.
 
 </details>
 
-**Résumé :** troisième source, après l'audit et les journaux des pods : les **événements** du cluster (Pod créé, image tirée, échec, redémarrage). Vous affichez ceux du Campus, puis seulement les alertes (`Warning`) de tout le cluster.
+**d) Objectif :** utiliser la troisième source, après l'audit et les journaux des pods : les **événements** du cluster (Pod créé, image tirée, échec, redémarrage), puis seulement les alertes.
 
 **Terminal `lab`**
 
@@ -215,9 +275,16 @@ Heures en UTC. Le binding a disparu du cluster, **pas** du journal.
 # Les événements du namespace campus
 kubectl get events -n campus
 
-# Seulement les alertes, dans tous les namespaces
-kubectl get events -A --field-selector type=Warning
+# À compléter : seulement les alertes, dans tous les namespaces
+kubectl get events -A --field-selector type=___
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Les événements Kubernetes ont deux types : `Normal`, et un second, celui des alertes. Il s'écrit en anglais, avec une majuscule.
+
+</details>
 
 Résultat attendu : des lignes `Normal` (`Scheduled`, `Pulled`, `Started`…), puis quelques `Warning` (ou `No resources found`). Kubernetes **efface les événements après une heure** : pour les garder, on les exporte vers Loki (par exemple avec *kubernetes-event-exporter*).
 
@@ -231,11 +298,11 @@ Résultat attendu : des lignes `Normal` (`Scheduled`, `Pulled`, `Started`…), p
 
 ---
 
-## Exercice 3 : Mettre les traces hors de portée avec Loki (15 min)
+## Exercice 3 : Mettre les traces hors de portée avec Loki
 
 Promtail collecte les journaux de **tous** les pods, et ici le fichier d'audit. Loki les range par **étiquettes** (namespace, pod, job). On l'interroge en **LogQL**.
 
-**Résumé :** vous lancez un pod qui écrit 10 messages suspects puis s'arrête, et vous le supprimez : ses journaux locaux disparaissent.
+**a) Objectif :** faire disparaître des journaux locaux : un pod écrit 10 messages suspects, s'arrête, puis il est supprimé.
 
 **Terminal `lab`**
 
@@ -250,7 +317,7 @@ kubectl -n campus get pod generateur
 kubectl -n campus delete pod generateur
 ```
 
-**Résumé :** vous ouvrez l'accès à Loki sur `lab` seulement (`127.0.0.1`), et vous attendez qu'il soit prêt.
+**b) Objectif :** ouvrir l'accès à Loki pour `lab` seulement (`127.0.0.1`).
 
 **Terminal `lab`**
 
@@ -267,7 +334,7 @@ bash scripts/attendre-loki.sh
 
 Résultat attendu : `Loki est prêt.`
 
-**Résumé :** le script `scripts/requete-loki.sh` envoie une requête LogQL à Loki et affiche les 5 premières lignes trouvées dans la dernière heure.
+**c) Objectif :** retrouver dans Loki ce qui a disparu du cluster (le script `scripts/requete-loki.sh` envoie une requête LogQL et affiche 5 lignes de la dernière heure).
 
 **Terminal `lab`**
 
@@ -275,9 +342,16 @@ Résultat attendu : `Loki est prêt.`
 # Les journaux du pod supprimé
 bash scripts/requete-loki.sh '{namespace="campus", pod="generateur"} |= "suspecte"'
 
-# L'audit : les traces de la porte dérobée
-bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'
+# À compléter : dans l'audit, les lignes qui contiennent le nom du binding créé par l'attaquant
+bash scripts/requete-loki.sh '{job="k3s-audit"} |= "___"'
 ```
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `|=` garde les lignes qui contiennent un texte. Le texte cherché est le nom du `clusterrolebinding` créé, puis supprimé, à l'exercice 2.
+
+</details>
 
 Résultat attendu : `EVENEMENT 1 : tentative d acces suspecte…` à `EVENEMENT 5`, puis des lignes d'audit qui contiennent `porte-derobee`.
 
@@ -286,7 +360,7 @@ Résultat attendu : `EVENEMENT 1 : tentative d acces suspecte…` à `EVENEMENT 
 | `{namespace="campus", pod="…"}` | choisit une source par ses étiquettes |
 | `\|= "suspecte"` | garde les lignes qui contiennent ce texte |
 
-**Résumé :** l'attaquant, root sur la machine, vide le journal d'audit local. Que reste-t-il ?
+**d) Objectif :** vérifier ce qu'il reste quand l'attaquant, root sur la machine, vide le journal d'audit local.
 
 **Terminal `lab`**
 
@@ -333,7 +407,7 @@ L'Atelier 12 ajoute ce que l'audit ne voit pas : ce qui se passe **à l'intérie
 
 ## Nettoyage
 
-**Résumé :** vous arrêtez l'accès à Loki et supprimez ce que l'atelier a créé. **L'audit reste activé, et Loki reste installé pour l'Atelier 12.**
+**Objectif :** remettre la machine propre. **L'audit reste activé, et Loki reste installé pour l'Atelier 12.**
 
 **Terminal `lab`**
 

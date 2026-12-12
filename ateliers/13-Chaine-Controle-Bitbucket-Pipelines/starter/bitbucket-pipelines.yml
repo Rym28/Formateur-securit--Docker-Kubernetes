@@ -31,7 +31,7 @@ definitions:
         name: "3. Configurations (trivy config)"
         runs-on: *runner
         script:
-          - trivy config --severity HIGH,CRITICAL --exit-code 1 .
+          - trivy config --severity HIGH,CRITICAL --exit-code ??? .
 
     - step: &image
         name: "4. Image backend : build, scan, SBOM"
@@ -57,8 +57,8 @@ definitions:
             -v "$PWD/backend:/src:ro" -v campus-maven:/root/.m2
             maven:3.9.11-eclipse-temurin-21
             sh -c 'cp -r /src /build && cd /build && mvn -B -ntp -DskipTests compile
-            org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-            -Dsonar.host.url="$0" -Dsonar.projectKey="$1" -Dsonar.qualitygate.wait=true'
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+            -Dsonar.host.url="$0" -Dsonar.projectKey="$1" -Dsonar.qualitygate.wait=???'
             "$SONAR_HOST_URL" "campus-backend-${BITBUCKET_WORKSPACE}"
 
     - step: &publier
@@ -73,7 +73,7 @@ definitions:
           # Signe l'image désignée par son digest, avec la clé privée rangée sur lab (hors du dépôt).
           # COSIGN_PASSWORD vient des variables sécurisées du dépôt. --tlog-upload=false : la
           # signature reste dans notre registre, rien n'est publié sur le journal public Rekor.
-          - cosign sign --yes --tlog-upload=false --key "$HOME/.cosign/cosign.key" "$(cat image-digest.txt)"
+          - cosign ??? --yes --tlog-upload=false --key "$HOME/.cosign/cosign.key" "$(cat image-digest.txt)"
         artifacts:
           - image-digest.txt
 
@@ -81,12 +81,12 @@ definitions:
         name: "7. Vérifier la signature, déployer en production"
         runs-on: *runner
         deployment: production
-        trigger: manual
+        trigger: ???
         script:
           - export KUBECONFIG="$HOME/.kube/campus-deployer.yaml"
           - export REF="$(cat image-digest.txt)"
           # Aucune image non signée par notre clé ne part en production
-          - cosign verify --key cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
+          - cosign ??? --key cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
           - kubectl -n campus set image deployment/campus-backend backend="$REF"
           # En cas d'échec : retour à la version précédente, et step rouge
           - kubectl -n campus rollout status deployment/campus-backend --timeout=180s || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }

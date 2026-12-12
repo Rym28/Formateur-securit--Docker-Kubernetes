@@ -7,15 +7,15 @@ metadata:
   labels:
     app: campus-backend
 spec:
-  replicas: 2                   # nombre de copies du Pod
+  replicas: ???                 # nombre de copies du Pod
   strategy:
     type: RollingUpdate         # mise à jour progressive
     rollingUpdate:
       maxSurge: 1               # au plus 1 Pod en plus pendant la mise à jour
-      maxUnavailable: 0         # jamais moins de 2 Pods prêts
+      maxUnavailable: ???       # jamais moins de 2 Pods prêts
   selector:
     matchLabels:
-      app: campus-backend       # le Deployment gère les Pods qui portent cette étiquette
+      app: ???                  # le Deployment gère les Pods qui portent cette étiquette
   template:                     # modèle des Pods
     metadata:
       labels:

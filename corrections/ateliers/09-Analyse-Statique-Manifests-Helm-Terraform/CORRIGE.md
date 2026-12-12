@@ -2,9 +2,29 @@
 
 > Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
 
-## Timing (60 min)
+## Timing (80 min)
 
-Étape 0 : 2 · Ex. 1 : 20 · Ex. 2 : 15 · Ex. 3 : 18 · Ex. 4 : 5.
+Étape 0 : 2 · Ex. 1 : 17 · Ex. 2 : 15 · Ex. 3 : 16 · Ex. 4 : 10 · Ex. 5 (premier pipeline Bitbucket) : 20.
+
+## Trous à compléter
+
+Pipeline complet dans `solutions/`.
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 1 | `trivy config -q --severity HIGH,CRITICAL --exit-code 1 campus-depart.yaml > /dev/null` |
+| 2 | `helm template campus ./campus-chart -n campus > rendu.yaml` |
+| 5 | `bitbucket-pipelines.yml` : `--exit-code 1` (deux fois), `--severity HIGH,CRITICAL`, dossier `terraform/` |
+
+Vérifié sur la machine de lab (trivy 0.76.2, aussi dans l'image `aquasec/trivy:0.76.2`) : `manifests/` rend 0 ; `terraform/` d'origine rend 1 avec `Failures: 10 (HIGH: 9, CRITICAL: 1)` ; `terraform-corrige/` rend 0.
+
+Erreurs fréquentes : `--exit-code 0` (pipeline vert dès le premier push : la barrière ne bloque rien) ; `terraform` oublié en dernier argument (Trivy scanne alors tout le dépôt).
+
+## Exercice 5 : premier pipeline Bitbucket (20 min)
+
+* Runner **cloud** de Bitbucket (aucune installation) : 50 minutes de build gratuites par mois et par workspace, largement assez.
+* Pipeline #1 rouge sur `terraform/` (10 failures), pipeline #2 vert après `cp terraform-corrige/*.tf terraform/`.
+* Réponses : 1. le **code de retour** (`--exit-code 1`), pas le rapport ; 2. corriger le chart (`securityContext`) ou exception datée dans `.trivyignore` : c'est le débat de l'atelier 13 ; 3. non : un `kubectl apply` manuel ne passe pas par Git. Gatekeeper (atelier 08) l'arrête à l'admission.
 
 ## Valeurs mesurées
 

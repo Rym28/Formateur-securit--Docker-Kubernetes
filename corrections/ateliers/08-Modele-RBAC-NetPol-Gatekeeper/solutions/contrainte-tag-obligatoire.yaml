@@ -1,0 +1,16 @@
+# Atelier 08 — Politique 1 : activation (Constraint)
+# Constraint = OÙ et COMMENT appliquer la logique du template.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusTagObligatoire
+metadata:
+  name: tag-obligatoire
+spec:
+  enforcementAction: deny             # dryrun | warn | deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    # Pas de « namespaces: » : la règle vaut pour tout le cluster,
+    # sauf les namespaces exclus par la Config (kube-system, gatekeeper-system).

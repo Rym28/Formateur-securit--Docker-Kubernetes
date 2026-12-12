@@ -13,17 +13,16 @@
 
 | Moment | Durée |
 | :--- | :---: |
-| Exercice 1 (CloudShell, adresse du PC, lancement) | 5 min |
+| Exercice 1 (CloudShell, lancement) | 5 min |
 | Installation automatique | ~3 min (mesuré) |
 | Exercice 2 (vérification, connexion depuis le PC) | 7 min |
-| Exercice 3 (Campus, tunnel, suppression) | 5 min |
+| Marge (connexions PC difficiles) | 5 min |
 
-En cas de retard, faites l'exercice 3 en démonstration : l'Atelier 02 redéploie le Campus. La vérification (`verifier-lab.sh`), elle, ne se saute pas.
+Depuis le 12/12/2026, l'atelier 00 ne déploie plus le Campus : `kubectl` n'est vu qu'aux rappels Kubernetes. Le Campus dans le navigateur par tunnel SSH est à la fin de l'atelier 02 (exercice 4 c). La vérification (`verifier-lab.sh`) ne se saute pas.
 
 ## Réponses
 
-1. **Services joignables si les NodePorts étaient ouverts** : le frontend (30080) et **PostgreSQL (30432)**, avec un mot de passe faible. Le backend est en ClusterIP, mais reste joignable indirectement : le Nginx du frontend relaie `/api/` et `/actuator/`.
-2. **Accès aux interfaces d'administration** (dans l'entreprise) : question ouverte. Bonnes réponses : VPN, bastion ou tunnel SSH, proxy avec authentification forte. À relever : tout port d'administration ouvert « temporairement ». Réutilisable à l'Atelier 14.
+Pas de question dans cet atelier : la question sur l'accès aux interfaces d'administration est passée à l'atelier 02 (exercice 4, question 3).
 
 ## Ce qui peut casser
 
@@ -37,7 +36,7 @@ En cas de retard, faites l'exercice 3 en démonstration : l'Atelier 02 redéploi
 | `kubectl` sans cluster ou kubeconfig absent | script interrompu avant l'étape 5 | relancer la commande de création (ou `sudo bash ~/formation/ateliers/00-Environnement-k3s/scripts/installer-lab.sh` sur `lab`) |
 | `toomanyrequests` | quota Docker Hub, partagé par adresse IP | attendre, ou `docker login` avec un compte personnel |
 | Nœud `ip-172-…` en plus de `lab` | nom d'hôte modifié après l'installation de k3s | `kubectl delete node <ancien>` ; le script fixe le nom avant k3s et bloque cloud-init |
-| `Connection timed out` depuis le PC ou CloudShell | l'adresse IP a changé | relancer `lancer-lab.sh` (`--ip-pc <adresse>`) ; en secours, `--ssh-ouvert` |
+| `ssh lab` : `Connection timed out` | `lab` arrêtée (le soir, session du Learner Lab expirée) | `bash ~/lancer-lab.sh` dans CloudShell. Depuis le 12/12/2026, SSH est ouvert à toute adresse avec clé obligatoire (mot de passe et root refusés) : plus d'adresse de PC à déclarer ; `--ssh-restreint` le limite à CloudShell |
 | k3s lent ou instable | mémoire juste (`t3.large`), ou crédits CPU épuisés | désinstaller Loki, Falco ou Gatekeeper restés en place ; hors Learner Lab, `--type t3.xlarge` |
 
 ## À dire

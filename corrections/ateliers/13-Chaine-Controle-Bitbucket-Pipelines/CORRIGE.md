@@ -1,10 +1,28 @@
-# Corrigé — Atelier 13 : Chaîne de contrôle avec Bitbucket Pipelines
+# Corrigé — Atelier 13 : DevSecOps, chaîne de contrôle avec Bitbucket Pipelines
 
 > Confidentiel formateur. Ne pas diffuser avant la fin de l'atelier.
 
-## Timing (90 min, coupé par le déjeuner)
+## Timing (110 min, coupé par le déjeuner)
 
-Étape 0 : 5 · Ex. 1 dépôt, runner, droits : 25 · Ex. 2 pipeline #1 (rouge) : 15 · Ex. 3 corrections et pipeline #2 (vert) : 20 · Ex. 4 `main`, production et livrable : 25 (après le déjeuner ; le runner continue de tourner dans tmux). Le livrable se remplit pendant les attentes de pipeline (ex. 2 et 3).
+Matin (55 min) : Étape 0 : 5 · Ex. 1 dépôt, runner, droits : 15 (compte Bitbucket et clé SSH créés à l'atelier 09) · Ex. 2 secrets SonarQube et Cosign : 10 · Ex. 3 pipeline à compléter, #1 (rouge) : 25.
+Après-midi (55 min) : Ex. 4 corrections et pipeline #2 (vert) : 25 · Ex. 5 `main`, production signée, image pirate, livrable : 30. Le livrable se remplit pendant les attentes de pipeline.
+
+## Trous à compléter
+
+Pipeline complet dans `solutions/`.
+
+| Exercice | Attendu |
+| :--- | :--- |
+| 3 | `bitbucket-pipelines.yml` : step 3 `--exit-code 1` ; step 5 `-Dsonar.qualitygate.wait=true` ; step 6 `cosign sign` ; step 7 `cosign verify` et `trigger: manual` |
+| 5 | `docker images --digests 127.0.0.1:5000/campus/backend` |
+
+## Vérifié sur la machine de lab (12/12/2026)
+
+* `preparer-atelier.sh` : cosign v2.4.1 installé, somme SHA-256 contrôlée (`cosign-linux-amd64: OK`).
+* `cosign generate-key-pair` (mot de passe par `COSIGN_PASSWORD`) : `cosign.key` en 600, `cosign.pub` en 644.
+* `cosign sign --yes --tlog-upload=false --key …` sur `127.0.0.1:5000/campus/backend@sha256:…` : `Pushing signature to: 127.0.0.1:5000/campus/backend`.
+* `cosign verify --key cosign.pub --insecure-ignore-tlog=true` : validé ; sur une image non signée (`:pirate`) : `Error: no signatures found`, code de retour 10.
+* Step 5 : compilation Maven (19 fichiers) puis `sonar-maven-plugin:5.9.0.7382` ; sans jeton, `HTTP 401 Unauthorized` (comportement attendu). Le verdict de la Quality Gate avec un vrai jeton n'a pas été vu : à rejouer avant la session.
 
 ## Avant la session
 
@@ -21,16 +39,22 @@
 2. Modifier l'image de `campus-backend` (donc exécuter n'importe quel code dans le namespace), pendant 8 heures ; ni Secrets, ni `exec`, ni autre namespace.
 
 **Exercice 2**
+1. Il faut **les deux** pour signer : qui vole le runner a la clé chiffrée sans le mot de passe ; qui lit les variables Bitbucket a le mot de passe sans la clé. Rotation indépendante.
+2. Non : une clé publique est faite pour être lue. Tous ceux qui vérifient (pipeline, contrôleur d'admission, auditeur) en ont besoin.
+
+**Exercice 3**
 1. Le step 3, `trivy config` (règle `DS-0002`) : hadolint n'impose pas `USER`. Combiner des outils complémentaires.
 2. Des bibliothèques Java de l'application.
+3. SonarQube juge **notre code** (qualité, failles du code source) ; Trivy juge **nos dépendances** et nos configurations. Les failles viennent ici des bibliothèques, pas du code écrit par l'équipe.
 
-**Exercice 4**
+**Exercice 5**
 1. Aucun : la chaîne ne voit que ce qui passe par elle. Gatekeeper (registres autorisés, digest obligatoire) refuserait l'image.
 2. Personne : d'où le pipeline planifié (*Schedules*) chaque nuit et l'audit de l'atelier 14.
+3. Oui, `kubectl set image` passerait : la vérification est dans le pipeline, pas dans le cluster. Il faut un contrôleur d'admission qui vérifie les signatures (*policy-controller* de Sigstore, Kyverno `verifyImages`) : hors programme, à citer dans la partie 6 du livrable.
 
-## Grille du livrable (14 critères)
+## Grille du livrable (16 critères)
 
-12 ou plus avec preuves : acquis. 9 à 11 : en cours. Moins de 9 : à reprendre.
+14 ou plus avec preuves : acquis. 11 à 13 : en cours. Moins de 11 : à reprendre.
 
 ## Ce qui peut casser
 
