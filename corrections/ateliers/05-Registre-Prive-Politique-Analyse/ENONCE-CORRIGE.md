@@ -741,6 +741,15 @@ C'est le même refus qu'à l'exercice 3, mais il est maintenant **automatique** 
 
 </div>
 
+<details class="tip" markdown>
+<summary><strong>Indice pour répondre</strong></summary>
+
+* Question 1 : relisez l'exercice 3 a) : sans `--exit-code`, que renvoie Trivy, même avec des failles ? (cours, « Barrière de sécurité CI/CD »).
+* Question 2 : relisez la partie « Exceptions » de votre politique (`trivyignore.exemple`) : comment accepte-t-on une faille sans baisser le seuil ? Et qui corrige les bibliothèques (question de l'exercice 1 e) ?
+* Question 3 : regardez le journal du pipeline #1, puis du #2 : la barrière qui échoue n'est pas la même. Qui doit agir dans chaque cas ?
+
+</details>
+
 ---
 
 ## Exercice 5 : Rédiger la politique d'analyse d'images

@@ -173,6 +173,16 @@ Events:
 
 </div>
 
+<details class="tip" markdown>
+<summary><strong>Indice pour répondre</strong></summary>
+
+* Question 1 : cherchez la ligne dont la colonne **Reason** vaut `Scheduled` ; la fin de la ligne nomme la machine.
+* Question 2 : cherchez une ligne **Warning** `Failed`, dont le message parle de l'image ; lisez les derniers mots.
+* Question 3 : `x2` compte les essais ; `BackOff` veut dire « recule un peu avant de réessayer » (cours, « Pas 3 · Lire la colonne STATUS »).
+* Question 4 : comparez le nom de l'image avec celle du premier Pod, qui marchait (`frontend-1.0.0`).
+
+</details>
+
 **c) Objectif :** constater qu'un Pod seul, une fois supprimé, n'est recréé par personne.
 
 **Terminal `lab`**
@@ -409,6 +419,15 @@ campus-backend   3/3     …   regaieg/campus:backend-1.0.0
 3. Pourquoi un Pod seul (exercice 1) n'est-il pas recréé, alors qu'un Pod de Deployment l'est ?
 
 </div>
+
+<details class="tip" markdown>
+<summary><strong>Indice pour répondre</strong></summary>
+
+* Question 1 : c'est la commande à compléter juste au-dessus (cours, « Pas 7 · Scaler, mettre à jour, revenir »).
+* Question 2 : relancez vraiment `kubectl rollout history`. Le retour arrière efface-t-il une ligne, ou en ajoute-t-il une ? Regardez la raison (`CHANGE-CAUSE`) de la dernière ligne.
+* Question 3 : qui surveille un Pod de Deployment ? Rappelez-vous la chaîne Deployment → ReplicaSet → Pods (cours, « Pas 6 · Lire un Deployment »).
+
+</details>
 
 ---
 
@@ -746,6 +765,15 @@ Puis ouvrez <http://localhost:8080>. `Address already in use` : le port 8080 du 
 3. Le Service `postgres` est en `ClusterIP`. Pourquoi ne faut-il jamais le passer en NodePort ? Comment un administrateur y accéderait-il ponctuellement ?
 
 </div>
+
+<details class="tip" markdown>
+<summary><strong>Indice pour répondre</strong></summary>
+
+* Question 1 : que se passe-t-il pour chacun quand vous fermez votre terminal ? Le NodePort est écrit dans un objet du cluster ; le `port-forward` est une commande.
+* Question 2 : relisez la règle ouverte par `--ouvrir-campus` : à quelles adresses est-elle ouverte ?
+* Question 3 : un mot de passe faible sur un port ouvert, c'est quoi pour un robot ? Pour l'accès ponctuel, pensez à la commande de l'étape 2, sans `--address`.
+
+</details>
 
 ---
 

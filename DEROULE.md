@@ -31,6 +31,7 @@
 | 02 | Rappels Kubernetes par la pratique sur k3s | Rappels | 50 min | — | — |
 | 03 | **Fil rouge M1** : analyser une architecture et lister ses risques | 1 | 45 min | `RISQUES.md` | — |
 | 04 | Durcir l'image et l'exécution Docker | 2 | 65 min | — | — |
+| 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 65 min | — | — |
 | 05 | **Fil rouge M2** : Dockerfile durci, registre, premier pipeline Bitbucket (scan d'image), politique d'analyse | 2 | 80 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |

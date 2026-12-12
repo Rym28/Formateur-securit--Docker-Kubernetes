@@ -34,8 +34,6 @@ Réponses (a, lire le Dockerfile et les mesures) :
 4. Ouverte. Bonnes réponses : la version non fixée de l'image (`DL3006`/`DL3007`), les paquets installés sans `--no-install-recommends` (`DL3015`), la commande `CMD` en forme shell (`DL3025`).
    > *À dire :* « hadolint relit l'écriture : il ne trouve pas les failles, mais les mauvaises habitudes qui les font entrer. »
 
-Enquête (b) : les trois commandes attendues sont `docker inspect atelier04/app:avant | grep API_KEY`, `docker run --rm atelier04/app:avant cat /app/.env`, puis `docker history atelier04/app:avant` (on y voit le `rm`) et `bash chercher-jeton.sh`. À la restitution, demandez qui avait **prédit** les trois emplacements.
-
 Réponses (b) :
 1. Non : on **révoque** d'abord le secret (il est compromis), puis on reconstruit et on supprime l'ancienne image du registre.
    > *À dire :* « Un secret publié est un secret perdu. Reconstruire l'image ne le fait pas oublier à ceux qui l'ont déjà téléchargée : on change la serrure, pas seulement la porte. »
@@ -46,7 +44,7 @@ Réponses (b) :
 
 ## Exercice 2 : Construire l'image durcie
 
-Fichiers : `Dockerfile.durci` : `FROM python:3.13-alpine3.22 AS build`, `FROM python:3.13-alpine3.22`, `COPY --from=build`, `COPY app.py .`, `USER 10001:10001` · `dockerignore.durci` : `.env`
+Fichiers : `Dockerfile.durci` : `AS build`, `COPY --from=build`, `USER 10001:10001` · `dockerignore.durci` : `.env`
 
 ```bash
 cp dockerignore.durci .dockerignore
@@ -106,11 +104,6 @@ docker inspect app-durcie | grep API_KEY
 
 Résultat : `0.0.0.0:8081` : le port écoute sur toutes les adresses ; `uid=0(root)`, une valeur `CapEff` **non nulle**, et aucune erreur : le code est modifiable ; `{"cle_api_configuree":true,"service":"atelier04-api","uid":10001}`, puis `127.0.0.1:8081`.
 
-Prédictions (b) : attendues : root ; oui, des capabilities (`CapEff` non nul) ; oui, le code est modifiable. La plus surprenante pour la plupart : les capabilities, que personne n'a demandées.
-> *À dire :* « Vous n'avez rien demandé, et vous avez déjà root, des pouvoirs du noyau et le droit de réécrire le code. Les réglages par défaut sont faits pour que ça marche, pas pour que ce soit sûr. »
-
-Mission (d) : `--read-only`, `ALL`, `10001:10001`, `128m`, `0.5`, `64`, `127.0.0.1`.
-
 Réponses :
 1. `securityContext` (runAsNonRoot, readOnlyRootFilesystem, capabilities.drop, allowPrivilegeEscalation) et `resources.limits`. Ouverte sur l'existant.
    > *À dire :* « Ce qu'on vient de faire avec docker run, Kubernetes l'écrit dans le YAML du pod. Mêmes protections, autre syntaxe. »
@@ -128,10 +121,3 @@ Réponses :
 | `curl` ne renvoie rien | gunicorn pas encore démarré | attendre 3 s et relancer |
 | `cle_api_configuree: false` | droits du fichier secret | `sudo chown 10001:10001`, `chmod 400` |
 | build très long | image `python:3` à télécharger | lancer l'étape 0 pendant le cours |
-| un test d'acceptation échoue | `???` mal rempli | relire le message du test : test 2 (USER), test 3 (`COPY app.py`), test 4 (`.dockerignore`), test 5 (base alpine) |
-
-### Animer le format « mission »
-
-* Enquête (ex. 1 b) : laisser chercher 5 minutes avant de signaler l'indice 1 ; l'indice 2 donne les commandes.
-* Mission (ex. 2) : un binôme qui échoue à un test doit dire **quelle exigence** n'est pas remplie avant de corriger.
-* Prédiction (ex. 3 b) : faire écrire les trois prédictions **avant** de lancer ; comparer à voix haute.
