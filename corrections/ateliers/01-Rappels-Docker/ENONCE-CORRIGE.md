@@ -360,7 +360,7 @@ Sans `grep html`, `docker diff` liste aussi des fichiers que Nginx écrit lui-m�
     ```
 
     Dans l'image construite, le mot de passe a-t-il vraiment disparu ? Aidez-vous de ce que `docker history` vous a montré : une ligne du Dockerfile, une couche.
-2. Quel réglage aurait empêché la modification de la page de web1 ? (indice : `--read-only`, vu à l'Atelier 04)
+2. Quel réglage aurait empêché la modification de la page de web1 ?
 
 </div>
 

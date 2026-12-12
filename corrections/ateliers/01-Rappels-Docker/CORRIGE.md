@@ -81,7 +81,7 @@ Résultat : `Site pirate` pour web1, le titre d'origine pour web2 ; `C /usr/shar
 Réponses :
 1. **Non, il n'a pas disparu** : le `COPY` crée une couche qui contient le fichier ; le `RUN rm` crée une couche **de plus**, qui le cache seulement. Le fichier reste dans la couche du `COPY` : quiconque a l'image peut ouvrir cette couche à part et y relire le fichier. C'est ce que fait le script `chercher-jeton.sh` à l'atelier 04. Ce qu'il faut faire : ne jamais copier un secret dans une image (secret de build, ou fichier monté à l'exécution : Atelier 04).
    > *À dire :* « Une image, c'est un mille-feuille : chaque ligne du Dockerfile ajoute une feuille, et on n'en retire jamais. Supprimer un fichier, c'est poser une feuille par-dessus qui le cache ; le fichier est toujours dessous. Un mot de passe copié dans une image est donc publié avec elle. »
-2. `--read-only`, avec un `tmpfs` pour les dossiers temporaires (Atelier 04).
+2. Laisser d'abord les stagiaires proposer (droits du fichier, utilisateur non root…). Si personne ne trouve : `docker run --read-only`, avec un `tmpfs` pour les dossiers temporaires. Annoncer qu'on le mettra en pratique à l'Atelier 04.
    > *À dire :* « Ce qui ne peut pas être écrit ne peut pas être piégé : avec un système de fichiers en lecture seule, l'attaquant ne peut ni modifier la page, ni déposer un outil. On garde juste un petit espace en mémoire pour les fichiers temporaires. »
 
 Piège : oubli du point final de `docker build` (`requires 1 argument`).
