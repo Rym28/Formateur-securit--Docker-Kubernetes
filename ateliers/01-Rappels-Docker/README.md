@@ -309,8 +309,11 @@ docker exec web1 curl -s localhost
 # Ce que sert web2 (le titre de la page)
 docker exec web2 curl -s localhost | grep h1
 
-# À compléter : liste les fichiers changés dans la couche d'écriture de web1
-docker ___ web1
+# À compléter : liste les fichiers changés dans la couche d'écriture de web1, en ne gardant que ceux de la page web (html)
+docker ___ web1 | grep html
+
+# La même question pour web2 : rien ne s'affiche, sa page n'a pas changé
+docker ___ web2 | grep html
 ```
 
 <details class="tip" markdown>
@@ -329,17 +332,32 @@ Site pirate
   <h1>Université Horizon - Campus Summer Portal</h1>
 C /usr/share/nginx/html
 C /usr/share/nginx/html/index.html
-…
 ```
 
-web2 n'est pas touché : chaque conteneur a sa propre couche d'écriture.
+La dernière commande (web2) n'affiche **rien**.
+
+| Ce que vous voyez | Ce que ça veut dire |
+| :--- | :--- |
+| `Site pirate` pour web1, le titre d'origine pour web2 | seul web1 a été modifié |
+| `C /usr/share/nginx/html/index.html` | `C` = **changé** : la page de web1 n'est plus celle de l'image (`A` = ajouté, `D` = supprimé) |
+| `C /usr/share/nginx/html` | le dossier qui contient la page a changé, puisque la page a changé |
+| rien pour web2 | web2 a sa **propre** couche d'écriture : la modification de web1 ne l'a pas touché, ni l'image |
+
+Sans `grep html`, `docker diff` liste aussi des fichiers que Nginx écrit lui-même au démarrage (`/run/nginx.pid`, `/var/cache/nginx/…`) : ils apparaissent pour les deux conteneurs et ne concernent pas l'attaque.
 
 </details>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Un mot de passe copié dans l'image puis supprimé par un `RUN rm` suivant est-il encore dans l'image ? Pourquoi ?
+1. Un développeur écrit ces deux lignes dans un Dockerfile : la première copie un fichier de mot de passe dans l'image, la seconde l'efface.
+
+    ```dockerfile
+    COPY mot-de-passe.txt /app/
+    RUN rm /app/mot-de-passe.txt
+    ```
+
+    Dans l'image construite, le mot de passe a-t-il vraiment disparu ? Aidez-vous de ce que `docker history` vous a montré : une ligne du Dockerfile, une couche.
 2. Quel réglage aurait empêché la modification de la page de web1 ? (indice : `--read-only`, vu à l'Atelier 04)
 
 </div>

@@ -72,13 +72,14 @@ docker run -d --name web2 annonces:1.0
 docker exec web1 sh -c 'echo "Site pirate" > /usr/share/nginx/html/index.html'
 docker exec web1 curl -s localhost
 docker exec web2 curl -s localhost | grep h1
-docker diff web1
+docker diff web1 | grep html
+docker diff web2 | grep html
 ```
 
-Résultat : `Site pirate` pour web1, le titre d'origine pour web2, `C /usr/share/nginx/html/index.html`.
+Résultat : `Site pirate` pour web1, le titre d'origine pour web2 ; `C /usr/share/nginx/html/index.html` pour web1, **rien** pour web2.
 
 Réponses :
-1. **Oui** : le fichier reste dans la couche du `COPY` ; le `RUN rm` le masque seulement (`docker history`, `docker save`).
+1. **Non, il n'a pas disparu** : le `COPY` crée une couche qui contient le fichier ; le `RUN rm` crée une couche **de plus**, qui le cache seulement. Le fichier reste dans la couche du `COPY` : quiconque a l'image peut ouvrir cette couche à part et y relire le fichier. C'est ce que fait le script `chercher-jeton.sh` à l'atelier 04. Ce qu'il faut faire : ne jamais copier un secret dans une image (secret de build, ou fichier monté à l'exécution : Atelier 04).
    > *À dire :* « Une image, c'est un mille-feuille : chaque ligne du Dockerfile ajoute une feuille, et on n'en retire jamais. Supprimer un fichier, c'est poser une feuille par-dessus qui le cache ; le fichier est toujours dessous. Un mot de passe copié dans une image est donc publié avec elle. »
 2. `--read-only`, avec un `tmpfs` pour les dossiers temporaires (Atelier 04).
    > *À dire :* « Ce qui ne peut pas être écrit ne peut pas être piégé : avec un système de fichiers en lecture seule, l'attaquant ne peut ni modifier la page, ni déposer un outil. On garde juste un petit espace en mémoire pour les fichiers temporaires. »
