@@ -109,18 +109,20 @@ curl -s localhost:30088 | grep title
 curl -s localhost:30088/api/dashboard
 hostname -I
 curl -s <ADRESSE>:30088 | grep title
-ssh -N -L 8080:localhost:30088 lab
+bash ~/lancer-lab.sh --ouvrir-campus      # dans CloudShell
+kubectl port-forward --address 0.0.0.0 svc/campus-frontend 8080:80 -n campus-dev
+bash ~/lancer-lab.sh --fermer-campus      # dans CloudShell, après Ctrl+C
 ```
 
-Résultat : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1 ; une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
+Résultat : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1 ; une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre ; `Forwarding from 0.0.0.0:8080 -> 8080`, puis le Campus dans le navigateur sur `http://<IP publique>:8080` ; après `Ctrl+C`, la page ne répond plus.
 
 Réponses :
-1. Un **Ingress** en HTTPS (Traefik sur k3s), devant des Services en ClusterIP : un seul point d'entrée, filtré.
-   > *À dire :* « Plutôt qu'une porte par service, une seule entrée surveillée, avec le chiffrement HTTPS, qui oriente vers le bon service. »
-2. En NodePort, la base serait joignable sur toutes les adresses du nœud : seul le pare-feu la protégerait.
-   > *À dire :* « Une base de données ne parle qu'à son application. L'ouvrir sur le nœud, c'est laisser la porte du coffre sur la rue, avec un seul garde, le pare-feu. »
-3. Ouverte. Bonnes réponses : VPN, bastion, tunnel SSH, proxy avec authentification forte. À relever : tout port d'administration ouvert « temporairement ».
-   > *À dire :* « Le temporaire dure toujours. Une interface d'administration ne s'ouvre jamais sur Internet : on vient à elle par un chemin chiffré et authentifié. »
+1. Le **NodePort** reste ouvert en permanence, que quelqu'un s'en serve ou non. Le `port-forward` n'existe que pendant que la commande tourne : c'est lui qu'on préfère pour un accès d'administration ponctuel. Pour un vrai service public, on choisit un **Ingress** en HTTPS devant des Services en ClusterIP.
+   > *À dire :* « Le NodePort, c'est une porte toujours ouverte. Le port-forward, c'est une porte qu'on ouvre, qu'on traverse, et qu'on referme en partant. »
+2. **Tout le monde** : le port 8080 était ouvert à toute adresse dans le pare-feu AWS. On le referme tout de suite, car un accès « temporaire » oublié devient permanent.
+   > *À dire :* « Pendant quelques minutes, le site était sur Internet. C'est acceptable sur un lab sans données ; en production, jamais. Et le temporaire dure toujours si on ne le referme pas. »
+3. En NodePort, la base serait joignable sur toutes les adresses du nœud : seul le pare-feu la protégerait. Un administrateur y accède ponctuellement par `kubectl port-forward svc/postgres 5432:5432`, sur `localhost` seulement, à travers un tunnel SSH ou un VPN.
+   > *À dire :* « Une base de données ne parle qu'à son application. Pour l'administrer, on ouvre un passage chiffré, pour soi seul, le temps de l'opération. »
 
 ---
 

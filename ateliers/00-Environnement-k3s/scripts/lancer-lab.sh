@@ -18,6 +18,8 @@
 #   --region <région>   us-east-1 (défaut) ou us-west-2
 #   --ouvrir-grafana    atelier 11 : ouvre le port 30300 (Grafana) le temps de l'exercice
 #   --fermer-grafana    atelier 11 : referme le port 30300
+#   --ouvrir-campus     atelier 02 : ouvre le port 8080 (kubectl port-forward du Campus) le temps de l'exercice
+#   --fermer-campus     atelier 02 : referme le port 8080
 #   --stop              le soir : arrête la machine (rien n'est perdu)
 #   --destroy           fin de formation : supprime tout, définitivement
 #
@@ -58,6 +60,8 @@ main() {
       --destroy)    ACTION="detruire" ;;
       --ouvrir-grafana) ACTION="ouvrir_grafana" ;;
       --fermer-grafana) ACTION="fermer_grafana" ;;
+      --ouvrir-campus)  ACTION="ouvrir_campus" ;;
+      --fermer-campus)  ACTION="fermer_campus" ;;
       *) die "option inconnue : $1 (voir l'en-tête du script)" ;;
     esac
     shift || die "il manque une valeur à la dernière option."
@@ -91,30 +95,54 @@ main() {
     detruire) detruire ;;
     ouvrir_grafana) ouvrir_grafana ;;
     fermer_grafana) fermer_grafana ;;
+    ouvrir_campus)  ouvrir_campus ;;
+    fermer_campus)  fermer_campus ;;
     lancer)   lancer ;;
   esac
+}
+
+# Ouvre un port du groupe de sécurité, le temps d'un exercice : ouvrir_port <port> <description>
+ouvrir_port() {
+  [ -n "$ID" ] && [ -n "$SG" ] || die "aucune machine « ${MACHINE} » : créez-la d'abord."
+  aws ec2 authorize-security-group-ingress --group-id "$SG" \
+    --ip-permissions "IpProtocol=tcp,FromPort=$1,ToPort=$1,IpRanges=[{CidrIp=0.0.0.0/0,Description=$2}]" >/dev/null 2>&1 || true
+  IP="$(aws ec2 describe-instances --instance-ids "$ID" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)"
+}
+
+# Referme toutes les règles d'entrée d'un port : fermer_port <port>
+fermer_port() {
+  [ -n "$SG" ] || die "aucun groupe de sécurité « ${GROUPE} »."
+  local id
+  aws ec2 describe-security-group-rules --filters "Name=group-id,Values=${SG}" \
+    --query "SecurityGroupRules[?IsEgress==\`false\` && FromPort==\`$1\`].SecurityGroupRuleId" --output text \
+  | tr '\t' '\n' | while read -r id; do
+      [ -z "$id" ] || [ "$id" = "None" ] || aws ec2 revoke-security-group-ingress --group-id "$SG" --security-group-rule-ids "$id" >/dev/null
+    done
 }
 
 # Atelier 11 : Grafana (NodePort 30300) visible depuis le navigateur du PC, le temps de l'exercice.
 # Ouvert à toute adresse : la page de connexion de Grafana est exposée, protégée par un mot de
 # passe aléatoire. À refermer dès la fin de l'exercice (--fermer-grafana).
 ouvrir_grafana() {
-  [ -n "$ID" ] && [ -n "$SG" ] || die "aucune machine « ${MACHINE} » : créez-la d'abord."
-  aws ec2 authorize-security-group-ingress --group-id "$SG" \
-    --ip-permissions "IpProtocol=tcp,FromPort=30300,ToPort=30300,IpRanges=[{CidrIp=0.0.0.0/0,Description=grafana-atelier11}]" >/dev/null 2>&1 || true
-  IP="$(aws ec2 describe-instances --instance-ids "$ID" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)"
+  ouvrir_port 30300 grafana-atelier11
   ok "Port 30300 ouvert. Grafana : http://${IP}:30300  (refermez avec : bash ~/lancer-lab.sh --fermer-grafana)"
 }
-
 fermer_grafana() {
-  [ -n "$SG" ] || die "aucun groupe de sécurité « ${GROUPE} »."
-  local id
-  aws ec2 describe-security-group-rules --filters "Name=group-id,Values=${SG}" \
-    --query "SecurityGroupRules[?IsEgress==\`false\` && FromPort==\`30300\`].SecurityGroupRuleId" --output text \
-  | tr '\t' '\n' | while read -r id; do
-      [ -z "$id" ] || [ "$id" = "None" ] || aws ec2 revoke-security-group-ingress --group-id "$SG" --security-group-rule-ids "$id" >/dev/null
-    done
+  fermer_port 30300
   ok "Port 30300 refermé : Grafana n'est plus joignable depuis Internet."
+}
+
+# Atelier 02 : le Campus visible depuis le navigateur du PC, par « kubectl port-forward » sur le
+# port 8080 de la machine. Rien ne répond sur 8080 tant que port-forward ne tourne pas : Ctrl+C
+# coupe l'accès. À refermer dès la fin de l'exercice (--fermer-campus).
+ouvrir_campus() {
+  ouvrir_port 8080 campus-atelier02
+  ok "Port 8080 ouvert. Campus (pendant que kubectl port-forward tourne) : http://${IP}:8080"
+  ok "Refermez à la fin de l'exercice : bash ~/lancer-lab.sh --fermer-campus"
+}
+fermer_campus() {
+  fermer_port 8080
+  ok "Port 8080 refermé : le Campus n'est plus joignable depuis Internet."
 }
 
 arreter() {

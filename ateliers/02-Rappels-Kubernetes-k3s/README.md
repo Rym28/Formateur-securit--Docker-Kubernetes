@@ -623,11 +623,24 @@ curl -s <ADRESSE>:30088 | grep title
 172.31.43.154 172.17.0.1 10.42.0.0 10.42.0.1
 ```
 
-| Adresse | Ce que c'est |
-| :--- | :--- |
-| `172.31.x.x` (la **première**) | l'adresse de la machine sur le réseau AWS : sa « vraie » carte réseau |
-| `172.17.0.1` | le réseau interne de Docker (Atelier 01) |
-| `10.42.0.x` | le réseau interne de Kubernetes, celui des Pods |
+Chaque adresse appartient à une carte réseau. Seule la première est une vraie carte ; les autres sont des cartes **virtuelles**, des « commutateurs » internes créés par Docker et Kubernetes pour relier conteneurs et Pods.
+
+| Adresse | Carte | Ce qu'elle fait |
+| :--- | :--- | :--- |
+| `172.31.x.x` (la **première**) | `ens5` (ou `eth0`) | la **vraie** carte de la machine, branchée au réseau AWS |
+| `172.17.0.1` | `docker0` | le commutateur de Docker : chaque conteneur `docker run` (Atelier 01) reçoit une adresse `172.17.0.x` derrière, et celle-ci est sa porte de sortie |
+| `10.42.0.1` | `cni0` | la même chose pour Kubernetes : chaque Pod de la machine reçoit une adresse `10.42.0.x` (celles de `kubectl get pods -o wide`), et celle-ci est sa porte de sortie |
+| `10.42.0.0` | `flannel.1` | le tunnel de Flannel, le réseau de k3s : il relie les Pods de machines **différentes** du cluster ; avec une seule machine, il est là mais sert peu |
+
+Pour voir le nom de chaque carte à côté de son adresse : `ip -br addr`.
+
+```text
+lo         UNKNOWN  127.0.0.1/8
+ens5       UP       172.31.43.154/20
+docker0    UP       172.17.0.1/16
+flannel.1  UNKNOWN  10.42.0.0/32
+cni0       UP       10.42.0.1/24
+```
 
 Puis `curl` sur la première adresse affiche le titre `Campus Summer Portal`. Jusqu'ici, vous appeliez `localhost` (« moi-même ») ; le site répond aussi sur l'adresse tournée vers le réseau. Le NodePort est donc ouvert sur **toutes** les adresses de la machine, à l'inverse du `127.0.0.1:8080` de l'Atelier 01. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre.
 
@@ -635,43 +648,102 @@ Puis `curl` sur la première adresse affiche le titre `Campus Summer Portal`. Ju
 
 Kubernetes n'ouvre pas ce port avec un programme qui écoute, mais avec des règles du noyau (iptables, posées par kube-proxy) : `ss` ne le montre pas, contrairement au `-p` de Docker à l'Atelier 01.
 
-**c) Objectif :** voir le Campus dans le navigateur de votre PC **sans ouvrir le port du frontend** au pare-feu : un tunnel SSH réutilise la seule porte ouverte, le port 22.
+**c) Objectif :** voir le Campus dans le navigateur de votre PC, par un accès **temporaire** : `kubectl port-forward` relaie un port de la machine vers le Service du frontend, tant que la commande tourne. `Ctrl+C`, et l'accès disparaît.
 
 ```text
- PC : navigateur ── http://localhost:8080 ══ tunnel SSH (port 22) ══►  lab : localhost:<port du frontend> ─► Campus
+ PC : navigateur ── http://<IP publique>:8080 ──► lab : port 8080 (kubectl port-forward) ──► Service campus-frontend ──► Campus
 ```
 
-**PC (PowerShell)** (nouvelle fenêtre ; laissez-la ouverte : le tunnel vit tant qu'elle vit)
+**1. Ouvrir le port 8080 au pare-feu AWS, le temps de l'exercice**
 
-```powershell
-# À compléter : relie le port 8080 du PC au port du frontend sur lab (-N : pas de terminal, la fenêtre reste muette)
-ssh -N -L 8080:localhost:___ lab
+**AWS CloudShell**
+
+```bash
+# Ouvre le port 8080 de votre machine, et affiche l'adresse à ouvrir dans le navigateur
+bash ~/lancer-lab.sh --ouvrir-campus
+```
+
+Notez l'adresse affichée : `Campus (pendant que kubectl port-forward tourne) : http://<IP publique>:8080`.
+
+**2. Lancer le relais**
+
+**Terminal `lab`**
+
+```bash
+# À compléter : relaie le port 8080 de la machine (toutes ses adresses) vers le port 80 du Service du frontend.
+# La commande reste au premier plan : laissez ce terminal ouvert.
+kubectl ___ --address 0.0.0.0 svc/campus-frontend 8080:80 -n campus-dev
 ```
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* `-L port_du_PC:localhost:port_sur_lab` : à droite, le port que le Service du frontend ouvre sur le nœud. C'est celui que vous avez appelé avec `curl` au début de cet exercice.
-* `Address already in use` : le port 8080 du PC est pris. Utilisez `-L 18080:localhost:…`, puis <http://localhost:18080>.
+* La commande est `kubectl port-forward` (cours, « Pas 10 · Ouvrir vers l’extérieur »).
+* `8080:80` se lit comme le `-p` de Docker : à gauche le port de la machine, à droite le port du Service.
+* Sans `--address 0.0.0.0`, le relais n'écoute que sur `localhost` de `lab` : votre PC ne le verrait pas.
 
 </details>
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+```text
+Forwarding from 0.0.0.0:8080 -> 8080
+```
+
+La commande ne rend pas la main : le relais vit tant qu'elle tourne.
+
+</div>
+
+**3. Ouvrir le Campus dans le navigateur**
+
 **Navigateur (PC)**
 
-1. Ouvrez <http://localhost:8080> : la page **Campus Summer Portal** s'affiche, avec les chiffres lus dans l'API.
+1. Ouvrez l'adresse notée à l'étape 1, `http://<IP publique>:8080` : la page **Campus Summer Portal** s'affiche, avec les chiffres lus dans l'API.
 
-    ![Le Campus Summer Portal dans le navigateur du PC, par le tunnel SSH : départements, offres publiées, candidatures](images/atelier02-01-campus-navigateur.png)
+    ![Le Campus Summer Portal dans le navigateur du PC : départements, offres publiées, candidatures](images/atelier02-01-campus-navigateur.png)
 
-2. Revenez dans la fenêtre du tunnel et fermez-le avec `Ctrl+C`.
+2. Revenez dans le terminal `lab` et arrêtez le relais avec `Ctrl+C`. Rechargez la page : elle ne répond plus.
 
 Si la page s'affiche sans chiffres, l'API démarre encore : rechargez dans 30 secondes.
+
+**4. Refermer le port**
+
+**AWS CloudShell**
+
+```bash
+# Referme le port 8080 au pare-feu AWS
+bash ~/lancer-lab.sh --fermer-campus
+```
+
+<details class="tip" markdown>
+<summary><strong>Autre façon, sans ouvrir de port : le tunnel SSH</strong></summary>
+
+Le tunnel réutilise la seule porte déjà ouverte, le port 22. Pas besoin des étapes 1 et 4.
+
+**Terminal `lab`** : lancez le relais **sans** `--address` (il écoute alors sur `localhost` seulement) :
+
+```bash
+kubectl port-forward svc/campus-frontend 8080:80 -n campus-dev
+```
+
+**PC (PowerShell)**, dans une nouvelle fenêtre, laissée ouverte :
+
+```powershell
+# Relie le port 8080 du PC au port 8080 de lab, à travers SSH
+ssh -N -L 8080:localhost:8080 lab
+```
+
+Puis ouvrez <http://localhost:8080>. `Address already in use` : le port 8080 du PC est pris ; utilisez `-L 18080:localhost:8080`, puis <http://localhost:18080>.
+
+</details>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Pour un service de production exposé sur Internet, que préférez-vous au NodePort ? (indice : Ingress)
-2. Le Service `postgres` est en `ClusterIP`. Pourquoi ne faut-il jamais le passer en NodePort ?
-3. Dans votre entreprise, comment accède-t-on aux interfaces d'administration (base de données, tableau de bord) : port ouvert, VPN, tunnel SSH, bastion ?
+1. Le NodePort 30088 et le `port-forward` montrent tous deux le site. Lequel reste ouvert quand personne ne s'en sert ? Lequel préférez-vous pour un accès d'administration ponctuel ?
+2. Pendant l'étape 3, qui pouvait voir le Campus sur Internet ? Pourquoi refermer le port 8080 tout de suite ?
+3. Le Service `postgres` est en `ClusterIP`. Pourquoi ne faut-il jamais le passer en NodePort ? Comment un administrateur y accéderait-il ponctuellement ?
 
 </div>
 
@@ -682,7 +754,8 @@ Si la page s'affiche sans chiffres, l'API démarre encore : rechargez dans 30 se
 * Un **Pod** se décrit en YAML ; seul, il n'est surveillé par personne. `describe` donne les erreurs de Kubernetes, `logs` celles de l'application.
 * Un **Deployment** garde N copies, met à jour progressivement et sait **revenir en arrière** (`rollout undo`).
 * Un **Service** trouve ses Pods par **étiquette** et leur donne un nom DNS ; par défaut, **tout pod parle à tout pod**.
-* Un **NodePort** ouvre un port sur toutes les adresses du nœud : le pare-feu reste indispensable.
+* Un **NodePort** ouvre un port sur toutes les adresses du nœud, en permanence : le pare-feu reste indispensable.
+* `kubectl port-forward` donne un accès **temporaire** à un Service : il vit tant que la commande tourne, `Ctrl+C` le coupe.
 
 L'Atelier 03 déploie le Campus « tel qu'en production » et liste les risques de son architecture.
 
@@ -694,7 +767,7 @@ L'Atelier 03 déploie le Campus « tel qu'en production » et liste les risques 
 - [ ] L'API a eu 3 copies, une mauvaise image, puis un retour à `backend-1.0.0`.
 - [ ] Le Pod `outil` a lu `/api/dashboard` par le nom `campus-backend`.
 - [ ] `curl localhost:30088` affiche la page du Campus.
-- [ ] Le Campus s'est affiché dans le navigateur de votre PC, par tunnel SSH.
+- [ ] Le Campus s'est affiché dans le navigateur de votre PC par `kubectl port-forward`, puis le port 8080 a été refermé.
 
 ---
 
