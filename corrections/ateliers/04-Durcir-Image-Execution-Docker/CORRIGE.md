@@ -17,7 +17,7 @@ cat Dockerfile
 docker build -t atelier04/app:avant .
 docker images atelier04/app
 hadolint Dockerfile
-trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
+trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep -B2 "^Total"
 ```
 
 #### b) Retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers ; et voir sous quel utilisateur elle tourne.
@@ -274,6 +274,7 @@ mkdir -p secrets
 echo "FAUX-cle-api-runtime-0000" > secrets/cle_api
 sudo chown 10001:10001 secrets/cle_api
 sudo chmod 400 secrets/cle_api
+ls -l secrets/cle_api
 ```
 
 #### d) Lancer l'image durcie avec toutes les protections. C'est une seule commande, écrite sur plusieurs lignes (une option par ligne, expliquée dans le tableau ci-dessous) : complétez-la, puis copiez-la en entier.

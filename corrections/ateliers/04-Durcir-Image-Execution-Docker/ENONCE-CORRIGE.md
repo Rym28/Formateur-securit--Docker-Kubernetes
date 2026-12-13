@@ -109,13 +109,24 @@ docker images atelier04/app
 hadolint Dockerfile
 
 # Compte les failles graves de l'image (Trivy) (`-q` : sans barre de progression ; `--scanners vuln` : ne cherche que les failles connues)
-trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
+trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep -B2 "^Total"
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles.
+![Terminal lab : l'image de départ pèse 1,72 Go ; hadolint donne cinq remarques (DL3008, DL3009, DL3015, DL3042, DL3025) ; Trivy trouve 487 failles graves dans le système Debian et 1 dans les paquets Python](images/atelier04-04-mesure-depart.png)
+
+Comment lire ces trois sorties :
+
+| Sortie | Ce qu'elle dit |
+| :--- | :--- |
+| `DISK USAGE 1.72GB` | la place que l'image occupe sur le disque de `lab` (`CONTENT SIZE` : son contenu compressé, celui qui voyage vers un registre) |
+| `Dockerfile:11 DL3008 warning: Pin versions…` | une remarque hadolint : le **fichier et la ligne**, le **code de la règle** (`DL…`, à chercher dans sa documentation), le **niveau** (`error`, `warning`, `info`), puis le conseil |
+| `atelier04/app:avant (debian 13.8)` puis `Total: 487 (HIGH: 482, CRITICAL: 5)` | la première partie du rapport : le **système** de l'image (Debian), et ses failles graves |
+| `Python (python-pkg)` puis `Total: 1 (HIGH: 1, CRITICAL: 0)` | la seconde partie : les **bibliothèques Python** de l'application |
+
+`grep -B2 "^Total"` garde chaque ligne qui commence par `Total`, avec les deux lignes au-dessus : le nom de sa partie. Presque toutes les failles viennent du système : une Debian complète, avec des centaines de paquets dont l'application ne se sert pas. Vos nombres peuvent différer : la base de Trivy change chaque jour.
 
 </div>
 
@@ -140,6 +151,8 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 </details>
 
 **b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers ; et voir sous quel utilisateur elle tourne.
+
+L'image est lourde et pleine de failles. Mais le prestataire qui la reçoit cherche d'abord autre chose : **ce qu'elle contient de secret**. Une image se partage telle quelle : tout ce qui est dedans est lisible par qui l'a récupérée, sans rien lancer.
 
 **Terminal `lab`**
 
@@ -176,11 +189,20 @@ DB_PASSWORD=FAUX-mot-de-passe-demo-0000
 API_KEY=FAUX-cle-api-demo-0000
 ```
 
+| Commande | Ce qu'elle montre | Pourquoi c'est une fuite |
+| :--- | :--- | :--- |
+| la première (métadonnées) | `"API_KEY=FAUX-cle-api-demo-0000"`, la variable écrite par `ENV` | les métadonnées voyagent avec l'image : qui a l'image a la clé |
+| la deuxième (historique) | une ligne par instruction de construction (colonne `CREATED BY`) avec la taille ajoutée (`SIZE`) ; on y lit `RUN … rm /app/jeton-prive.txt` | l'historique dit à l'attaquant où chercher : un fichier ajouté, puis supprimé |
+| `whoami` | `root` | l'application tournera avec tous les droits du conteneur |
+| `cat /app/.env` | `DB_PASSWORD=…`, `API_KEY=…` | `COPY . .` a embarqué le fichier `.env` du développeur |
+
 </details>
 
 ![Terminal lab : image de départ de 1,72 Go, 488 failles graves, clé d'API visible, root, fichier .env dans l'image](images/atelier04-01-image-depart.png)
 
 **c) Objectif :** prouver qu'un fichier « supprimé » reste lisible dans une couche de l'image.
+
+L'historique montre que le Dockerfile copie le jeton (`COPY . .`), s'en sert, puis l'efface (`RUN rm`). Mais une image est un **empilement de couches** : chaque instruction en ajoute une, et une couche ne se modifie plus. Le `rm` ajoute une couche qui **cache** le fichier, sans l'effacer de la couche du dessous. Vérifions-le.
 
 **Terminal `lab`**
 
@@ -534,11 +556,13 @@ hadolint backend/Dockerfile
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-le `diff` montre l'image d'exécution alpine, `apk upgrade`, l'utilisateur `10001` et `HEALTHCHECK`. Puis hadolint n'affiche **rien**, ni pour l'ancien ni pour le nouveau : l'ancien Dockerfile est **bien écrit**, mais pas sûr. hadolint relit l'**écriture** (versions, cache, forme des commandes) ; il ne signale ni l'absence de `USER`, ni une image d'exécution trop complète. Pour la sécurité, il faut aussi lire le Dockerfile, et scanner l'image.
+le `diff` montre l'image d'exécution alpine, `apk upgrade`, l'utilisateur `10001` et `HEALTHCHECK`. Pour le lire : `<` est une ligne de l'**ancien** fichier, `>` une ligne du **nouveau** ; `7,9c13,17` veut dire « les lignes 7 à 9 de l'ancien sont remplacées (`c`, *change*) par les lignes 13 à 17 du nouveau » ; `a` marque des lignes ajoutées, `d` des lignes supprimées. Puis hadolint n'affiche **rien**, ni pour l'ancien ni pour le nouveau : l'ancien Dockerfile est **bien écrit**, mais pas sûr. hadolint relit l'**écriture** (versions, cache, forme des commandes) ; il ne signale ni l'absence de `USER`, ni une image d'exécution trop complète. Pour la sécurité, il faut aussi lire le Dockerfile, et scanner l'image.
 
 </div>
 
 **d) Objectif :** connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
+
+Pour mesurer un gain, il faut un point de départ : l'image du backend que l'équipe publie aujourd'hui, `regaieg/campus:backend-1.0.0`. Le premier `docker run` la télécharge (quelques secondes).
 
 **Terminal `lab`** (second terminal)
 
@@ -549,6 +573,13 @@ docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
 # Affiche sa taille
 docker images regaieg/campus:backend-1.0.0
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`uid=0(root) gid=0(root) groups=0(root)` : l'image publiée tourne en **root**. Puis une ligne `regaieg/campus:backend-1.0.0 … 560MB`.
+
+</div>
 
 Notez l'utilisateur et la taille : vous les comparerez à la nouvelle image.
 
@@ -667,11 +698,15 @@ docker rm -f app-avant
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`uid=0(root)`, une valeur `CapEff` **non nulle**, et aucune erreur : le code est modifiable.
+`uid=0(root)`, puis `CapEff:	00000000a80425fb`, et aucune erreur : le code est modifiable.
+
+`CapEff` est la liste des **pouvoirs de root** (*capabilities*) dont dispose le processus, écrite en hexadécimal : chaque bit est un pouvoir. `a80425fb` correspond aux 14 pouvoirs que Docker donne par défaut : changer le propriétaire d'un fichier, tuer un processus, ouvrir un port inférieur à 1024, fabriquer des paquets réseau bruts… `0000000000000000` voudrait dire : aucun.
 
 </div>
 
 **c) Objectif :** ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
+
+À l'exercice 1, la clé d'API était **dans l'image** : tous ceux qui ont l'image l'ont. Passée en variable (`-e API_KEY=…`), elle serait visible avec `docker inspect`. On la range donc dans un **fichier hors de l'image**, que l'on montera en lecture seule au lancement (étape d), lisible par le seul utilisateur de l'application.
 
 **Terminal `lab`**
 
@@ -687,7 +722,17 @@ sudo chown 10001:10001 secrets/cle_api
 
 # Le rend lisible par son seul propriétaire
 sudo chmod 400 secrets/cle_api
+
+# Vérifie le propriétaire et les droits du fichier (`-l` : le détail de chaque fichier)
+ls -l secrets/cle_api
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`-r-------- 1 10001 10001 26 … secrets/cle_api` : lecture seule (`r`), pour le seul propriétaire, l'utilisateur `10001` ; personne d'autre, pas même vous, ne peut le lire sans `sudo`.
+
+</div>
 
 **d) Objectif :** lancer l'image durcie avec toutes les protections. C'est **une seule** commande, écrite sur plusieurs lignes (une option par ligne, expliquée dans le tableau ci-dessous) : complétez-la, puis copiez-la en entier.
 
@@ -727,6 +772,13 @@ docker run -d --name app-durcie \
 | `--memory`, `--cpus`, `--pids-limit` | affamer la machine (minage, fork bomb) |
 | `-p ___:…` | exposer l'API au réseau |
 | `-v …:ro` + `API_KEY_FILE` | lire la clé avec `docker inspect` ou dans `env` |
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+une longue suite de 64 chiffres et lettres : l'**identifiant** du conteneur, lancé en arrière-plan (`-d`). Un message `docker: …` à la place : une option est mal écrite, relisez les trois trous.
+
+</div>
 
 **e) Objectif :** vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
 

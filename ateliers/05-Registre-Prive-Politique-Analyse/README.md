@@ -378,7 +378,7 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 
 </div>
 
-**a) Objectif :** faire passer l'image par une barrière : toute faille grave corrigeable doit la refuser, par un code retour.
+**a) Objectif :** faire passer l'image par une barrière (toute faille grave corrigeable doit la refuser, par un code retour), lire le rapport, puis décider quoi faire de l'image refusée.
 
 **Terminal `lab`**
 
@@ -446,7 +446,7 @@ Corrigez la commande Trivy, relancez-la, puis relancez `sed` et `grep`.
 
 </details>
 
-**b) Objectif :** savoir que faire d'une image refusée : corriger, ou accepter une faille précise, par écrit et pour un temps limité.
+**Que faire de l'image refusée ?**
 
 Avant de choisir, regardez **ce que le rapport propose de corriger** : pour chaque faille, il donne la version installée et la version qui la corrige.
 
@@ -500,7 +500,7 @@ cat trivyignore.exemple
 | `# CVE-2024-38816 (spring-webmvc) : …` | **pourquoi** : la faille touche une fonction que le backend n'utilise pas, et sa correction est prévue |
 | `CVE-2024-38816 exp:AAAA-MM-JJ` | la faille ignorée, et sa **date de fin** : à cette date, Trivy la signale de nouveau |
 
-**c) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+**b) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
 
 Le rapport dit ce qui est vulnérable **aujourd'hui**. Mais demain, une nouvelle faille sera publiée, et la direction demandera : « sommes-nous touchés ? ». Plutôt que de rescanner chaque image, on garde son **inventaire** (SBOM) : la liste de tous ses composants, avec leur version exacte (cours, « On ne peut pas sécuriser ce que l'on ne voit pas »).
 
