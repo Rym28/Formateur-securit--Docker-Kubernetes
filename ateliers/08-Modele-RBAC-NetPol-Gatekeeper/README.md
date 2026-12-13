@@ -67,6 +67,23 @@ mkdir -p ~/livrables
 cp --update=none starter/MODELE-RBAC-NETPOL.md ~/livrables/
 ```
 
+Ce que fait `preparer-cluster.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Faire de la place | supprime le namespace `campus` des ateliers précédents, s'il existe | libérer la mémoire de la machine |
+| 2. Deux environnements | crée `campus-recette` et `campus-prod`, avec le Campus de départ dans chacun | un cluster partagé, comme en entreprise |
+| 3. La supervision | crée `monitoring`, avec un pod factice qui a l'identité de Prometheus | tester ses flux réseau plus tard |
+| 4. Les personnes | crée `personas` et les comptes du développeur, de l'astreinte, des runners, de l'auditeur, **sans aucun droit** | c'est à vous de leur en donner |
+| 5. Attente | attend que les deux Campus soient prêts | le script de vérification a besoin qu'ils tournent |
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `==` pour chaque étape, des `✔`, puis `Cluster partagé prêt. Aucun droit, aucun cloisonnement : à vous de proposer le modèle.` Un `✘` arrête le script en disant quoi faire.
+
+</div>
+
 **b) Objectif :** mesurer le point de départ avec le script de vérification.
 
 **Terminal `lab`**
@@ -80,6 +97,8 @@ bash scripts/verifier-modele.sh | tail -3
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 un score bas (`Score : …/14`) : aucun droit, aucun flux n'est encore posé.
+
+Le script `verifier-modele.sh` ne modifie rien : il **teste** votre modèle en 14 contrôles, rangés en trois parties (`RBAC`, `Pod Security Admission`, `Réseau`). Pour chaque contrôle, une ligne `✔` (respecté) ou `✘` (pas encore), avec la raison sous chaque `✘`. Pour le réseau, il lance un petit pod de test (`sonde-verif`), essaie les connexions, puis le supprime. `tail -3` n'en garde ici que les 3 dernières lignes, dont le score.
 
 </div>
 
@@ -211,6 +230,8 @@ grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
 kubectl describe clusterrole view | head -20
 ```
 
+Comment lire le rôle `view` : sous `PolicyRule`, une ligne par type d'objet. La colonne `Resources` dit **quoi** (`pods`, `configmaps`, `pods/log`…), la colonne `Verbs` dit **quelles actions** : ici toujours `[get list watch]`, c'est-à-dire lire. Cherchez `secrets` dans la liste : il n'y est **pas**. C'est pourquoi `view` convient pour lire la production sans voir les mots de passe.
+
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
@@ -252,6 +273,13 @@ kubectl apply --dry-run=server -f manifests/rbac.yaml -f manifests/namespaces.ya
 kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+la simulation affiche les mêmes lignes que l'application réelle, suivies de `(server dry run)` : rôles et liaisons `created`, namespaces `configured` (ils reçoivent leurs étiquettes Pod Security). Une erreur dans la simulation : corrigez le fichier avant d'appliquer pour de vrai.
+
+</div>
+
 **b) Objectif :** appliquer les flux réseau : en recette, en production, puis pour la supervision.
 
 **Terminal `lab`**
@@ -266,6 +294,13 @@ kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
 # Flux de la supervision (Prometheus)
 kubectl apply -f manifests/netpol-monitoring.yaml
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes règles en recette puis en production, puis celle de la supervision.
+
+</div>
 
 **c) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte (`--as`).
 
@@ -348,6 +383,13 @@ kubectl rollout status deploy/gatekeeper-controller-manager -n gatekeeper-system
 kubectl apply -f manifests/gatekeeper/config-exemptions.yaml
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+Helm affiche `STATUS: deployed`, puis `deployment "gatekeeper-controller-manager" successfully rolled out`, puis `config.config.gatekeeper.sh/config created`. L'exemption évite que Gatekeeper bloque les composants de Kubernetes lui-même (`kube-system`) ou se bloque lui-même (`gatekeeper-system`).
+
+</div>
+
 **b) Objectif :** installer la règle « tag obligatoire », puis l'activer en mode bloquant.
 
 | Ligne | Remplacez `???` par |
@@ -401,6 +443,13 @@ grep -c '???' manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 # Active la règle sur le cluster
 kubectl apply -f manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`constrainttemplate.templates.gatekeeper.sh/campustagobligatoire created`, puis `… condition met` (Gatekeeper a créé le nouveau type d'objet), puis `0`, puis une ligne `… created` pour la contrainte.
+
+</div>
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -505,6 +554,13 @@ grep -c '???' manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`constrainttemplate.templates.gatekeeper.sh/campusressourcesobligatoires created`, `… condition met`, `0`, puis la contrainte `ressources-obligatoires` `created`.
+
+</div>
+
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
@@ -528,6 +584,8 @@ kubectl get campusressourcesobligatoires
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 `ressources-obligatoires   dryrun   …` avec un nombre de violations non nul : les objets du Campus de production.
+
+Les colonnes : `NAME` (la contrainte), `ENFORCEMENT-ACTION` (son mode : ici `dryrun`, rien n'est bloqué) et `TOTAL-VIOLATIONS` (le nombre d'objets **déjà présents** dans le cluster qui ne respectent pas la règle). Ce nombre est la liste des corrections à faire **avant** de passer la règle en bloquant.
 
 </div>
 
@@ -583,6 +641,13 @@ kubectl delete crd -l gatekeeper.sh/system=yes
 # Supprime le namespace de Gatekeeper
 kubectl delete namespace gatekeeper-system
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `deleted` pour les règles, `release "gatekeeper" uninstalled`, la suppression des types d'objets de Gatekeeper, puis `namespace "gatekeeper-system" deleted`.
+
+</div>
 
 ---
 
