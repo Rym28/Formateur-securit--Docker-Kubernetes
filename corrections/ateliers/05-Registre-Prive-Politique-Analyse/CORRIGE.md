@@ -126,6 +126,11 @@ grep -A1 "spring-boot-starter-parent" backend/pom.xml
 ```
 
 ```bash
+jq -r '.components[] | select(.name == "jackson-core" or .name == "micrometer-core" or .name == "tomcat-embed-core") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
+trivy sbom -q --severity HIGH,CRITICAL --ignore-unfixed ~/livrables/sbom-backend-1.1.0.cdx.json | grep -B2 "^Total"
+```
+
+```bash
 cat trivyignore.exemple
 ```
 
