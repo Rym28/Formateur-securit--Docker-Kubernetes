@@ -548,6 +548,15 @@ Une case vide veut dire : « même valeur que la ligne du dessus » (la même bi
 
 </div>
 
+<div class="admonition note" markdown>
+<p class="admonition-title"><strong>Remarque : que montre <code>pom.xml</code> ?</strong></p>
+
+* `pom.xml` est le **fichier des dépendances** du backend Java : il liste les bibliothèques dont l'application a besoin. Maven le lit pour construire `app.jar` (dans le Dockerfile, `mvn package`).
+* `spring-boot-starter-parent` est le « **parent** » du projet. Sa ligne `<version>3.2.4</version>` fixe d'un coup la version de **toutes** les bibliothèques fournies par Spring Boot : Tomcat, Jackson, Micrometer… C'est pourquoi l'image contient `tomcat-embed-core 10.1.19` ou `jackson-core 2.15.4` : ce sont les versions choisies par Spring Boot 3.2.4.
+* Pour corriger, on ne change donc pas chaque bibliothèque une par une : on monte la version de Spring Boot, qui fait monter toutes les autres. C'est ce que fait la correction de l'Atelier 13 (Spring Boot 4.2).
+
+</div>
+
 La correction est donc **connue** : monter chaque bibliothèque à sa `Fixed Version`. Mais ces bibliothèques ne sont **pas** dans le Dockerfile : elles sont dans `app.jar`, apportées par Spring Boot `3.2.4`, déclaré dans `pom.xml`. Les monter, c'est changer ce fichier, recompiler et retester l'application : le travail des **développeurs**, pas de celui qui écrit le Dockerfile.
 
 **Le lien avec l'inventaire** : les bibliothèques que Trivy signale sont dans l'inventaire de l'étape a), avec la **même version**.
@@ -579,7 +588,7 @@ Conséquence pratique : une fois l'inventaire gardé, **plus besoin de rescanner
 
 </div>
 
-L'image est refusée. Trois réactions sont possibles : **corriger** (monter chaque bibliothèque à sa `Fixed Version`, dans `pom.xml`), **baisser le seuil** (jamais : toutes les autres failles HIGH passeraient), ou **accepter une faille précise**, par écrit et pour un temps limité. C'est le rôle du fichier `.trivyignore`, dont `trivyignore.exemple` est le modèle :
+L'image est refusée. Trois réactions sont possibles : **corriger** (monter les bibliothèques, en pratique en montant Spring Boot dans `pom.xml`), **baisser le seuil** (jamais : toutes les autres failles HIGH passeraient), ou **accepter une faille précise**, par écrit et pour un temps limité. C'est le rôle du fichier `.trivyignore`, dont `trivyignore.exemple` est le modèle :
 
 | Ligne du modèle | Ce qu'elle dit |
 | :--- | :--- |
