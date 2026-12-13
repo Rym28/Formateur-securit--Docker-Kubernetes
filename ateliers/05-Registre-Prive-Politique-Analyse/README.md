@@ -383,8 +383,8 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 **Terminal `lab`**
 
 ```bash
-# À compléter : la barrière ; seules les failles graves (deux niveaux) bloquent, et un refus doit rendre un code d'erreur
-trivy image -q --scanners vuln --severity ___ --ignore-unfixed --exit-code ___ campus/backend:1.1.0 > rapport-trivy.txt
+# La barrière : seules les failles graves (HIGH et CRITICAL) et corrigeables bloquent ; un refus rend le code d'erreur 1
+trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
 
 # Affiche le code retour de la commande précédente (0 = accepté, 1 = refusé)
 echo $?
@@ -403,18 +403,10 @@ La commande, morceau par morceau :
 | `trivy image … campus/backend:1.1.0` | scanne l'image du backend : son système et ses bibliothèques |
 | `-q` | mode silencieux : pas de barre de progression |
 | `--scanners vuln` | ne cherche que les failles connues (CVE), pas les secrets ni les réglages |
-| `--severity ___` | les niveaux de gravité qui comptent ; les autres sont ignorés |
+| `--severity HIGH,CRITICAL` | seuls ces deux niveaux comptent, les deux plus graves du score CVSS (cours, « Analyse de vulnérabilités (CVE) ») ; en majuscules, séparés par une virgule sans espace |
 | `--ignore-unfixed` | ignore les failles qui n'ont pas encore de correctif : personne ne pourrait les corriger |
-| `--exit-code ___` | le code que Trivy rend s'il trouve une faille : c'est lui qui fait la barrière |
+| `--exit-code 1` | le code que Trivy rend s'il trouve une faille. Sans cette option, Trivy rend toujours `0` : ce ne serait qu'un rapport. C'est ce `1` qui fait la barrière |
 | `> rapport-trivy.txt` | range le rapport dans un fichier, au lieu de l'afficher (il fait près de 200 lignes) |
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Les niveaux CVSS qui **bloquent**, d'après le cours : les deux plus graves, en majuscules, séparés par une virgule sans espace.
-* Sans `--exit-code`, Trivy rend toujours 0 : ce n'est qu'un rapport. Quel code doit-il rendre pour arrêter un pipeline ?
-
-</details>
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
@@ -447,7 +439,7 @@ head -5 rapport-trivy.txt
 ```
 
 * À l'écran, `FATAL … invalid argument "[high critical]" for "--severity"` : les niveaux sont mal écrits. Ils s'écrivent en **majuscules**, séparés par une virgule **sans espace** ; le fichier est vide.
-* Dans le fichier, `FATAL … invalid argument "___"` suivi de l'aide de Trivy (`Usage:`) : un trou n'est pas rempli.
+* Dans le fichier, l'aide de Trivy (`Usage:`) : une option est mal recopiée ; recopiez la commande telle quelle.
 * À l'écran, une erreur sur l'image : `campus/backend:1.1.0` n'existe pas ; refaites l'étape 0 b).
 
 Corrigez la commande Trivy, relancez-la, puis relancez `sed` et `grep`.
