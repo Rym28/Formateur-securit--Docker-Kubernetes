@@ -19,7 +19,7 @@
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
 * Le livrable `~/livrables/POLITIQUE-ANALYSE-IMAGES.md` est rédigé par vous.
 * Le registre écoute sur `127.0.0.1` seulement, sans TLS : acceptable pour un lab. **En production, TLS est obligatoire.**
-* **À créer avant l'atelier, pour l'exercice 3 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel. Le même compte servira jusqu'à la fin de la formation.
+* **À créer avant l'atelier, pour l'exercice 3 :** un compte **Bitbucket Cloud** gratuit, même vide : l'espace de travail et le dépôt se créent pendant l'exercice. Le même compte servira jusqu'à la fin de la formation.
 
 </div>
 
@@ -419,26 +419,59 @@ des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est 
 
 ### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
 
-**Avant le dépôt : protéger votre compte Bitbucket.** Ce compte va bientôt déclencher des pipelines qui construisent et publient des images : celui qui vole son mot de passe peut pousser du code qui part en production. Bitbucket l'exige d'ailleurs : sans **vérification en deux étapes**, il refuse d'activer Pipelines.
+**a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
+
+**Créer l'espace de travail et le dépôt**
 
 **Navigateur (Bitbucket)**
 
-1. Avatar → **Personal Bitbucket settings** → **Two-step verification**. Choisissez **Authenticator app**, scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy, et saisissez le code à 6 chiffres.
+1. Un compte neuf n'a encore aucun espace de travail (*workspace*) : Bitbucket affiche **Rejoignez un espace de travail pour collaborer avec vos coéquipiers**. Cliquez sur **Créer un espace de travail**.
+
+    ![Page Rejoignez un espace de travail, avec le lien Créer un espace de travail en bas](images/atelier05-04-espace-creer.png)
+
+2. **Workspace ID** : saisissez un identifiant en minuscules, par exemple `formation-securite-<vos initiales>`. **Notez-le** : c'est lui qui remplacera `<espace>` à l'étape 2. Cliquez sur **Agree and create workspace**, puis patientez quelques secondes pendant la création.
+
+    ![Formulaire Let's name your site : Workspace ID formation-securite-rr, bouton Agree and create workspace](images/atelier05-05-espace-identifiant.png)
+
+3. Sur la page **Bienvenue sur Bitbucket !** de votre espace, cliquez sur **Créer un dépôt**.
+
+    ![Accueil de l'espace formation-securite-rr : bouton Créer un dépôt](images/atelier05-06-espace-accueil.png)
+
+4. Remplissez le formulaire, puis cliquez sur **Create repository** :
+    * Project name : `campus` ;
+    * Repository name : `campus-backend` ;
+    * **Private repository** : laissez coché ;
+    * Include a README? : **No** ; Default branch name : `main` ; Include .gitignore? : **No**. Le dépôt doit rester vide : vous y pousserez votre propre code à l'étape 2.
+
+    ![Formulaire Create a new repository : projet campus, dépôt campus-backend privé, sans README ni .gitignore, branche main](images/atelier05-07-depot-formulaire.png)
+
+**Activer Pipelines : d'abord protéger votre compte**
+
+5. Dans le menu de gauche du dépôt, cliquez sur **Pipelines**. Bitbucket refuse : **La validation en deux étapes est requise pour activer les pipelines**.
+
+    ![Page Pipelines du dépôt : bandeau jaune La validation en deux étapes est requise pour activer les pipelines](images/atelier05-08-pipelines-2fa-requise.png)
+
+    Pourquoi ? Ce compte va déclencher des pipelines qui construisent et publient des images : celui qui vole votre mot de passe peut pousser du code qui part en production. Avec la vérification en deux étapes, le mot de passe ne suffit plus : il faut aussi un code de votre téléphone.
+
+6. Avatar → **Personal Bitbucket settings** → **Two-step verification**. Choisissez **Authenticator app**, scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy, et saisissez le code à 6 chiffres.
 
     ![Page Two-step verification methods : les choix Authenticator app et Security key](images/atelier05-01-2fa-choix-methode.png)
 
-2. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
+7. Bitbucket affiche **Check your email to finish enabling two-step verification**. Ouvrez le courriel reçu et cliquez sur son lien de confirmation : tant que ce lien n'est pas cliqué, la vérification n'est pas active et Pipelines reste bloqué.
+
+    ![Two-step verification : You're almost ready to go! Check your email to finish enabling two-step verification](images/atelier05-09-2fa-confirmer-email.png)
+
+8. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
 
     ![Méthodes de validation en deux étapes : App d'authentification marquée Activé, clé de récupération disponible](images/atelier05-02-2fa-activee.png)
 
-**a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
+9. Revenez au dépôt `campus-backend` : **Repository settings** → **Pipelines** → **Settings**. Bitbucket vous demande maintenant le code de votre application : saisissez-le, puis cliquez sur **Verify**.
 
-**Navigateur (Bitbucket)**
+    ![Page Two-step verification : champ Enter code et bouton Verify](images/atelier05-10-2fa-code.png)
 
-1. **Create** → **Repository**. Project : créez `campus` si on vous en demande un.
-2. Repository name : `campus-backend`. Laissez **Private repository** coché.
-3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
-4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines**.
+10. Activez **Enable Pipelines** : l'interrupteur passe au vert. Ne cliquez pas sur **Configure bitbucket-pipelines.yml** : vous écrirez ce fichier vous-même à l'étape 2.
+
+    ![Réglages Pipelines du dépôt campus-backend : Enable Pipelines activé, en vert](images/atelier05-11-pipelines-active.png)
 
 **b) Objectif :** créer une clé SSH réservée à Bitbucket (elle resservira dans les ateliers suivants).
 
@@ -565,7 +598,7 @@ git commit -m "Backend et pipeline : scan de l'image"
 
 </details>
 
-**e) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
+**e) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par l'identifiant de votre espace de travail, noté en a) (par exemple `formation-securite-rr`).
 
 **Terminal `lab`**
 
