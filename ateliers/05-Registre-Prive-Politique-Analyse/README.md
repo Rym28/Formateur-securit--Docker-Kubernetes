@@ -417,7 +417,7 @@ des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est 
 
 ### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
 
-**a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
+**a) Objectif :** créer votre espace de travail et le dépôt Bitbucket, puis activer Pipelines (Bitbucket exige d'abord la validation en deux étapes).
 
 **Créer l'espace de travail et le dépôt**
 
@@ -735,6 +735,8 @@ C'est le même refus qu'à l'exercice 2, mais il est maintenant **automatique** 
 ---
 
 ## Exercice 4 : Rédiger la politique d'analyse d'images
+
+**Objectif :** écrire la politique d'analyse d'images de votre équipe, à partir de ce que vous venez de faire dans les exercices 1 à 3.
 
 **À faire :** complétez le livrable pour **votre** équipe. Ouvrez-le avec la commande ci-dessous. Appuyez-vous sur ce que vous venez de faire.
 

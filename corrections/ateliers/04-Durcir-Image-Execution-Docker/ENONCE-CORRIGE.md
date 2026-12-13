@@ -139,7 +139,7 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 
 </details>
 
-**b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers.
+**b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers ; et voir sous quel utilisateur elle tourne.
 
 **Terminal `lab`**
 
@@ -731,7 +731,7 @@ ss -tln | grep 8081
 
 </div>
 
-**f) Objectif :** prouver que chaque protection tient : aucune capability, code non modifiable, clé absente des variables.
+**f) Objectif :** prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
 
 **Terminal `lab`**
 

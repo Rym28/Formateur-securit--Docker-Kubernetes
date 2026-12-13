@@ -698,7 +698,7 @@ ss -tln | grep 8081
 
 </div>
 
-**f) Objectif :** prouver que chaque protection tient : aucune capability, code non modifiable, clé absente des variables.
+**f) Objectif :** prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
 
 **Terminal `lab`**
 

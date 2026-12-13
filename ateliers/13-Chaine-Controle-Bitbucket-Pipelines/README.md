@@ -98,7 +98,7 @@ Le script a créé l'utilisateur `bbrunner` (le runner tournera sous ce compte, 
 
 Gatekeeper (Atelier 08) refuserait l'image du registre local.
 
-**b) Objectif :** retirer Gatekeeper, repartir d'un namespace `campus` neuf, puis relancer le script de préparation.
+**Objectif :** retirer Gatekeeper, repartir d'un namespace `campus` neuf, puis relancer le script de préparation.
 
 **Terminal `lab`**
 
@@ -117,6 +117,9 @@ kubectl delete namespace gatekeeper-system --ignore-not-found
 
 # Supprime le namespace campus et ses NetworkPolicies (le script le recrée)
 kubectl delete namespace campus --ignore-not-found
+
+# Relance la préparation
+bash ~/formation/ateliers/13-Chaine-Controle-Bitbucket-Pipelines/scripts/preparer-atelier.sh
 ```
 
 Le jeton du déployeur a expiré (après une nuit, par exemple) ? Relancer le script de préparation en crée un nouveau.
