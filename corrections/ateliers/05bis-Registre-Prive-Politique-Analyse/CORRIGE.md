@@ -148,7 +148,7 @@ Images de base nommées et épinglées ; `hadolint` avant build ; `trivy --exit-
 ### Exercice 3 : premier pipeline Bitbucket (20 min)
 
 * Comptes **Bitbucket Cloud** créés **avant** le jour 1 (vérification en deux étapes obligatoire pour activer Pipelines) : le rappeler dans la convocation.
-* Runner **cloud** de Bitbucket : 50 minutes de build gratuites par mois et par workspace. Chaque pipeline compile le backend (3 à 5 min) : environ 10 minutes pour l'atelier 05, 2 minutes pour l'atelier 09.
+* Runner **cloud** de Bitbucket : 50 minutes de build gratuites par mois et par workspace. Chaque pipeline compile le backend : 1 min 19 s pour le #1, 1 min 58 s pour le #2 le jour du test (13/12/2026), soit environ 4 minutes pour l'atelier 05, 2 minutes pour l'atelier 09.
 * Commandes testées sur `lab` le 12/12/2026 (même image `aquasec/trivy:0.76.2`, `docker save` puis `trivy image --input`) : origine `os` exit 1 (4 HIGH), durci `os` exit 0, durci `library` exit 1 (45). Le pipeline reste **rouge** à la fin de l'atelier : c'est voulu, la montée de version des bibliothèques est faite à l'atelier 13.
 * Si `docker build` manque de mémoire sur Bitbucket : augmenter `memory` du service docker (3072) ou passer le step en `size: 2x` (double les minutes consommées).
 

@@ -489,14 +489,31 @@ chmod 600 ~/.ssh/config
 cat ~/.ssh/bitbucket.pub
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`ssh-keygen` crée `~/.ssh/bitbucket` (la clé **privée**, qui ne quitte jamais `lab`) et `~/.ssh/bitbucket.pub` (la clé **publique**, à donner à Bitbucket). Notez le début de l'empreinte (`SHA256:…`) : vous la retrouverez dans Bitbucket. La dernière commande affiche une seule ligne `ssh-ed25519 AAAA… lab-formation` : copiez-la en entier.
+
+</div>
+
+![Terminal lab : ssh-keygen crée la paire de clés, puis cat affiche la ligne ssh-ed25519 … lab-formation](images/atelier05-12-cle-ssh-lab.png)
+
 **c) Objectif :** faire connaître cette clé à Bitbucket.
 
 **Navigateur (Bitbucket)**
 
-1. Roue dentée → **Personal Bitbucket settings** → **SSH keys** → **Add key** (*Ajouter une clé*).
-2. Name : `lab-formation`. Collez la clé (la ligne `ssh-ed25519 …`), laissez **Aucune expiration**, puis validez.
+1. Roue dentée (en haut à droite) → **Paramètres personnels Bitbucket** (*Personal Bitbucket settings*).
+
+    ![Menu Paramètres de la roue dentée : Paramètres personnels Bitbucket](images/atelier05-13-menu-parametres.png)
+
+2. Menu de gauche : **Security** → **SSH keys**, puis cliquez sur **Ajouter une clé**.
+3. Nom : `lab-formation`. Clé publique SSH : collez la ligne `ssh-ed25519 … lab-formation`. Laissez **Aucune expiration**, puis cliquez sur **Ajouter une clé**.
 
     ![Fenêtre Ajouter une clé SSH : nom lab-formation, clé publique collée, aucune expiration](images/atelier05-03-cle-ssh-ajout.png)
+
+4. Vérifiez : le message **Clé correctement ajoutée** s'affiche, et la clé `lab-formation` apparaît avec la **même empreinte** que celle affichée par `ssh-keygen` en b).
+
+    ![Page SSH keys : la clé lab-formation ajoutée, Expire Never, avec son empreinte](images/atelier05-14-cle-ssh-ajoutee.png)
 
 ### Étape 2 : Pousser le backend d'origine : le pipeline est rouge
 
@@ -608,7 +625,26 @@ git remote add origin git@ssh.bitbucket.org:<espace>/campus-backend.git
 git push -u origin main
 ```
 
-**Navigateur (Bitbucket, dépôt `campus-backend`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul (3 à 5 minutes : il compile le backend), puis devient **rouge**. Cliquez dessus et lisez le journal.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+À la première connexion, SSH demande s'il peut faire confiance à `ssh.bitbucket.org` : répondez `yes`. Puis `* [new branch]      main -> main` : le code est sur Bitbucket. Si vous lisez `Permission denied (publickey)`, la clé de c) n'est pas la bonne : vérifiez l'empreinte.
+
+</div>
+
+![Terminal lab : commit, git remote add, puis git push -u origin main : new branch main -> main](images/atelier05-15-premier-push.png)
+
+**Navigateur (Bitbucket, dépôt `campus-backend`)**
+
+1. Menu de gauche : **Pipelines**. Le pipeline **#1** apparaît seul, **In progress**, avec le message de votre commit. Personne ne l'a lancé : c'est le `git push` qui l'a déclenché.
+
+    ![Liste Pipelines : le pipeline #1 Backend et pipeline : scan de l'image, In progress, branche main](images/atelier05-16-pipeline1-en-cours.png)
+
+    Si la page affiche **Exécutez votre premier pipeline**, patientez quelques secondes et rechargez-la. Ne cliquez pas sur **Exécuter** : vous lanceriez un second pipeline.
+
+2. Attendez 1 à 3 minutes : il compile le backend, puis devient **Failed** (rouge). Cliquez dessus : à droite, chaque commande du pipeline a sa ligne, avec une coche verte ou une croix rouge. Dépliez la ligne rouge et lisez le journal.
+
+Le plan gratuit de Bitbucket offre **50 minutes** de pipeline par mois : ne relancez pas un pipeline sans raison (bouton **Réexécuter**).
 
 <details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #1 est rouge, dès la barrière 1</strong></summary>
@@ -618,6 +654,8 @@ git push -u origin main
 * La barrière 2 n'est même pas lancée : au premier échec, le pipeline s'arrête.
 
 Les nombres changent avec la base de Trivy.
+
+![Pipeline #1 en rouge : docker save en vert, trivy --pkg-types os en rouge, image.tar (ubuntu) 4 failles, Total: 4 (HIGH: 4, CRITICAL: 0)](images/atelier05-17-pipeline1-rouge-barriere1.png)
 
 </details>
 
@@ -641,11 +679,19 @@ git commit -m "fix: Dockerfile durci (non-root, JRE Alpine)"
 git push
 ```
 
+![Terminal lab : git status montre backend/Dockerfile modifié et backend/.dockerignore ajouté, puis git push](images/atelier05-18-push-durci.png)
+
+**Navigateur (Bitbucket, Pipelines)** : le pipeline **#2** démarre seul. Attendez qu'il se termine, puis cliquez dessus.
+
 <details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #2 passe la barrière 1, puis s'arrête à la barrière 2</strong></summary>
 
 * La barrière 1 n'affiche aucune faille du système : le Dockerfile durci a fait son travail.
 * La barrière 2 affiche les failles des **bibliothèques** Java (`Total: 45 (HIGH: 35, CRITICAL: 10)` le jour du test), puis `exit status 1`. Le pipeline reste **rouge**.
+
+![Liste Pipelines : #2 fix: Dockerfile durci et #1, tous deux Failed](images/atelier05-19-pipelines-liste.png)
+
+![Pipeline #2 : docker build, docker save et trivy --pkg-types os en vert ; trivy --pkg-types library en rouge, app/app.jar 45 failles](images/atelier05-20-pipeline2-rouge-barriere2.png)
 
 C'est le même refus qu'à l'exercice 2, mais il est maintenant **automatique** : aucune image vulnérable ne peut passer sans que quelqu'un le voie.
 
