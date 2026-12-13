@@ -560,7 +560,7 @@ La correction est donc **connue** : monter chaque bibliothèque à sa `Fixed Ver
 # Les trois bibliothèques signalées, retrouvées dans l'inventaire
 jq -r '.components[] | select(.name == "jackson-core" or .name == "micrometer-core" or .name == "tomcat-embed-core") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
 
-# Le même scan, fait sur l'inventaire au lieu de l'image
+# Le même scan, fait sur l'inventaire au lieu de l'image : plus besoin de l'image, le fichier SBOM suffit
 trivy sbom -q --severity HIGH,CRITICAL --ignore-unfixed ~/livrables/sbom-backend-1.1.0.cdx.json | grep -B2 "^Total"
 ```
 
@@ -576,6 +576,8 @@ trivy sbom -q --severity HIGH,CRITICAL --ignore-unfixed ~/livrables/sbom-backend
 | `tomcat-embed-core` | `10.1.19` | `CVE-2025-24813` → `10.1.35` |
 
 Même total (45) sur l'image et sur l'inventaire : **Trivy compare chaque version de l'inventaire aux failles connues. Corriger, c'est changer ces versions.**
+
+Conséquence pratique : une fois l'inventaire gardé, **plus besoin de rescanner l'image**. Le jour où de nouvelles failles sont publiées, il suffit de relancer `trivy sbom` sur le fichier : c'est rapide, et cela marche même si l'image n'est plus sur la machine.
 
 </div>
 
