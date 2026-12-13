@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (115 min, version mission : environ 5 minutes de plus que l'atelier 13)** : Matin (55 min) : Étape 0 : 5 · Ex. 1 dépôt, runner, droits : 15 (compte Bitbucket et clé SSH créés à l'atelier 09) · Ex. 2 secrets SonarQube et Cosign : 10 · Ex. 3 pipeline à compléter, #1 (rouge) : 25. Après-midi (55 min) : Ex. 4 corrections et pipeline #2 (vert) : 25 · Ex. 5 `main`, production signée, image pirate, livrable : 30.
+**Timing (125 min, version mission : environ 5 minutes de plus que l'atelier 13)** : Matin (55 min) : Étape 0 : 5 · Ex. 1 dépôt, runner, droits : 15 (compte Bitbucket et clé SSH créés à l'atelier 09) · Ex. 2 secrets SonarQube et Cosign : 10 · Ex. 3 pipeline à compléter, #1 (rouge) : 25. Après-midi (65 min) : Ex. 4 corrections et pipeline #2 (vert) : 25 · Ex. 5 `main`, production signée, image pirate, pipeline empoisonné, livrable : 40.
 
 
 ## Version mission : réponses attendues aux parties nouvelles
@@ -180,6 +180,20 @@ Réponses :
 * **Vérification en deux étapes obligatoire** sur chaque compte : sans elle, Bitbucket refuse d'activer Pipelines (`account-service.user.2fa-required`, constaté le 12/12/2026).
 * **SSH :** l'hôte est `ssh.bitbucket.org` ; `bitbucket.org` refuse désormais les connexions SSH (message « We have moved our SSH host »).
 * Rejouer les deux pipelines : une CVE publiée la veille peut rendre le #2 rouge.
+
+### Exercice 5, étape 4 : le pipeline empoisonné (10 min)
+
+Joué le 13/12/2026 (pipeline #7, branche `test-empoisonne`, vert en 3 s) : `bitbucket-deployer`, `Forbidden` sur les Secrets de `campus` et les pods de `kube-system`, `yes` sur `patch deployment/campus-backend`. Branche supprimée ensuite.
+
+Réponses attendues :
+
+1. Personne : tout compte qui peut écrire dans le dépôt peut exécuter du code sur le runner, donc avec la clé de production. Écrire dans le dépôt = accès au runner.
+2. Le compte limité (Role sur un seul Deployment, pas de Secrets, jeton 8 h). Il n'empêche pas `set image` : c'est précisément son droit.
+3. Un contrôleur d'admission qui vérifie les signatures Cosign (*policy-controller* de Sigstore, Kyverno) : il refuse l'image non signée quel que soit le chemin (pipeline, `kubectl` à la main).
+
+> *À dire :* « Le pipeline a les clés de la production. Qui peut écrire le pipeline a donc les clés : on limite les auteurs, on limite la clé, et on fait vérifier la signature par le cluster lui-même. »
+
+Sur Bitbucket gratuit, impossible de réserver la clé au seul step de `main` (restriction des déploiements par branche : Premium) : d'où l'importance des deux autres parades.
 
 ### Les secrets : à saisir par vous (démo) ou par chaque stagiaire
 

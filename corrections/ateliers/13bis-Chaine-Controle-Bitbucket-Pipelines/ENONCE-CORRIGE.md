@@ -964,9 +964,76 @@ Le code de retour vaut `10`, différent de 0 : le step 7 aurait refusé de dépl
 
 </div>
 
-### Étape 4 : Terminer le livrable
+### Étape 4 : Le pipeline empoisonné
 
-**g) Objectif :** terminer `~/livrables/CHAINE-CONTROLE.md` (parties 5 et 6, puis la grille de 16 critères : un point seulement si vous avez la preuve), avec le pipeline et les exceptions.
+Le runner exécute **tout** pipeline poussé sur **n'importe quelle** branche, sans relecture ni clic. Et la clé du déployeur est sur sa machine.
+
+**g) Objectif :** jouer le collègue malveillant (ou le compte volé) : pousser sur une branche de test un pipeline qui se sert de la clé de production. Il ne fait que **lire**, et n'affiche pas la clé.
+
+**Terminal `lab`**
+
+```bash
+# Crée une branche de test à partir de dev
+git switch dev
+git switch -c test-empoisonne
+
+# Remplace le pipeline par celui de l'attaquant, puis lisez-le : quatre commandes kubectl
+cp ~/atelier13/pipeline-empoisonne.yml bitbucket-pipelines.yml
+cat bitbucket-pipelines.yml
+
+# Le pousse : personne n'a relu, personne ne clique
+git commit -am "test: pipeline"
+git push -u origin test-empoisonne
+```
+
+**Navigateur (Bitbucket, Pipelines)** : le pipeline démarre seul et devient **vert** en quelques secondes. Ouvrez-le et dépliez chaque ligne.
+
+<details class="success" markdown>
+<summary><strong>Résultat attendu : la clé fonctionne, le compte limité tient… presque</strong></summary>
+
+| Commande | Résultat | Ce que cela veut dire |
+| :--- | :--- | :--- |
+| `kubectl auth whoami` | `system:serviceaccount:campus:bitbucket-deployer` | une branche que personne n'a relue agit avec la clé de production |
+| `kubectl -n campus get secrets` | `Forbidden` | le compte limité de l'exercice 1 bloque le vol des Secrets |
+| `kubectl -n kube-system get pods` | `Forbidden` | et tout autre namespace |
+| `kubectl -n campus auth can-i patch deployment/campus-backend` | `yes` | il peut **changer l'image de production**, sans signature ni clic sur **Deploy** |
+
+![Pipeline #7 de la branche test-empoisonne, vert en 3 secondes : kubectl auth whoami affiche bitbucket-deployer, get secrets répond Forbidden](images/atelier13-24-pipeline-empoisonne.png)
+
+</details>
+
+**h) Objectif :** supprimer la branche de test.
+
+**Terminal `lab`**
+
+```bash
+# Revient sur dev, puis supprime la branche dans Bitbucket et sur lab
+git switch dev
+git push origin --delete test-empoisonne
+git branch -D test-empoisonne
+```
+
+Les parades, de la plus simple à la plus forte :
+
+| Parade | Ce qu'elle change | Où |
+| :--- | :--- | :--- |
+| Limiter **qui peut pousser** : écrire dans le dépôt, c'est exécuter sur le runner | moins de personnes, et des comptes protégés (2FA) | **Repository settings** → **Branch restrictions** sur `*`, gratuit |
+| Limiter **la clé** | le vol des Secrets et des autres namespaces est refusé | fait à l'exercice 1 (compte, Role, jeton de 8 h) |
+| Vérifier la **signature dans le cluster** | une image non signée est refusée, même poussée par ce pipeline ou par un `kubectl` à la main | contrôleur d'admission (*policy-controller* de Sigstore, Kyverno), comme Gatekeeper à l'Atelier 08 |
+| Donner la clé **au seul step de `main`** | une autre branche n'a plus la clé | variables de déploiement et déploiements réservés à `main` (Bitbucket Premium), ou identité OIDC à courte durée |
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Qui a relu ou approuvé ce pipeline avant qu'il s'exécute ? Qui, dans votre équipe, peut en pousser un ?
+2. Qu'est-ce qui a empêché le vol des Secrets ? Qu'est-ce qui n'a **pas** empêché le changement d'image ?
+3. Quelle parade bloquerait l'image non signée même hors du pipeline ?
+
+</div>
+
+### Étape 5 : Terminer le livrable
+
+**i) Objectif :** terminer `~/livrables/CHAINE-CONTROLE.md` (parties 5 et 6, puis la grille de 16 critères : un point seulement si vous avez la preuve), avec le pipeline et les exceptions.
 
 **Terminal `lab`**
 
@@ -1005,6 +1072,7 @@ La chaîne ne voit que ce qui passe **par elle** : ni un `kubectl` lancé à la 
 - [ ] Un push direct sur `main` est refusé.
 - [ ] Le step 7 a attendu un clic, et `campus-backend` utilise une image `127.0.0.1:5000/campus/backend@sha256:…`.
 - [ ] `cosign verify` valide l'image en production et refuse l'image `pirate`.
+- [ ] Le pipeline empoisonné a montré `bitbucket-deployer`, deux `Forbidden` et un `yes`, et sa branche est supprimée.
 - [ ] **Livrable :** `~/livrables/CHAINE-CONTROLE.md` n'a plus de `???`, et la grille est notée sur 14.
 
 ---

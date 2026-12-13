@@ -1,0 +1,20 @@
+# Atelier 13 : DÉMONSTRATION d'un pipeline empoisonné (lecture seule, aucune modification).
+# Un collègue malveillant, ou un compte volé, pousse ce fichier sur une branche de test.
+# Le runner de lab l'exécute sans relecture ni clic : il a donc accès à la clé du déployeur.
+pipelines:
+  default:
+    - step:
+        name: "Pipeline empoisonné (démonstration)"
+        runs-on:
+          - self.hosted
+          - linux.shell
+        script:
+          # La clé de production est là, sur la machine du runner : le pipeline s'en sert
+          - export KUBECONFIG="$HOME/.kube/campus-deployer.yaml"
+          # Sous quelle identité agit-il dans le cluster ?
+          - kubectl auth whoami
+          # Peut-il voler les Secrets ? (|| true : on continue pour tout mesurer)
+          - kubectl -n campus get secrets || true
+          - kubectl -n kube-system get pods || true
+          # Peut-il changer l'image de production, sans signature ni clic sur Deploy ?
+          - kubectl -n campus auth can-i patch deployment/campus-backend
