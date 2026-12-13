@@ -232,6 +232,23 @@ docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 
 **f) Objectif :** apprendre à k3s où tirer les images du registre privé, et avec quel compte. Le script redémarre k3s ; les pods continuent de tourner.
 
+<div class="admonition note" markdown>
+<p class="admonition-title"><strong>Comment k3s tire une image</strong></p>
+
+* Les images des pods ne sont pas tirées par Docker, mais par **containerd**, le moteur de conteneurs de k3s. Il ne connaît pas votre `docker login` : pour lui, le registre privé est inconnu.
+* k3s lit, **à son démarrage**, un fichier unique : `/etc/rancher/k3s/registries.yaml`. Il vaut pour tout le nœud, donc pour tous les namespaces.
+
+| Partie du fichier | Question à laquelle elle répond | Ici |
+| :--- | :--- | :--- |
+| `mirrors` → `endpoint` | **où** tirer les images de ce registre ? | `http://127.0.0.1:5000` (http : le registre n'écoute que sur `lab` ; https en production) |
+| `configs` → `auth` | **avec quel compte** ? (et, en production, quel certificat TLS) | le compte `campus-ci` et son mot de passe |
+
+* Le fichier contient un mot de passe : il est réservé à root (droits `600`).
+* Il n'est relu qu'au démarrage : après une modification, on **redémarre k3s**. Les pods déjà lancés continuent de tourner.
+* Un Kubernetes « classique » fait autrement : un Secret `imagePullSecrets` dans chaque namespace (cours, « Déclarer un registre privé à k3s »).
+
+</div>
+
 **1. Ouvrir le fichier**
 
 **Terminal `lab`**
