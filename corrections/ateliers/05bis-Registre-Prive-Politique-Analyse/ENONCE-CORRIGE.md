@@ -556,30 +556,30 @@ Une case vide veut dire : « même valeur que la ligne du dessus » (la même bi
 
 La correction est donc **connue** : monter chaque bibliothèque à sa `Fixed Version`. Mais ces bibliothèques ne sont **pas** dans le Dockerfile : elles sont dans `app.jar`, apportées par Spring Boot `3.2.4`, déclaré dans `pom.xml`. Les monter, c'est changer ce fichier, recompiler et retester l'application : le travail des **développeurs**, pas de celui qui écrit le Dockerfile.
 
-**Le lien avec l'inventaire de l'étape a)** : ces bibliothèques et ces versions, vous les avez déjà vues dans l'inventaire. Vérifiez-le.
+**Le lien avec l'inventaire** : les bibliothèques que Trivy signale sont dans l'inventaire de l'étape a), avec la **même version**.
 
 **Terminal `lab`**
 
 ```bash
-# Retrouve, dans l'inventaire de l'étape a), les trois bibliothèques que Trivy vient de signaler
+# Les trois bibliothèques signalées, retrouvées dans l'inventaire
 jq -r '.components[] | select(.name == "jackson-core" or .name == "micrometer-core" or .name == "tomcat-embed-core") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
 
-# Scanne l'inventaire lui-même, sans l'image (`trivy sbom` : la même analyse, à partir du fichier d'inventaire)
+# Le même scan, fait sur l'inventaire au lieu de l'image
 trivy sbom -q --severity HIGH,CRITICAL --ignore-unfixed ~/livrables/sbom-backend-1.1.0.cdx.json | grep -B2 "^Total"
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-![Terminal lab : l'inventaire contient jackson-core 2.15.4, micrometer-core 1.12.4 et tomcat-embed-core 10.1.19 ; trivy sbom trouve le même total que le scan de l'image, 45 failles dans la partie Java (jar)](images/atelier05-26-inventaire-failles.png)
+![Terminal lab : l'inventaire contient jackson-core 2.15.4, micrometer-core 1.12.4 et tomcat-embed-core 10.1.19 ; trivy sbom trouve le même total que le scan de l'image, 45 failles](images/atelier05-26-inventaire-failles.png)
 
-| Bibliothèque | Version dans l'inventaire (étape a) | Faille trouvée par Trivy (étape b) | Version qui corrige |
-| :--- | :--- | :--- | :--- |
-| `jackson-core` | `2.15.4` | `CVE-2026-68494` (HIGH) | `2.18.8` |
-| `micrometer-core` | `1.12.4` | `CVE-2026-40984` (HIGH) | `1.16.6` |
-| `tomcat-embed-core` | `10.1.19` | `CVE-2025-24813` (CRITICAL) | `10.1.35` |
+| Bibliothèque | Dans l'inventaire | Trivy : faille → version qui corrige |
+| :--- | :--- | :--- |
+| `jackson-core` | `2.15.4` | `CVE-2026-68494` → `2.18.8` |
+| `micrometer-core` | `1.12.4` | `CVE-2026-40984` → `1.16.6` |
+| `tomcat-embed-core` | `10.1.19` | `CVE-2025-24813` → `10.1.35` |
 
-La version de l'inventaire est exactement la colonne `Installed Version` du rapport. Et `trivy sbom` trouve le **même** total que le scan de l'image : Trivy ne fait rien d'autre que **prendre chaque composant de l'inventaire, avec sa version, et le comparer à la liste des failles connues**. Corriger, ce sera donc changer ces versions dans l'inventaire : par exemple faire passer `tomcat-embed-core` de `10.1.19` à `10.1.35` ou plus. Vos numéros de faille peuvent différer : la base de Trivy change chaque jour.
+Même total (45) sur l'image et sur l'inventaire : **Trivy compare chaque version de l'inventaire aux failles connues. Corriger, c'est changer ces versions.**
 
 </div>
 
