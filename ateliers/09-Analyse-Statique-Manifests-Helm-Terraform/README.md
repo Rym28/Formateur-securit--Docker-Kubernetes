@@ -113,6 +113,17 @@ Check: CKV_K8S_23: "Minimize the admission of root containers"
 Failures: 9 (HIGH: 9, CRITICAL: 0)
 ```
 
+Comment lire ces trois scanners :
+
+| Sortie | Outil | Ce qu'elle dit |
+| :--- | :--- | :--- |
+| `{"object":"Deployment/campus-backend.campus","score":0}` | kubesec | une **note** par objet : des points pour chaque bonne pratique (`runAsNonRoot`, `readOnlyRootFilesystem`…), des points retirés pour chaque risque. `0` = aucune protection |
+| `Passed checks: 219, Failed checks: 57` | Checkov | le **bilan** de toutes ses règles : 219 respectées, 57 en échec, sur l'ensemble du fichier |
+| `Check: CKV_K8S_23: "Minimize the admission of root containers"` | Checkov | une **règle** en échec, avec son code (`CKV_K8S_23`) et son intitulé : ici, « conteneurs root ». Une ligne par Deployment fautif ; dans `checkov.txt`, chaque ligne est suivie de l'objet et des lignes du fichier en cause |
+| `Failures: 9 (HIGH: 9, CRITICAL: 0)` | Trivy | les **mauvais réglages** graves. Pour des fichiers de configuration, Trivy compte des `Failures` (des règles non respectées), là où il comptait des `Total` (des failles) pour une image |
+
+Trois façons de dire la même chose : une note, des règles réussies ou échouées, des gravités.
+
 </details>
 
 **b) Objectif :** vérifier qu'un manifest durci obtient une meilleure note.
@@ -205,6 +216,8 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 
 `9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)`.
 
+`grep -c "^kind:"` compte les lignes qui commencent par `kind:` : chaque objet Kubernetes en a une (`kind: Deployment`, `kind: Service`…). Le chart produit donc 9 objets, et ce sont ces 9 objets réels que Trivy a analysés : le chart reprend les mêmes mauvais réglages que le Campus de départ.
+
 </div>
 
 **b) Objectif :** prouver que « aucune alerte » ne veut pas dire « aucun problème » : chercher un secret avec Trivy, puis à la main.
@@ -257,6 +270,8 @@ trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 `Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis la liste des règles, dont `AWS-0104` (sortie vers Internet).
+
+Chaque ligne de la liste se lit ainsi : `AWS-0086 (HIGH): Public access block does not block public ACLs` = le **code** de la règle (à chercher dans la documentation de Trivy, avec sa correction), sa **gravité**, puis ce qui ne va pas. Rapprochez chaque règle du bloc Terraform que vous avez repéré à la lecture : pare-feu, disque, stockage, accès.
 
 </div>
 
