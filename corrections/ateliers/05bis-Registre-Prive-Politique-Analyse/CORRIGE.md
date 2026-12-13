@@ -32,32 +32,83 @@
 
 ## Exercice 1 : Un registre privé, avec mot de passe
 
-Fichiers : `registries.yaml` : endpoint `"http://127.0.0.1:5000"`, `username: campus-ci`
+### Corrigé étape par étape
+
+#### a) Reproduire la proposition du collègue : un registre sans mot de passe, où l'équipe pousse son backend.
 
 ```bash
-# Crée un registre SANS mot de passe (volontairement non sécurisé, démonstration)
 docker run -d --name registre-ouvert -p 127.0.0.1:5000:5000 registry:2.8.3
 docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0
-docker tag alpine:3.20 127.0.0.1:5000/campus/backend:1.1.0
-docker push -q 127.0.0.1:5000/campus/backend:1.1.0
+```
+
+#### b) Remplacer le backend de l'équipe par une autre image, sans que le registre demande qui vous êtes.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### c) Vérifier l'attaque, du côté de l'équipe, puis arrêter la démonstration.
+
+```bash
 docker rmi 127.0.0.1:5000/campus/backend:1.1.0
 docker pull -q 127.0.0.1:5000/campus/backend:1.1.0
 docker run --rm 127.0.0.1:5000/campus/backend:1.1.0 head -1 /etc/os-release
 docker rm -f -v registre-ouvert
 docker rmi 127.0.0.1:5000/campus/backend:1.1.0
+```
+
+#### d) Lancer un registre privé, avec un compte `campus-ci` et un mot de passe aléatoire, et vérifier qu'il refuse les anonymes.
+
+```bash
 cat lancer-registre.sh
 bash lancer-registre.sh
 curl -s -i http://127.0.0.1:5000/v2/_catalog | head -1
+```
+
+#### e) Se connecter au registre sans exposer le mot de passe, puis y pousser le backend.
+
+```bash
 docker login 127.0.0.1:5000 -u campus-ci --password-stdin < ~/registre/mdp-campus-ci.txt
 docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0
+```
+
+Trous complétés : `docker login 127.0.0.1:5000 -u campus-ci --password-stdin < ~/registre/mdp-campus-ci.txt` ; `docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0` ; `docker push -q 127.0.0.1:5000/campus/backend:1.1.0`
+
+#### f) Apprendre à k3s où tirer les images du registre privé, et avec quel compte. Le script redémarre k3s ; les pods continuent de tourner.
+
+Fichier complet (`solutions/registries.yaml`) :
+
+```yaml
+# Déclaration du registre privé à k3s (atelier 05)
+# Installé dans /etc/rancher/k3s/registries.yaml ; MOT_DE_PASSE est remplacé au moment de l'installation.
+mirrors:
+  "127.0.0.1:5000":
+    endpoint:
+      - "http://127.0.0.1:5000"     # boucle locale seulement : pas de TLS dans ce lab
+configs:
+  "127.0.0.1:5000":
+    auth:
+      username: campus-ci
+      password: MOT_DE_PASSE
+```
+
+Trous complétés : `- "http://127.0.0.1:5000"     # boucle locale seulement : pas de TLS dans ce lab` ; `username: campus-ci`
+
+```bash
+grep -c '???' registries.yaml
 cat declarer-registre-k3s.sh
 bash declarer-registre-k3s.sh
+```
+
+#### g) Faire tirer le backend du Campus depuis le registre privé, et vérifier qu'il tourne en non-root.
+
+```bash
 kubectl -n campus set image deployment/campus-backend backend=127.0.0.1:5000/campus/backend:1.1.0
 kubectl -n campus rollout status deployment/campus-backend --timeout=240s
 kubectl -n campus exec deploy/campus-backend -- id
 ```
+
+Trous complétés : `kubectl -n campus set image deployment/campus-backend backend=127.0.0.1:5000/campus/backend:1.1.0`
 
 Résultat : `NAME="Alpine Linux"`. Le registre n'a demandé l'identité de personne ; `HTTP/1.1 401 Unauthorized` : le registre refuse ; `Login Succeeded`, puis le nom de l'image poussée.
 
@@ -71,14 +122,26 @@ Réponses :
 
 ## Exercice 2 : Une barrière d'analyse et un inventaire
 
+### Corrigé étape par étape
+
+#### a) Faire passer l'image par une barrière : toute faille grave corrigeable doit la refuser, par un code retour.
+
 ```bash
 trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
 echo $?
 grep "^Total" rapport-trivy.txt
+```
+
+Trous complétés : `trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt`
+
+#### b) Produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+
+```bash
 cat trivyignore.exemple
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
-grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
+
+Trous complétés : `trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0`
 
 Résultat : `1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13 ; des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
 
@@ -90,26 +153,86 @@ Réponses :
 
 ## Exercice 3 : Votre premier pipeline : le scan d'image devient automatique
 
-Fichiers : `bitbucket-pipelines.yml` : `--severity HIGH,CRITICAL`, `--exit-code 1` (barrière 1), `--pkg-types library` (barrière 2)
+### Corrigé étape par étape
+
+#### a) Créer votre espace de travail et le dépôt Bitbucket, puis activer Pipelines (Bitbucket exige d'abord la validation en deux étapes).
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### b) Créer une clé SSH réservée à Bitbucket (elle resservira dans les ateliers suivants).
 
 ```bash
 ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
 cat ~/atelier05/ssh-config-bitbucket >> ~/.ssh/config
 chmod 600 ~/.ssh/config
 cat ~/.ssh/bitbucket.pub
+```
+
+#### c) Faire connaître cette clé à Bitbucket.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### d) Préparer le dépôt : le code du backend avec son Dockerfile d'origine, et le pipeline à compléter. Remplacez `<prenom>`.
+
+Fichier complet (`solutions/bitbucket-pipelines.yml`) :
+
+```yaml
+# Atelier 05 : votre premier pipeline.
+# Il tourne sur les machines de Bitbucket (runner « cloud ») : rien à installer,
+# et aucun accès à votre cluster.
+image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
+
+definitions:
+  services:
+    docker:
+      memory: 2048               # la compilation Maven du backend a besoin de mémoire
+
+pipelines:
+  default:                       # à chaque push, sur toutes les branches
+    - step:
+        name: "Construire l'image, puis la barrière Trivy"
+        services:
+          - docker               # Bitbucket prête un moteur Docker pour construire l'image
+        script:
+          # Construit l'image du backend, comme vous l'avez fait sur lab
+          - docker build -t campus/backend:ci backend/
+          # Enregistre l'image dans un fichier, que Trivy va lire
+          - docker save campus/backend:ci -o image.tar
+          # Barrière 1 : le système de l'image (Ubuntu, Alpine…), que le Dockerfile corrige
+          - trivy image -q --input image.tar --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          # Barrière 2 : les bibliothèques Java, que les développeurs corrigent
+          - trivy image -q --input image.tar --scanners vuln --pkg-types library --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+```
+
+Trous complétés : `- trivy image -q --input image.tar --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1` ; `- trivy image -q --input image.tar --scanners vuln --pkg-types library --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`
+
+```bash
 mkdir ~/campus-backend
 cd ~/campus-backend
 cp -r ~/formation/campus-app/backend .
 cp ~/atelier05/bitbucket-pipelines.yml .
-micro bitbucket-pipelines.yml
+```
+
+```bash
+grep -n "trivy image" bitbucket-pipelines.yml
 grep -c '???' bitbucket-pipelines.yml
 git init -b main
 git config user.name "<prenom>"
 git config user.email "<prenom>@example.com"
 git add .
 git commit -m "Backend et pipeline : scan de l'image"
+```
+
+#### e) Pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par l'identifiant de votre espace de travail, noté en a) (par exemple `formation-securite-rr`).
+
+```bash
 git remote add origin git@ssh.bitbucket.org:<espace>/campus-backend.git
 git push -u origin main
+```
+
+#### f) Remplacer le Dockerfile par le Dockerfile durci (celui de l'étape 0), pousser, et voir jusqu'où va le pipeline #2.
+
+```bash
 cp ~/atelier05/Dockerfile.durci backend/Dockerfile
 cp ~/atelier05/dockerignore.durci backend/.dockerignore
 git status --short
@@ -131,6 +254,12 @@ Réponses :
 ---
 
 ## Exercice 4 : Rédiger la politique d'analyse d'images
+
+### Corrigé étape par étape
+
+#### Écrire la politique d'analyse d'images de votre équipe, à partir de ce que vous venez de faire dans les exercices 1 à 3.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
 ---
 

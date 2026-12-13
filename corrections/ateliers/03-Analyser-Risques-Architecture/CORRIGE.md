@@ -8,11 +8,17 @@
 
 ## Exercice 1 : Ce que voit un robot depuis l'extérieur
 
+### Corrigé étape par étape
+
+#### Voir la machine comme un robot qui balaie Internet : quels ports sont ouverts, quels Services sont publiés, et que répond l'API Kubernetes ?
+
 ```bash
 ss -tln
 kubectl get svc -A
 curl -sk https://localhost:6443/version
 ```
+
+Trous complétés : `kubectl get svc -A` ; `curl -sk https://localhost:6443/version`
 
 Résultat : l'API (`6443`) et le kubelet (`10250`) écoutent sur toutes les adresses ; `campus-postgres` est un `NodePort` (`5432:30432/TCP`).
 
@@ -24,15 +30,68 @@ Réponses :
 
 ## Exercice 2 : Ce que peut faire un pod compromis
 
-Fichiers : `pod-espion.yaml` : `kind: Pod`, `namespace: campus` (fichier complet dans `solutions/`)
+### Corrigé étape par étape
+
+#### a) Mesurer ce qu'obtient un attaquant entré dans le pod backend : quel utilisateur, quel jeton, le droit d'écrire, quelles limites.
 
 ```bash
 kubectl exec -n campus deploy/campus-backend -- id
 kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount/
 kubectl exec -n campus deploy/campus-backend -- touch /app-modifiee
 kubectl get deploy campus-backend -n campus -o yaml | grep resources
+```
+
+Trous complétés : `kubectl exec -n campus deploy/campus-backend -- id`
+
+#### b) Savoir si, depuis le frontend, un attaquant peut joindre directement la base de données.
+
+```bash
 kubectl exec -n campus deploy/campus-frontend -- nc -zv -w 3 campus-postgres 5432
 kubectl get networkpolicy -A
+```
+
+Trous complétés : `kubectl get networkpolicy -A`
+
+#### c) Vérifier que n'importe quel Pod du namespace, pas seulement le frontend, joint la base. Vous jouez l'attaquant qui a pu lancer son propre Pod.
+
+Fichier complet (`solutions/pod-espion.yaml`) :
+
+```yaml
+# Atelier 03 - Exercice 2 : un Pod « espion », comme celui qu'un attaquant ferait tourner
+# après avoir volé un accès au cluster. Il ne fait rien d'autre qu'attendre : vous l'utilisez
+# pour tester ce que le réseau du Campus laisse passer.
+apiVersion: v1
+kind: Pod                      # le type d'objet : la plus petite unité que Kubernetes lance
+metadata:
+  name: espion
+  namespace: campus            # le namespace où tourne le Campus
+spec:
+  containers:
+  - name: outil
+    image: busybox:1.37        # une petite image qui contient nc (test de port)
+    command: ["sleep", "3600"] # attend une heure, sans rien faire
+```
+
+Trous complétés : `kind: Pod                      # le type d'objet : la plus petite unité que Kubernetes lance` ; `namespace: campus            # le namespace où tourne le Campus`
+
+```yaml
+apiVersion: v1
+kind: Pod                      # le type d'objet : la plus petite unité que Kubernetes lance
+metadata:
+  name: espion
+  namespace: campus               # le namespace où tourne le Campus
+spec:
+  containers:
+  - name: outil
+    image: busybox:1.37        # une petite image qui contient nc (test de port)
+    command: ["sleep", "3600"] # attend une heure, sans rien faire
+```
+
+Trous complétés : `kind: Pod                      # le type d'objet : la plus petite unité que Kubernetes lance` ; `namespace: campus               # le namespace où tourne le Campus`
+
+```bash
+micro pod-espion.yaml
+grep -c '???' pod-espion.yaml
 kubectl apply -f pod-espion.yaml
 kubectl wait --for=condition=Ready pod/espion -n campus --timeout=60s
 kubectl exec -n campus espion -- nc -zv -w 3 campus-postgres 5432
@@ -48,15 +107,28 @@ Réponses :
 
 ## Exercice 3 : Secrets, images et hôte Docker
 
+### Corrigé étape par étape
+
+#### a) Suivre le mot de passe de la base partout où il se trouve : dans le Secret, dans le pod, puis dans le dépôt Git.
+
 ```bash
 kubectl get secret campus-postgres-secret -n campus -o yaml | grep PASSWORD
 echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
 kubectl exec -n campus deploy/campus-backend -- env | grep -i password
 grep -n "password" ~/formation/campus-app/campus-chart/values.yaml
+```
+
+Trous complétés : `echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d`
+
+#### b) Évaluer la chaîne d'approvisionnement et l'hôte : comment les images sont désignées, combien de failles elles portent, qui peut piloter Docker.
+
+```bash
 kubectl get deploy -n campus -o wide
 grep "^Total" ~/atelier03/scan-backend.txt
 getent group docker
 ```
+
+Trous complétés : `getent group docker`
 
 Résultat : `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password` trois fois : décodé, dans `env`, dans `values.yaml` ; des images par **tag** (`regaieg/campus:backend-1.0.0`…), une ligne `Total: … (HIGH: …, CRITICAL: …)`, puis la ligne `docker:x:…` suivie des comptes membres du groupe.
 
@@ -68,11 +140,7 @@ Réponses :
 
 ## Exercice 4 : Par quoi commencer ?
 
-**Lancement (2 min, au tableau) :** notez en direct la ligne « backend en root », en pensant à voix haute : « Depuis où ? Il faut d'abord entrer dans le Pod : P = 2. Qu'est-ce qu'on perd ? Root, puis peut-être la machine : I = 3. Donc 6, P1. » Puis laissez les binômes noter le reste.
-
-**Restitution :** demandez à deux binômes qui ont noté différemment le **même** risque d'expliquer leur P. C'est le cœur de l'exercice : apprendre à justifier une note, pas à trouver « la bonne ».
-
-**Notes attendues (repères, pas des réponses uniques) :** PostgreSQL en NodePort 3×3 = 9 ; aucune NetworkPolicy 3×2 = 6 ; backend en root 2×3 = 6 ; jeton monté 2×2 à 2×3 (4 à 6, selon ce que permet le RBAC) ; mot de passe dans Git 2×3 = 6 ; images par tag et CVE HIGH/CRITICAL 2×3 = 6 ; aucune limite 2×2 = 4 ; groupe `docker` 2×2 = 4. Mêmes valeurs que le « Registre attendu » ci-dessous.
+### Corrigé étape par étape
 
 Réponses :
 1. Ouverte : relever ce qui existe chez eux (NodePort de base, kubeconfig partagé…).

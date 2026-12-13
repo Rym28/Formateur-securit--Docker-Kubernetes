@@ -26,10 +26,189 @@
 
 ## Exercice 1 : Concevoir avant d'appliquer
 
-Fichiers : `rbac.yaml` : RoleBinding `lecture` → `name: view` ; Role `redemarrage` → `verbs: ["patch"]` · `namespaces.yaml` : `campus-prod` → `enforce: baseline` ; `monitoring` → `enforce: restricted`
+### Corrigé étape par étape
+
+#### Traduire la conception en fichiers : compléter les droits et les profils PSA, lire les flux réseau et un rôle prédéfini.
+
+Fichier complet (`solutions/rbac.yaml`) :
+
+```yaml
+# Atelier 08 : modèle RBAC
+# 1. Développeur : tout en recette (edit), lecture sans Secrets en production (view)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developpeur-edition
+  namespace: campus-recette
+subjects:
+  - { kind: ServiceAccount, name: developpeur, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: edit }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lecture
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: developpeur, namespace: personas }
+  - { kind: ServiceAccount, name: astreinte, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view }
+---
+# 2. Astreinte : la lecture ci-dessus, plus « patch » pour kubectl rollout restart
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: redemarrage
+  namespace: campus-prod
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["campus-frontend", "campus-backend", "campus-postgres"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: astreinte-redemarrage
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: astreinte, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: redemarrage }
+---
+# 3. Runner Bitbucket : un Role identique, mais un par namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deploiement
+  namespace: campus-recette
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runner-deploiement
+  namespace: campus-recette
+subjects:
+  - { kind: ServiceAccount, name: runner-bitbucket, namespace: campus-recette }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: deploiement }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deploiement
+  namespace: campus-prod
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runner-deploiement
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: runner-bitbucket, namespace: campus-prod }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: deploiement }
+---
+# 4. Auditeur : view partout, plus les objets de cluster et le RBAC que view ignore
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: audit-cluster
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: auditeur-view
+subjects:
+  - { kind: ServiceAccount, name: auditeur, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: auditeur-cluster
+subjects:
+  - { kind: ServiceAccount, name: auditeur, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: audit-cluster }
+---
+# 5. Prometheus : un ClusterRole, accordé seulement dans les deux namespaces surveillés
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: decouverte-prometheus
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-decouverte
+  namespace: campus-recette
+subjects:
+  - { kind: ServiceAccount, name: prometheus, namespace: monitoring }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: decouverte-prometheus }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-decouverte
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: prometheus, namespace: monitoring }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: decouverte-prometheus }
+```
+
+Fichier complet (`solutions/namespaces.yaml`) :
+
+```yaml
+# Atelier 08 : profils PSA par namespace
+# Le Campus de départ tourne en root (backend) : « restricted » bloquerait ses pods
+# au prochain redémarrage. On impose baseline, on prépare restricted avec warn et audit.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: campus-prod
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: campus-recette
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+```
 
 ```bash
+micro manifests/rbac.yaml
 cat manifests/netpol-campus.yaml
+micro manifests/namespaces.yaml
+grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
 kubectl describe clusterrole view | head -20
 ```
 
@@ -43,15 +222,30 @@ Réponses :
 
 ## Exercice 2 : Appliquer le modèle et le prouver
 
+### Corrigé étape par étape
+
+#### a) Appliquer les droits et les profils PSA, en simulant d'abord.
+
 ```bash
 kubectl apply --dry-run=server -f manifests/rbac.yaml -f manifests/namespaces.yaml
 kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
+```
+
+#### b) Appliquer les flux réseau : en recette, en production, puis pour la supervision.
+
+```bash
 kubectl apply -n campus-recette -f manifests/netpol-campus.yaml
 kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
 kubectl apply -f manifests/netpol-monitoring.yaml
-kubectl auth can-i get secrets -n campus-prod --as=system:serviceaccount:personas:developpeur
-kubectl auth can-i create pods/exec -n campus-prod --as=system:serviceaccount:personas:astreinte
-kubectl auth can-i patch deployments -n campus-prod --as=system:serviceaccount:campus-recette:runner-bitbucket
+```
+
+#### c) Prouver trois interdictions du modèle, en se faisant passer pour chaque compte.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### d) Mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
+
+```bash
 bash scripts/verifier-modele.sh
 ```
 
@@ -67,7 +261,9 @@ Réponses :
 
 ## Exercice 3 : Interdire l'image `latest` avec Gatekeeper
 
-Fichiers : `contrainte-tag-obligatoire.yaml` : `enforcementAction: deny`
+### Corrigé étape par étape
+
+#### a) Installer Gatekeeper (une seule copie, nœud unique) et exempter les namespaces système.
 
 ```bash
 helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
@@ -75,10 +271,43 @@ helm repo update gatekeeper
 helm install gatekeeper gatekeeper/gatekeeper -n gatekeeper-system --create-namespace --version 3.20.1 --set replicas=1 --set auditInterval=30
 kubectl rollout status deploy/gatekeeper-controller-manager -n gatekeeper-system --timeout=180s
 kubectl apply -f manifests/gatekeeper/config-exemptions.yaml
+```
+
+#### b) Installer la règle « tag obligatoire », puis l'activer en mode bloquant.
+
+Fichier complet (`solutions/contrainte-tag-obligatoire.yaml`) :
+
+```yaml
+# Atelier 08 — Politique 1 : activation (Constraint)
+# Constraint = OÙ et COMMENT appliquer la logique du template.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusTagObligatoire
+metadata:
+  name: tag-obligatoire
+spec:
+  enforcementAction: deny             # dryrun | warn | deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    # Pas de « namespaces: » : la règle vaut pour tout le cluster,
+    # sauf les namespaces exclus par la Config (kube-system, gatekeeper-system).
+```
+
+```bash
 cat manifests/gatekeeper/template-tag-obligatoire.yaml
 kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
 kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
+micro manifests/gatekeeper/contrainte-tag-obligatoire.yaml
+grep -c '???' manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 kubectl apply -f manifests/gatekeeper/contrainte-tag-obligatoire.yaml
+```
+
+#### c) Tester la règle « tag obligatoire » sur trois images, en simulation.
+
+```bash
 kubectl run t1 -n campus-prod --image=nginx:latest --dry-run=server
 kubectl run t2 -n campus-prod --image=nginx --dry-run=server
 kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
@@ -94,18 +323,58 @@ Réponses :
 
 ## Exercice 4 : Déployer une règle sans casser la production
 
-Fichiers : `contrainte-ressources-obligatoires.yaml` : `enforcementAction: dryrun`
+### Corrigé étape par étape
+
+#### a) Déployer une règle nouvelle sans risque : rien n'est bloqué, l'audit compte les objets qui la violent.
+
+Fichier complet (`solutions/contrainte-ressources-obligatoires.yaml`) :
+
+```yaml
+# Atelier 08 — Politique 3 : activation, d'abord en mode « dryrun »
+# dryrun : rien n'est bloqué, rien n'est affiché ; l'AUDIT liste les violations
+#          des objets DÉJÀ présents dans le cluster (status.violations).
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusRessourcesObligatoires
+metadata:
+  name: ressources-obligatoires
+spec:
+  enforcementAction: dryrun
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    namespaces: ["campus-prod"]
+```
 
 ```bash
 kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
 kubectl wait --for=create crd/campusressourcesobligatoires.constraints.gatekeeper.sh --timeout=60s
+micro manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+grep -c '???' manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+```
+
+#### b) Lire, après un passage de l'audit, le nombre d'objets en faute.
+
+```bash
 sleep 60
 kubectl get campusressourcesobligatoires
+```
+
+#### c) Passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
+
+```bash
 diff manifests/gatekeeper/contrainte-ressources-obligatoires.yaml manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
 kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
 sleep 10
 kubectl run t4 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
+```
+
+#### d) Désinstaller Gatekeeper, qui gênerait les ateliers suivants.
+
+```bash
 kubectl delete constrainttemplates --all
 helm uninstall gatekeeper -n gatekeeper-system
 kubectl delete crd -l gatekeeper.sh/system=yes

@@ -30,10 +30,15 @@
 
 ## Exercice 1 : L'API server vue par un attaquant
 
+### Corrigé étape par étape
+
+#### a) Voir l'API server comme un robot : où écoutent l'API et le kubelet, et que répond l'API à une requête anonyme ?
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
+
 ```bash
-ss -tln | grep 6443
-ss -tln | grep 10250
-curl -sk https://127.0.0.1:6443/api
 cat scripts/voir-identite-admin.sh
 bash scripts/voir-identite-admin.sh
 ```
@@ -50,23 +55,74 @@ Réponses :
 
 ## Exercice 2 : Le jeton du pod et le binding oublié
 
-Fichiers : `sa-campus-backend.yaml` : `automountServiceAccountToken: false`
+### Corrigé étape par étape
+
+#### a) Mesurer ce que vaut le jeton monté dans le backend, quand un attaquant l'utilise pour demander les Secrets du système.
 
 ```bash
 kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
 cat scripts/voler-jeton.sh
 bash scripts/voler-jeton.sh
+```
+
+#### b) Comprendre l'effet d'un seul binding trop large, en rejouant l'attaque.
+
+```bash
 kubectl create clusterrolebinding debug-campus --clusterrole=cluster-admin --serviceaccount=campus:default
 bash scripts/voler-jeton.sh
-kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
-kubectl get clusterrolebindings -o wide | grep -w cluster-admin
+```
+
+#### c) Détecter le problème comme un auditeur, sans passer par le pod.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### d) Supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
+
+Fichier complet (`solutions/sa-campus-backend.yaml`) :
+
+```yaml
+# Atelier 06 — Identité dédiée du backend du Campus
+# Le backend n'appelle jamais l'API Kubernetes : son compte de service
+# n'a aucun droit (aucun RoleBinding) et aucun jeton n'est monté dans ses pods.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+automountServiceAccountToken: false
+```
+
+```bash
 kubectl delete clusterrolebinding debug-campus
+```
+
+Trous complétés : `kubectl delete clusterrolebinding debug-campus`
+
+```bash
+grep -c '???' manifests/sa-campus-backend.yaml
 kubectl apply -f manifests/sa-campus-backend.yaml
 kubectl set serviceaccount deployment campus-backend campus-backend -n campus
+```
+
+Trous complétés : `kubectl set serviceaccount deployment campus-backend campus-backend -n campus`
+
+#### e) Retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
+
+```bash
 kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
+```
+
+Trous complétés : `kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'`
+
+#### f) Passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
+
+```bash
 kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
 kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
+kubectl get clusterrolebindings | grep debug-campus
 curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
@@ -82,19 +138,191 @@ Réponses :
 
 ## Exercice 3 : Un accès en lecture seule pour un développeur
 
-Fichiers : `rbac-dev-lecteur.yaml` : `kind: Role`, `verbs: ["get", "list", "watch"]`, `name: dev-lecteur`, `name: lecture-seule`
+### Corrigé étape par étape
+
+#### a) Donner à un développeur un accès en lecture seule : le compte `dev-lecteur`, son Role et la liaison.
+
+Fichier complet (`solutions/rbac-dev-lecteur.yaml`) :
+
+```yaml
+# Atelier 06 : accès en lecture seule au namespace campus, pour un développeur
+---
+# 1. L'identité
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-lecteur
+  namespace: campus
+automountServiceAccountToken: false
+---
+# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lecture-seule
+  namespace: campus
+rules:
+  - apiGroups: [""]                     # groupe « core »
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+# 3. La liaison : qui reçoit ces droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-lecteur-lecture-seule
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: dev-lecteur
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lecture-seule
+```
+
+Trous complétés : `kind: Role` ; `verbs: ["get", "list", "watch"]` ; `name: dev-lecteur` ; `name: lecture-seule`
 
 ```bash
+grep -c '???' starter/rbac-dev-lecteur.yaml
 kubectl apply -f starter/rbac-dev-lecteur.yaml
-kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:dev-lecteur
-kubectl auth can-i get secrets -n campus --as=system:serviceaccount:campus:dev-lecteur
-kubectl auth can-i delete pods -n campus --as=system:serviceaccount:campus:dev-lecteur
-kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:dev-lecteur
+```
+
+#### b) Vérifier les droits du développeur sans se connecter avec son compte.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
+
+```bash
 cat scripts/kubectl-dev.sh
 bash scripts/kubectl-dev.sh get pods -n campus
 bash scripts/kubectl-dev.sh get secrets -n campus
 bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
+
+---
+# 1. L'identité
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-lecteur
+  namespace: campus
+automountServiceAccountToken: false
+---
+# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lecture-seule
+  namespace: campus
+rules:
+  - apiGroups: [""]                     # groupe « core »
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+# 3. La liaison : qui reçoit ces droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-lecteur-lecture-seule
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: dev-lecteur
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lecture-seule
+```
+
+Trous complétés : `kind: Role` ; `verbs: ["get", "list", "watch"]` ; `name: dev-lecteur` ; `name: lecture-seule`
+
+```bash
+grep -c '???' starter/rbac-dev-lecteur.yaml
+kubectl apply -f starter/rbac-dev-lecteur.yaml
+```
+
+#### b) Vérifier les droits du développeur sans se connecter avec son compte.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
+
+```bash
+cat scripts/kubectl-dev.sh
+bash scripts/kubectl-dev.sh get pods -n campus
+bash scripts/kubectl-dev.sh get secrets -n campus
+bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
+```
+
+---
+# 1. L'identité
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-lecteur
+  namespace: campus
+automountServiceAccountToken: false
+---
+# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lecture-seule
+  namespace: campus
+rules:
+  - apiGroups: [""]                     # groupe « core »
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+# 3. La liaison : qui reçoit ces droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-lecteur-lecture-seule
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: dev-lecteur
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lecture-seule
+```
+
+Trous complétés : `kind: Role` ; `verbs: ["get", "list", "watch"]` ; `name: dev-lecteur` ; `name: lecture-seule`
+
+```bash
+grep -c '???' starter/rbac-dev-lecteur.yaml
+kubectl apply -f starter/rbac-dev-lecteur.yaml
+```
+
+#### b) Vérifier les droits du développeur sans se connecter avec son compte.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
+
+```bash
+cat scripts/kubectl-dev.sh
+bash scripts/kubectl-dev.sh get pods -n campus
+bash scripts/kubectl-dev.sh get secrets -n campus
+bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
+```
+
 
 Résultat : `yes`, `no`, `no`, `no`.
 
@@ -106,12 +334,33 @@ Réponses :
 
 ## Exercice 4 : Chiffrer les Secrets dans la base de k3s
 
+### Corrigé étape par étape
+
+#### a) Prouver qu'un Secret est lisible directement dans le fichier de la base de k3s, sans passer par l'API.
+
 ```bash
 sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
+```
+
+#### b) Activer le chiffrement des Secrets (k3s redémarre, environ 30 secondes).
+
+```bash
 cat scripts/activer-chiffrement.sh
 bash scripts/activer-chiffrement.sh
+```
+
+#### c) Chiffrer aussi les Secrets déjà créés, et le prouver en relisant la base.
+
+```bash
 kubectl get secrets -A -o json | kubectl replace -f - > /dev/null
 sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
+```
+
+Trous complétés : `kubectl get secrets -A -o json | kubectl replace -f - > /dev/null`
+
+#### d) Constater que, par l'API, rien ne change pour qui a le droit de lire le Secret.
+
+```bash
 kubectl get secret campus-postgres-secret -n campus -o yaml | grep POSTGRES_PASSWORD
 echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
 ```

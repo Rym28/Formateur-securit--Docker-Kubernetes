@@ -28,14 +28,25 @@
 
 ## Exercice 1 : S'évader d'un pod
 
+### Corrigé étape par étape
+
+#### a) Repérer les réglages dangereux d'un pod, puis le créer.
+
 ```bash
 cat manifests/pod-evasion.yaml
 kubectl apply -f manifests/pod-evasion.yaml
 kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
+```
+
+#### b) Prouver qu'avec ce pod, on sort du conteneur.
+
+```bash
 kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- hostname
 kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un
 kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s/k3s.yaml
 ```
+
+Trous complétés : `kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un` ; `kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s/k3s.yaml`
 
 Résultat : `lab`, `root`, `1`. Depuis un pod, vous êtes root sur le nœud.
 
@@ -47,10 +58,21 @@ Réponses :
 
 ## Exercice 2 : Interdire les pods dangereux
 
+### Corrigé étape par étape
+
+#### a) Poser une première barrière sur le namespace : simuler le profil strict, bloquer au niveau de base, avertir au niveau strict.
+
 ```bash
 kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline
 kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted
+```
+
+Trous complétés : `kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline`
+
+#### b) Vérifier que le pod d'évasion ne peut plus être créé.
+
+```bash
 kubectl delete pod evasion -n campus --grace-period=1
 kubectl apply -f manifests/pod-evasion.yaml
 ```
@@ -61,24 +83,323 @@ Résultat : la simulation affiche `Warning: existing pods in namespace "campus" 
 
 ## Exercice 3 : Passer le Campus en `restricted`
 
-Fichiers : `backend-durci.yaml` : `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`
+### Corrigé étape par étape
+
+#### a) Écrire le bloc de sécurité que le profil strict exige, puis déployer la base et le frontend durcis.
+
+Fichier complet (`solutions/backend-durci.yaml`) :
+
+```yaml
+# Atelier 07 : campus-backend conforme au profil « restricted »
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: campus-backend
+  namespace: campus
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-backend
+        tier: backend
+    spec:
+      serviceAccountName: campus-backend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: regaieg/campus:backend-1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: campus-backend-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: campus-postgres-secret
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp          # seul dossier inscriptible
+      volumes:
+        - name: tmp
+          emptyDir: {}
+```
 
 ```bash
+grep -c '???' manifests/backend-durci.yaml
 kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
 kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
+```
+
+#### b) Déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
+
+```bash
 kubectl apply -f manifests/backend-durci.yaml
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 kubectl exec -n campus deploy/campus-backend -- id -u
 kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
 curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+```
+
+#### c) Verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+```bash
 kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
+```
+
+#### d) Comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
+
+```bash
 kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
 kubectl get deployment test-deploy -n campus
 kubectl get events -n campus | grep FailedCreate
 kubectl delete deployment test-deploy -n campus
 ```
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-backend
+        tier: backend
+    spec:
+      serviceAccountName: campus-backend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: regaieg/campus:backend-1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: campus-backend-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: campus-postgres-secret
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp          # seul dossier inscriptible
+      volumes:
+        - name: tmp
+          emptyDir: {}
+```
+
+```bash
+grep -c '???' manifests/backend-durci.yaml
+kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
+kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
+```
+
+#### b) Déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
+
+```bash
+kubectl apply -f manifests/backend-durci.yaml
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+kubectl exec -n campus deploy/campus-backend -- id -u
+kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
+curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+```
+
+#### c) Verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+```bash
+kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
+```
+
+#### d) Comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
+
+```bash
+kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
+kubectl get deployment test-deploy -n campus
+kubectl get events -n campus | grep FailedCreate
+kubectl delete deployment test-deploy -n campus
+```
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-backend
+        tier: backend
+    spec:
+      serviceAccountName: campus-backend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: regaieg/campus:backend-1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: campus-backend-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: campus-postgres-secret
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp          # seul dossier inscriptible
+      volumes:
+        - name: tmp
+          emptyDir: {}
+```
+
+```bash
+grep -c '???' manifests/backend-durci.yaml
+kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
+kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
+```
+
+#### b) Déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
+
+```bash
+kubectl apply -f manifests/backend-durci.yaml
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+kubectl exec -n campus deploy/campus-backend -- id -u
+kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
+curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+```
+
+#### c) Verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+```bash
+kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
+```
+
+#### d) Comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
+
+```bash
+kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
+kubectl get deployment test-deploy -n campus
+kubectl get events -n campus | grep FailedCreate
+kubectl delete deployment test-deploy -n campus
+```
+
 
 Résultat : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `200` ; `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…` ; `test-deploy 0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`.
 
@@ -92,28 +413,178 @@ Réponses :
 
 ## Exercice 4 : Cloisonner le réseau
 
-Fichiers : `netpol-03-base.yaml` : `policyTypes: ["Egress"]` (backend-sortie), `["Ingress"]` (postgres), `app.kubernetes.io/name: campus-backend`
+### Corrigé étape par étape
+
+#### a) Placer deux pods « intrus », un dans `campus`, un dans un autre namespace (`pirate`).
 
 ```bash
 kubectl apply -f manifests/intrus.yaml
 kubectl wait --for=condition=Ready pod/intrus -n campus --timeout=60s
 kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
+```
+
+#### b) Mesurer si chaque intrus joint la base.
+
+```bash
 cat scripts/tester.sh
 bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
+```
+
+#### c) Tout fermer (sauf le DNS), et constater l'effet sur les intrus et sur le Campus.
+
+```bash
 cat manifests/netpol-01-socle.yaml
 kubectl apply -f manifests/netpol-01-socle.yaml
 sleep 5
 bash scripts/tester.sh pirate campus-postgres 5432
 curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+```
+
+#### d) Rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
+
+Fichier complet (`solutions/netpol-03-base.yaml`) :
+
+```yaml
+# Atelier 07 : le flux backend → PostgreSQL (sortie du backend ET entrée de la base)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-sortie
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 5432
+```
+
+```bash
 kubectl apply -f manifests/netpol-02-web.yaml
+```
+
+```bash
+grep -c '???' manifests/netpol-03-base.yaml
 kubectl apply -f manifests/netpol-03-base.yaml
+```
+
+#### e) Passer les tests d'acceptation. Votre cloisonnement est accepté si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
+
+```bash
 kubectl rollout restart deployment/campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
 bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 5432
+```
+
+```bash
+kubectl apply -f manifests/netpol-02-web.yaml
+```
+
+```bash
+grep -c '???' manifests/netpol-03-base.yaml
+kubectl apply -f manifests/netpol-03-base.yaml
+```
+
+#### e) Passer les tests d'acceptation. Votre cloisonnement est accepté si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
+
+```bash
+kubectl rollout restart deployment/campus-backend -n campus
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+bash scripts/tester.sh campus campus-postgres 5432
+bash scripts/tester.sh pirate campus-postgres 5432
+```
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 5432
+```
+
+```bash
+kubectl apply -f manifests/netpol-02-web.yaml
+```
+
+```bash
+grep -c '???' manifests/netpol-03-base.yaml
+kubectl apply -f manifests/netpol-03-base.yaml
+```
+
+#### e) Passer les tests d'acceptation. Votre cloisonnement est accepté si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
+
+```bash
+kubectl rollout restart deployment/campus-backend -n campus
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+bash scripts/tester.sh campus campus-postgres 5432
+bash scripts/tester.sh pirate campus-postgres 5432
+```
+
 
 Résultat : `OUVERT` deux fois ; `fermé`, puis `000` ou `50x` : tout est coupé, Campus compris ; `200`, puis `fermé` deux fois.
 

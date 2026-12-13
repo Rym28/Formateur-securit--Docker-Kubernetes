@@ -8,15 +8,50 @@
 
 ## Exercice 1 : Collecter les métriques de l'API du Campus
 
-Fichiers : `podmonitor-campus.yaml` : `app.kubernetes.io/name: campus-backend`, `path: /actuator/prometheus`
+### Corrigé étape par étape
+
+#### a) Faire lire à Prometheus les métriques que l'API du Campus publie déjà : écrire le PodMonitor.
+
+Fichier complet (`solutions/podmonitor-campus.yaml`) :
+
+```yaml
+# Atelier 11 : demande à Prometheus de lire les métriques de l'API du Campus
+# (Spring Boot Actuator expose /actuator/prometheus sur le port 8080)
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: campus-backend
+  namespace: campus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend   # les pods de l'API
+  podMetricsEndpoints:
+  - portNumber: 8080                # port du conteneur
+    path: /actuator/prometheus      # adresse des métriques
+    interval: 15s                   # lecture toutes les 15 secondes
+```
+
+Trous complétés : `app.kubernetes.io/name: campus-backend   # les pods de l'API` ; `path: /actuator/prometheus      # adresse des métriques`
 
 ```bash
 kubectl exec -n campus deploy/campus-frontend -- curl -s campus-backend:8080/actuator/prometheus | grep -m3 http_server_requests_seconds_count
+```
+
+```bash
+grep -c '???' podmonitor-campus.yaml
 kubectl apply -f podmonitor-campus.yaml
+```
+
+#### b) Vérifier en PromQL que Prometheus lit bien la nouvelle cible (une à deux minutes ; le script `requete-prometheus.sh` affiche une ligne par réponse).
+
+```bash
 sleep 90
 cat requete-prometheus.sh
 bash requete-prometheus.sh 'up{namespace="campus"}'
 ```
+
+Trous complétés : `bash requete-prometheus.sh 'up{namespace="campus"}'`
 
 Résultat : des lignes `http_server_requests_seconds_count{…status="200",uri="/api/dashboard"…}`, puis `podmonitor.monitoring.coreos.com/campus-backend created` ; une ligne `… job=campus/campus-backend … pod=campus-backend-… => 1`. Relancez la dernière commande si elle n'affiche rien.
 
@@ -28,9 +63,45 @@ Réponses :
 
 ## Exercice 2 : Écrire deux règles d'alerte
 
-Fichiers : `regles-securite.yaml` : `status="404"`, `> 20`, `severity: critical`, `result="error"`
+### Corrigé étape par étape
+
+#### Écrire deux règles d'alerte : un balayage de l'API du Campus (beaucoup de pages inconnues), et des essais de jetons sur l'API server.
+
+Fichier complet (`solutions/regles-securite.yaml`) :
+
+```yaml
+# Atelier 11 : deux alertes sur des comportements anormaux
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: campus-securite
+  namespace: campus
+spec:
+  groups:
+  - name: campus-securite
+    rules:
+    # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
+    - alert: CampusBalayageAPI
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[2m])) > 20
+      for: 30s
+      labels:
+        severity: critical
+      annotations:
+        summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
+    # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
+    - alert: JetonsRefusesAPIServer
+      expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[2m])) > 20
+      for: 30s
+      labels:
+        severity: warning
+      annotations:
+        summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"
+```
+
+Trous complétés : `expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[2m])) > 20` ; `severity: critical` ; `expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[2m])) > 20`
 
 ```bash
+grep -c '???' regles-securite.yaml
 kubectl apply -f regles-securite.yaml
 sleep 60
 bash alertes.sh
@@ -46,13 +117,27 @@ Réponses :
 
 ## Exercice 3 : Rejouer deux attaques et voir les alertes
 
+### Corrigé étape par étape
+
+#### a) Jouer un essai de jetons : 30 faux jetons envoyés à l'API server (un premier, puis 30 autres après 35 secondes).
+
 ```bash
 cat essayer-jetons.sh
 bash essayer-jetons.sh
 bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
+```
+
+#### b) Jouer un balayage : depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus (`/admin`, `/.env`, `/backup.sql`…).
+
+```bash
 cat balayer-api.sh
 bash balayer-api.sh
 bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
+```
+
+#### c) Voir les deux alertes se déclencher.
+
+```bash
 sleep 60
 bash alertes.sh
 ```
@@ -69,11 +154,19 @@ Réponses :
 
 ## Exercice 4 : Le tableau de bord « Campus - Sécurité »
 
+### Corrigé étape par étape
+
+#### a) Créer le tableau de bord ; Grafana le charge seul grâce à l'étiquette `grafana_dashboard: "1"`.
+
 ```bash
 head -12 tableau-securite.yaml
 kubectl apply -f tableau-securite.yaml
+```
+
+#### b) Ouvrir Grafana et Prometheus dans votre navigateur par un tunnel SSH (ports 30300 et 30090, fermés par le pare-feu AWS), comme à l'Atelier 00.
+
+```bash
 kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
-ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab
 ```
 
 Réponses :

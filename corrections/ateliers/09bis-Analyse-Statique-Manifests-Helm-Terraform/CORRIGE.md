@@ -21,19 +21,32 @@
 
 ## Exercice 1 : Scanner les manifests
 
+### Corrigé étape par étape
+
+#### a) Comparer trois scanners sur le Campus de départ : une note, des règles, des gravités.
+
 ```bash
 kubesec scan campus-depart.yaml | jq -c '.[] | {object, score}' | grep Deployment
 checkov -f campus-depart.yaml --framework kubernetes --compact --quiet > checkov.txt
 grep "Passed checks" checkov.txt
 grep "CKV_K8S_23" checkov.txt
 trivy config -q --severity HIGH,CRITICAL campus-depart.yaml | grep "^Failures"
-grep -B 4 -A 3 "allowPrivilegeEscalation" manifests/campus-backend-durci.yaml
-kubesec scan manifests/campus-backend-durci.yaml | jq -c '.[] | {object, score}' | grep Deployment
+```
+
+#### b) Vérifier qu'un manifest durci obtient une meilleure note.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### c) Transformer un scan en barrière : seul son code de retour compte (`0` = le pipeline passe, autre chose = il s'arrête). Le rapport est jeté (`> /dev/null`).
+
+```bash
 trivy config -q --severity HIGH,CRITICAL --exit-code 1 campus-depart.yaml > /dev/null
 echo $?
 trivy config -q --severity HIGH,CRITICAL --exit-code 1 manifests/campus-backend-durci.yaml > /dev/null
 echo $?
 ```
+
+Trous complétés : `trivy config -q --severity HIGH,CRITICAL --exit-code 1 campus-depart.yaml > /dev/null`
 
 Résultat : `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` (le départ avait `0`) ; `1` pour le départ (refusé), puis `0` pour le backend durci (accepté).
 
@@ -47,12 +60,22 @@ Réponses :
 
 ## Exercice 2 : Analyser le chart Helm
 
+### Corrigé étape par étape
+
+#### a) Scanner le rendu du chart, c'est-à-dire ce qui sera vraiment déployé.
+
 ```bash
 helm template campus ./campus-chart -n campus > rendu.yaml
 grep -c "^kind:" rendu.yaml
 trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
+```
+
+Trous complétés : `helm template campus ./campus-chart -n campus > rendu.yaml`
+
+#### b) Prouver que « aucune alerte » ne veut pas dire « aucun problème » : chercher un secret dans le chart.
+
+```bash
 trivy fs -q --scanners secret ./campus-chart
-grep -n -i "password" ./campus-chart/values.yaml
 ```
 
 Résultat : `9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)` ; Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
@@ -67,10 +90,19 @@ Réponses :
 
 ## Exercice 3 : Lire et corriger le Terraform de l'hébergement
 
+### Corrigé étape par étape
+
+#### a) Repérer à la lecture, avant tout scan, ce qui choque dans le Terraform : ports ouverts, disques non chiffrés, accès publics. Quatre blocs : le pare-feu, le rôle IAM, la machine, le bucket des sauvegardes.
+
 ```bash
 less -N terraform/main.tf
 trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^Failures"
 trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
+```
+
+#### b) Comparer le Terraform corrigé avec l'original, puis le faire passer par la barrière.
+
+```bash
 diff terraform/main.tf terraform-corrige/main.tf
 cat terraform-corrige/complements.tf
 trivy config -q --severity HIGH,CRITICAL --exit-code 1 terraform-corrige/ > /dev/null
@@ -89,12 +121,24 @@ Réponses :
 
 ## Exercice 4 : Comparer avec SonarQube
 
+### Corrigé étape par étape
+
+#### a) Obtenir votre jeton SonarQube personnel, dans le navigateur de votre PC.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### b) Envoyer le dossier (manifests, chart, Terraform) à SonarQube, sans jamais afficher le jeton.
+
 ```bash
 read -rs SONAR_TOKEN
 export SONAR_TOKEN
 cat analyse-sonar.sh
 bash analyse-sonar.sh <prenom>
 ```
+
+#### c) Comparer, dans le navigateur, ce que SonarQube a trouvé avec Checkov et Trivy.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
 Résultat : `ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse de votre tableau de bord.
 
@@ -108,21 +152,68 @@ Réponses :
 
 ## Exercice 5 : Un pipeline pour l'infrastructure : les scans deviennent une barrière
 
-Fichiers : `bitbucket-pipelines.yml` : `--exit-code 1` (deux fois), `--severity HIGH,CRITICAL`, dossier `terraform/`
+### Corrigé étape par étape
+
+#### a) Préparer un dépôt Bitbucket avec Pipelines activé.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### b) Vérifier que la clé SSH de l'Atelier 05 ouvre bien Bitbucket.
 
 ```bash
 ssh -T git@ssh.bitbucket.org
+```
+
+#### c) Préparer le dépôt : le manifest durci, le Terraform d'origine, et le pipeline à compléter. Remplacez `<prenom>`.
+
+Fichier complet (`solutions/bitbucket-pipelines.yml`) :
+
+```yaml
+# Atelier 09 : votre premier pipeline.
+# Il tourne sur les machines de Bitbucket (runner « cloud »), dans un conteneur Trivy :
+# rien à installer, et aucun accès à votre cluster.
+image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
+
+pipelines:
+  default:                       # à chaque push, sur toutes les branches
+    - step:
+        name: "Analyse statique (trivy config)"
+        script:
+          # Manifests Kubernetes : un problème HIGH ou CRITICAL = code de retour 1 = step rouge
+          - trivy config --severity HIGH,CRITICAL --exit-code 1 manifests/
+          # Terraform de l'hébergement : même seuil
+          - trivy config --severity HIGH,CRITICAL --exit-code 1 terraform/
+```
+
+Trous complétés : `- trivy config --severity HIGH,CRITICAL --exit-code 1 manifests/` ; `- trivy config --severity HIGH,CRITICAL --exit-code 1 terraform/`
+
+```bash
 mkdir ~/campus-iac
 cd ~/campus-iac
 cp -r ~/atelier09/manifests ~/atelier09/terraform .
 cp ~/atelier09/bitbucket-pipelines.yml .
+```
+
+```bash
+grep -n "trivy config --" bitbucket-pipelines.yml
+grep -c '???' bitbucket-pipelines.yml
 git init -b main
 git config user.name "<prenom>"
 git config user.email "<prenom>@example.com"
 git add .
 git commit -m "Analyse statique : manifests et Terraform"
+```
+
+#### d) Pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
+
+```bash
 git remote add origin git@ssh.bitbucket.org:<espace>/campus-iac.git
 git push -u origin main
+```
+
+#### e) Corriger le Terraform (version de l'exercice 3), pousser, et voir le pipeline passer au vert.
+
+```bash
 cp ~/atelier09/terraform-corrige/*.tf terraform/
 git status --short
 git add terraform/

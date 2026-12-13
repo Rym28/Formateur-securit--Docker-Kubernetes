@@ -182,6 +182,15 @@ bash lancer-registre.sh
 curl -s -i http://127.0.0.1:5000/v2/_catalog | head -1
 ```
 
+Ce que fait `lancer-registre.sh`, en trois temps :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Mot de passe | `openssl rand -hex 16` tire un mot de passe au hasard, rangé dans `~/registre/mdp-campus-ci.txt` (`umask 077` : lisible par vous seul) | personne ne le choisit ni ne le tape |
+| 2. Empreinte | `htpasswd -B` calcule l'empreinte **bcrypt** du mot de passe, dans `~/registre/auth/htpasswd` | le registre ne garde jamais le mot de passe en clair |
+| 3. Registre | `docker run … registry:2.8.3` avec `REGISTRY_AUTH=htpasswd`, sur `127.0.0.1:5000`, durci comme à l'Atelier 04 (`--read-only`, `--cap-drop ALL`, `no-new-privileges`, `--memory`) | mot de passe obligatoire pour pousser et pour tirer |
+
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
@@ -288,6 +297,15 @@ cat declarer-registre-k3s.sh
 # Installe la déclaration et redémarre k3s
 bash declarer-registre-k3s.sh
 ```
+
+Ce que fait `declarer-registre-k3s.sh`, en trois temps :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Sauvegarde | copie l'ancien `/etc/rancher/k3s/registries.yaml`, s'il existe | le nettoyage de l'atelier le remet en place |
+| 2. Installation | remplace `MOT_DE_PASSE` par le contenu de `~/registre/mdp-campus-ci.txt`, puis installe le fichier avec `sudo install -m 600` | le mot de passe n'est jamais tapé ni affiché ; seul root peut lire le fichier |
+| 3. Redémarrage | `sudo systemctl restart k3s`, puis `kubectl wait --for=condition=Ready node/lab` | k3s ne relit ce fichier qu'au démarrage ; on attend que le nœud soit de nouveau prêt |
+
 
 
 <details class="tip" markdown>

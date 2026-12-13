@@ -8,17 +8,31 @@
 
 ## Exercice 1 : lancer et lister
 
+### Corrigé étape par étape
+
+#### a) Comprendre qu'un conteneur vit le temps de sa commande : en lancer un qui s'arrête tout de suite, un autre qui tourne en arrière-plan, puis les lister et lire leur journal.
+
 ```bash
 docker run alpine:3.20 echo hello
 docker run -d --name ping alpine:3.20 ping 127.0.0.1
 docker ps
 docker ps -a
 docker logs --tail 3 ping
+```
 
+Trous complétés : `docker run -d --name ping alpine:3.20 ping 127.0.0.1` ; `docker ps -a` ; `docker logs --tail 3 ping`
+
+#### b) Prouver qu'un conteneur est un simple processus de la machine, visible avec `ps` comme n'importe quel programme.
+
+```bash
 docker exec ping id
 docker top ping
 ps aux | grep "ping 127"
+```
 
+#### c) Arrêter et supprimer le conteneur.
+
+```bash
 docker stop ping
 docker rm ping
 ```
@@ -37,15 +51,27 @@ Pièges : la ligne `ubuntu … grep ping 127` est le `grep` lui-même ; sans « 
 
 ## Exercice 2 : publier un port
 
+### Corrigé étape par étape
+
+#### a) Rendre un serveur Nginx joignable par le port 8080 de la machine, puis découvrir sur quelles adresses ce port est ouvert.
+
 ```bash
 docker run -d --name web -p 8080:80 nginx:1.27-alpine
 curl -s localhost:8080 | grep title
 ss -tln | grep 8080
+```
 
+Trous complétés : `docker run -d --name web -p 8080:80 nginx:1.27-alpine`
+
+#### b) Publier le même serveur pour la machine elle-même seulement, sans l'exposer au réseau.
+
+```bash
 docker rm -f web
 docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27-alpine
 ss -tln | grep 8080
 ```
+
+Trous complétés : `docker run -d --name web -p 127.0.0.1:8080:80 nginx:1.27-alpine`
 
 Résultat : `0.0.0.0:8080`, puis `127.0.0.1:8080`.
 
@@ -61,12 +87,51 @@ Piège : `-p 80:8080` (sens inversé) : `curl localhost:8080` ne répond pas.
 
 ## Exercice 3 : image et couches
 
-`Dockerfile` : `FROM nginx:1.27-alpine` · `COPY index.html /usr/share/nginx/html/index.html` · `EXPOSE 80`
+### Corrigé étape par étape
+
+#### a) Relier chaque instruction d'un Dockerfile à une couche de l'image construite.
+
+Fichier complet (`solutions/Dockerfile`) :
+
+```dockerfile
+# Atelier 01 : image « annonces » du Campus (page statique servie par Nginx)
+
+# Image de base : Nginx 1.27 sur Alpine Linux (tag précis, jamais latest)
+FROM nginx:1.27-alpine
+
+# Outil de diagnostic ajouté par l'équipe (change rarement : placé avant le contenu)
+RUN apk add --no-cache curl
+
+# Page d'accueil : copiée là où Nginx sert ses pages
+COPY index.html /usr/share/nginx/html/index.html
+
+# Port d'écoute de Nginx dans le conteneur (documentation)
+EXPOSE 80
+```
+
+Trous complétés : `FROM nginx:1.27-alpine` ; `COPY index.html /usr/share/nginx/html/index.html` ; `EXPOSE 80`
+
+```dockerfile
+FROM nginx:1.27-alpine
+RUN apk add --no-cache curl
+COPY index.html /usr/share/nginx/html/index.html
+EXPOSE 80
+```
+
+Trous complétés : `FROM nginx:1.27-alpine` ; `COPY index.html /usr/share/nginx/html/index.html` ; `EXPOSE 80`
 
 ```bash
+micro Dockerfile
+grep -c '???' Dockerfile
 docker build -t annonces:1.0 .
 docker history annonces:1.0
+```
 
+Trous complétés : `docker build -t annonces:1.0 .` ; `docker history annonces:1.0`
+
+#### b) Montrer que deux conteneurs d'une même image ont chacun leur couche d'écriture : ce qu'on modifie dans l'un ne touche ni l'autre, ni l'image.
+
+```bash
 docker run -d --name web1 annonces:1.0
 docker run -d --name web2 annonces:1.0
 docker exec web1 sh -c 'echo "Site pirate" > /usr/share/nginx/html/index.html'
@@ -74,6 +139,13 @@ docker exec web1 curl -s localhost
 docker exec web2 curl -s localhost | grep h1
 docker diff web1 | grep html
 docker diff web2 | grep html
+```
+
+Trous complétés : `docker diff web1 | grep html` ; `docker diff web2 | grep html`
+
+```dockerfile
+    COPY mot-de-passe.txt /app/
+    RUN rm /app/mot-de-passe.txt
 ```
 
 Résultat : `Site pirate` pour web1, le titre d'origine pour web2 ; `C /usr/share/nginx/html/index.html` pour web1, **rien** pour web2.
@@ -90,17 +162,33 @@ Piège : oubli du point final de `docker build` (`requires 1 argument`).
 
 ## Exercice 4 : volumes et mémoire
 
+### Corrigé étape par étape
+
+#### a) Comprendre la persistance des données : un conteneur est jetable, mais un fichier écrit dans un volume survit au conteneur qui l'a écrit.
+
 ```bash
 docker volume create donnees
 docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'
 docker run --rm -v donnees:/data alpine:3.20 cat /data/hello.txt
+```
 
+Trous complétés : `docker run --rm -v donnees:/data alpine:3.20 sh -c 'echo bonjour > /data/hello.txt'`
+
+#### b) Mesurer le danger d'un montage d'un dossier de la machine : lire, sans `sudo`, le fichier des mots de passe, réservé à root.
+
+```bash
 head -1 /etc/shadow
 docker run --rm -v /etc:/hote alpine:3.20 head -1 /hote/shadow
+```
 
+#### c) Limiter un conteneur à 64 Mo de mémoire, et constater que le noyau l'arrête quand il en demande plus, sans que la machine en souffre.
+
+```bash
 docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero
 docker inspect gourmand | grep OOMKilled
 ```
+
+Trous complétés : `docker run --name gourmand --memory 64m alpine:3.20 tail /dev/zero`
 
 Résultat : `bonjour` ; `Permission denied`, puis la 1re ligne du fichier des mots de passe (`root:*:…`) ; `"OOMKilled": true`.
 

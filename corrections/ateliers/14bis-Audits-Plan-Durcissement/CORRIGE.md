@@ -19,12 +19,26 @@
 
 ## Exercice 1 : Mesurer l'état de départ
 
+### Corrigé étape par étape
+
+#### a) Mesurer l'état de sécurité du cluster avec un script dont vous vérifiez d'abord qu'il ne fait que lire.
+
 ```bash
 grep -n kubectl etat-securite.sh
 bash etat-securite.sh | tee etat-avant.txt
+```
+
+#### b) Mesurer l'écart au benchmark CIS de k3s (le script télécharge kube-bench la première fois, puis lance toujours la même commande).
+
+```bash
 bash lancer-kube-bench.sh cis-avant.txt
 grep "^\[FAIL\]" cis-avant.txt
 grep -A6 "^1.2.30" cis-avant.txt
+```
+
+#### c) Mesurer le retard de version de k3s, lire le scan des images, puis noter ces mesures dans le plan.
+
+```bash
 kubectl get nodes
 curl -s -o /dev/null -w '%{redirect_url}\n' https://update.k3s.io/v1-release/channels/v1.37
 curl -s -o /dev/null -w '%{redirect_url}\n' https://update.k3s.io/v1-release/channels/stable
@@ -43,13 +57,33 @@ Réponses :
 
 ## Exercice 2 : Sauvegarder, puis corriger l'écart CIS
 
-Fichiers : `30-cis.yaml` : `kube-apiserver-arg+:` et `service-account-extend-token-expiration=false`
+### Corrigé étape par étape
+
+#### a) Sauvegarder la base de k3s et ses clés avant toute correction, dans un dossier lisible par root seul, et vérifier la copie.
 
 ```bash
 sudo install -d -m 700 /root/sauvegarde-k3s
 sudo sqlite3 /var/lib/rancher/k3s/server/db/state.db ".backup '/root/sauvegarde-k3s/state.db'"
 sudo cp -a /var/lib/rancher/k3s/server/token /var/lib/rancher/k3s/server/cred /var/lib/rancher/k3s/server/tls /etc/rancher/k3s /root/sauvegarde-k3s/
 sudo sqlite3 /root/sauvegarde-k3s/state.db 'PRAGMA integrity_check;'
+```
+
+#### b) Corriger un écart CIS par un fichier de configuration de k3s, sans perdre les réglages des ateliers précédents.
+
+Fichier complet (`solutions/30-cis.yaml`) :
+
+```yaml
+# Écarts CIS corrigés (kube-bench, profil k3s-cis-1.11)
+# À copier dans /etc/rancher/k3s/config.yaml.d/, puis redémarrer k3s.
+# Le « + » AJOUTE ces arguments à ceux des autres fichiers (audit, chiffrement).
+kube-apiserver-arg+:
+  - "service-account-extend-token-expiration=false"    # CIS 1.2.30
+kube-controller-manager-arg+:
+  - "terminated-pod-gc-threshold=10"                   # CIS 1.3.1
+```
+
+```bash
+grep -c '???' 30-cis.yaml
 sudo mkdir -p /etc/rancher/k3s/config.yaml.d
 sudo cp 30-cis.yaml /etc/rancher/k3s/config.yaml.d/
 sudo systemctl restart k3s
@@ -62,23 +96,61 @@ Résultat : `ok` ; `lab Ready control-plane …`. Le `+` de `kube-apiserver-arg+
 
 ## Exercice 3 : Trois quick wins, puis remesurer
 
-Fichiers : `patch-clusterip.json` : `"value": "ClusterIP"`
+### Corrigé étape par étape
+
+#### a) A. fermer les deux NodePorts, et vérifier que le site répond toujours.
+
+Fichier complet (`solutions/patch-clusterip.json`) :
+
+```text
+[
+  {"op": "replace", "path": "/spec/type", "value": "ClusterIP"},
+  {"op": "remove", "path": "/spec/ports/0/nodePort"}
+]
+```
 
 ```bash
+micro patch-clusterip.json
+grep -c '???' patch-clusterip.json
 kubectl patch service campus-postgres -n campus --type=json --patch-file=patch-clusterip.json
 kubectl patch service campus-frontend -n campus --type=json --patch-file=patch-clusterip.json
 curl -sI http://localhost/ | head -n 1
+```
+
+#### b) B. protéger le namespace `campus` par Pod Security Admission.
+
+```bash
 kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite
+```
+
+Trous complétés : `kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite`
+
+#### c) C. retirer le jeton automatique des pods, puis les recréer (la base d'abord : le backend y recrée ses tables).
+
+```bash
 kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": false}'
 kubectl rollout restart deployment/campus-postgres -n campus
 kubectl rollout status deployment/campus-postgres -n campus
+```
+
+Trous complétés : `kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken": false}'`
+
+#### d) Recréer le backend et le site, et vérifier que le Campus fonctionne.
+
+```bash
 kubectl rollout restart deployment/campus-backend deployment/campus-frontend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 kubectl rollout status deployment/campus-frontend -n campus --timeout=120s
 curl -sI http://localhost/ | head -n 1
-curl --max-time 3 http://localhost:30432
-kubectl run essai -n campus --image=busybox:1.36 --privileged --dry-run=server
-kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
+```
+
+#### e) Prouver les trois quick wins : trois refus attendus.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
+
+#### f) Remesurer avec exactement les mêmes commandes qu'à l'exercice 1.
+
+```bash
 bash lancer-kube-bench.sh cis-apres.txt
 grep "^\[FAIL\]" cis-apres.txt
 bash etat-securite.sh | tee etat-apres.txt
@@ -89,6 +161,12 @@ Résultat : `HTTP/1.1 200 OK` ; `HTTP/1.1 200 OK` ; deux `FAIL` restent, `1.2.26
 ---
 
 ## Exercice 4 : Écrire votre plan
+
+### Corrigé étape par étape
+
+#### Écrire votre plan de durcissement : des risques vérifiés, des actions en trois vagues, chacune avec un responsable et une preuve.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
 Réponses :
 1. Ouverte : souvent la fermeture d'une exposition (API, NodePort de la base) ou la sauvegarde testée.

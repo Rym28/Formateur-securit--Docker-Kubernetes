@@ -8,19 +8,101 @@
 
 ## Étape 0 : installer Falco
 
-Fichiers : `regles-campus.yaml` : `k8s.ns.name = "campus"`, `proc.name in (campus_outils_reseau)`, `priority: CRITICAL`
+### Corrigé étape par étape
+
+#### a) Préparer le Campus et les fichiers de l'atelier dans `~/atelier12`.
+
+```bash
+kubectl delete namespace campus --ignore-not-found --wait=true
+kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
+cp -r ~/formation/ateliers/12-Detection-Falco-Alertes/starter ~/atelier12
+cp ~/formation/ateliers/12-Detection-Falco-Alertes/manifests/* ~/atelier12/
+cp ~/formation/ateliers/12-Detection-Falco-Alertes/scripts/* ~/atelier12/
+cd ~/atelier12
+```
+
+#### b) Installer Loki, qui gardera toutes les alertes (si vous avez fait l'Atelier 10, il est déjà là : la commande ne change rien).
+
+```bash
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo add falcosecurity https://falcosecurity.github.io/charts
+helm repo update
+helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f valeurs-loki.yaml
+```
+
+#### c) Terminer la règle du Campus, puis installer Falco avec ses réglages et ses règles.
+
+Fichier complet (`solutions/regles-campus.yaml`) :
+
+```yaml
+# Règles Falco du Campus Summer Portal (atelier 12)
+
+# --- Règle donnée en exemple ------------------------------------------------
+- rule: Campus - Ecriture sous etc
+  desc: Un processus ecrit sous /etc dans un conteneur du Campus (configuration detournee, persistance)
+  condition: >
+    open_write and container
+    and k8s.ns.name = "campus"
+    and fd.name startswith /etc/
+  output: "Fichier ecrit sous /etc dans le Campus | fichier=%fd.name commande=%proc.cmdline pod=%k8s.pod.name image=%container.image.repository"
+  priority: ERROR
+  tags: [campus, filesystem, mitre_persistence]
+
+# --- Outils de reconnaissance réseau : aucun pod du Campus n'en a besoin ------
+- list: campus_outils_reseau
+  items: [nc, ncat, netcat, nmap, socat]
+
+- rule: Campus - Outil de reconnaissance reseau
+  desc: Un outil de scan ou de connexion brute est lance dans un pod du Campus (scan interne, mouvement lateral)
+  condition: >
+    spawned_process
+    and container
+    and k8s.ns.name = "campus"
+    and proc.name in (campus_outils_reseau)
+  output: "Outil reseau lance dans le Campus | outil=%proc.name commande=%proc.cmdline pod=%k8s.pod.name image=%container.image.repository"
+  priority: CRITICAL
+  tags: [campus, network, mitre_discovery, T1046]
+```
+
+Trous complétés : `and k8s.ns.name = "campus"` ; `and proc.name in (campus_outils_reseau)` ; `priority: CRITICAL`
+
+```bash
+grep -c '???' regles-campus.yaml
+helm upgrade --install falco falcosecurity/falco --version 9.2.2 -n falco --create-namespace \
+  -f valeurs-falco.yaml --set-file 'customRules.regles-campus\.yaml=regles-campus.yaml'
+kubectl -n falco rollout status daemonset/falco --timeout=240s
+```
 
 ---
 
 ## Exercice 1 : Déclencher et lire des alertes
 
+### Corrigé étape par étape
+
+#### a) Suivre les alertes du Campus en direct, dans le second terminal.
+
 ```bash
 bash ~/atelier12/suivre-alertes.sh
+```
+
+#### b) Jouer l'attaquant qui a pris le pod `campus-postgres`, une action à la fois, en regardant le second terminal après chacune.
+
+```bash
 kubectl -n campus exec -it deploy/campus-postgres -- sh
+```
+
+#### c) Déclencher les alertes d'une intrusion : chercher des mots de passe, installer des outils, sonder un voisin, déposer un fichier.
+
+```bash
 kubectl -n campus exec deploy/campus-postgres -- cat /etc/shadow > /dev/null
 kubectl -n campus exec deploy/campus-postgres -- apk info > /dev/null
 kubectl -n campus exec deploy/campus-postgres -- nc -z -w 1 campus-backend 8080
 kubectl -n campus exec deploy/campus-postgres -- touch /etc/porte-derobee
+```
+
+#### d) Déclencher l'alerte d'un pod privilégié, lancé pour sortir vers le nœud.
+
+```bash
 cat pod-privilegie.yaml
 kubectl apply -f pod-privilegie.yaml
 ```
@@ -34,6 +116,10 @@ Réponses :
 ---
 
 ## Exercice 2 : Lire une règle écrite pour le Campus
+
+### Corrigé étape par étape
+
+#### Comprendre une règle écrite pour votre application, brique par brique.
 
 ```bash
 cat regles-campus.yaml
@@ -49,15 +135,51 @@ Réponses :
 
 ## Exercice 3 : Router les alertes
 
-Fichiers : `valeurs-webhook.yaml` : `address: http://recepteur-alertes.falco.svc.cluster.local:8080/`, `minimumpriority: critical`
+### Corrigé étape par étape
+
+#### a) Retrouver dans Loki les dernières alertes `Critical`.
 
 ```bash
 cat alertes-loki.sh
 bash alertes-loki.sh
+```
+
+#### b) Router les alertes graves vers un récepteur de test (il joue le rôle de Discord ou Teams : il écrit tout ce qu'il reçoit).
+
+Fichier complet (`solutions/valeurs-webhook.yaml`) :
+
+```yaml
+# Route les alertes critiques vers un webhook (ici, un récepteur de test dans le cluster)
+falcosidekick:
+  config:
+    webhook:
+      address: http://recepteur-alertes.falco.svc.cluster.local:8080/
+      minimumpriority: critical
+```
+
+Trous complétés : `address: http://recepteur-alertes.falco.svc.cluster.local:8080/` ; `minimumpriority: critical`
+
+```bash
 kubectl apply -f recepteur-webhook.yaml
 kubectl -n falco rollout status deployment/recepteur-alertes --timeout=90s
+```
+
+```bash
+grep -c '???' valeurs-webhook.yaml
+```
+
+#### c) Ajouter ce routage à Falco, sans perdre ses autres réglages.
+
+```bash
 helm upgrade falco falcosecurity/falco --version 9.2.2 -n falco --reuse-values -f valeurs-webhook.yaml
 kubectl -n falco rollout status deployment/falco-falcosidekick --timeout=90s
+```
+
+Trous complétés : `helm upgrade falco falcosecurity/falco --version 9.2.2 -n falco --reuse-values -f valeurs-webhook.yaml`
+
+#### d) Prouver que seul le grave est routé : déclencher une alerte `Warning` puis une `Critical`, et compter ce que le récepteur a reçu.
+
+```bash
 kubectl -n campus exec deploy/campus-postgres -- cat /etc/shadow > /dev/null
 kubectl -n campus exec deploy/campus-postgres -- nc -z -w 1 campus-backend 8080
 kubectl -n falco logs deployment/recepteur-alertes | grep -c "Campus - Outil de reconnaissance reseau"

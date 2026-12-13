@@ -8,13 +8,89 @@
 
 ## Exercice 1 : Activer l'audit de l'API server
 
-Fichiers : `audit-policy.yaml` : règle 1 `level: Metadata`, règle 2 `level: RequestResponse`, règle 4 `level: None`
+### Corrigé étape par étape
+
+#### a) Écrire la politique d'audit : par défaut, k3s n'écrit aucun journal d'audit.
+
+Fichier complet (`solutions/audit-policy.yaml`) :
+
+```yaml
+# Politique d'audit de l'API server k3s (atelier 10)
+# Niveaux : None (rien), Metadata (qui, quoi, quand), Request (+ la demande), RequestResponse (+ la réponse).
+# L'ORDRE COMPTE : pour chaque requête, la première règle qui correspond s'applique.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+# N'écrit pas deux fois la même requête : on garde la réponse, pas l'arrivée
+omitStages:
+  - RequestReceived
+rules:
+  # 1. Secrets et ConfigMaps : qui les lit ou les modifie, SANS leur contenu
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps", "serviceaccounts/token"]
+
+  # 2. Entrer dans un pod (kubectl exec, attach, port-forward) : tout garder
+  - level: RequestResponse
+    resources:
+      - group: ""
+        resources: ["pods/exec", "pods/attach", "pods/portforward"]
+
+  # 3. Modifier les droits RBAC : tout garder (quel rôle, donné à qui)
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "rbac.authorization.k8s.io"
+
+  # 4. Le bruit : sondes de santé, baux, événements. Ne rien écrire.
+  - level: None
+    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/openapi/*"]
+  - level: None
+    resources:
+      - group: "coordination.k8s.io"
+        resources: ["leases"]
+      - group: ""
+        resources: ["events"]
+      - group: "events.k8s.io"
+        resources: ["events"]
+
+  # 5. Les composants du cluster qui observent en continu : ne rien écrire
+  - level: None
+    users: ["system:apiserver", "system:kube-controller-manager", "system:kube-scheduler", "system:kube-proxy"]
+    verbs: ["get", "list", "watch"]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: ["get", "list", "watch"]
+
+  # 6. Créer ou modifier un pod : garder la demande (on y voit « privileged: true »)
+  - level: Request
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: ""
+        resources: ["pods"]
+      - group: "apps"
+
+  # 7. Tout le reste : qui, quoi, quand
+  - level: Metadata
+```
 
 ```bash
+micro audit/audit-policy.yaml
+grep -c '???' audit/audit-policy.yaml
 cat audit/20-audit.yaml
+```
+
+#### b) Installer la politique et son activation, la politique lisible par root seulement (`600`).
+
+```bash
 sudo mkdir -p /var/lib/rancher/k3s/server/logs /etc/rancher/k3s/config.yaml.d
 sudo install -m 600 audit/audit-policy.yaml /var/lib/rancher/k3s/server/audit-policy.yaml
 sudo install -m 644 audit/20-audit.yaml /etc/rancher/k3s/config.yaml.d/20-audit.yaml
+```
+
+#### c) Activer l'audit (redémarrage de k3s) et vérifier que le journal se remplit.
+
+```bash
 sudo systemctl restart k3s
 kubectl get nodes
 sudo ls -lh /var/lib/rancher/k3s/server/logs/
@@ -26,17 +102,38 @@ Résultat : le nœud `Ready`, puis un fichier `audit.log`.
 
 ## Exercice 2 : Jouer l'attaque, puis enquêter
 
+### Corrigé étape par étape
+
+#### a) Voir l'attaquant échouer une première fois.
+
 ```bash
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 bash scripts/lire-secrets-depuis-pod.sh
+```
+
+#### b) Jouer l'attaque : avec un accès administrateur volé, ouvrir une porte dérobée, lire les Secrets, puis la refermer pour effacer sa trace.
+
+```bash
 kubectl create clusterrolebinding porte-derobee --clusterrole=cluster-admin --serviceaccount=campus:default
 bash scripts/lire-secrets-depuis-pod.sh
 kubectl delete clusterrolebinding porte-derobee
+```
+
+#### c) Reconstituer l'attaque dans le journal d'audit (le script `scripts/enquete-audit.sh` affiche une ligne courte par action).
+
+```bash
 sudo bash scripts/enquete-audit.sh secrets
 sudo bash scripts/enquete-audit.sh porte-derobee
+```
+
+#### d) Utiliser la troisième source, après l'audit et les journaux des pods : les événements du cluster (Pod créé, image tirée, échec, redémarrage), puis seulement les alertes.
+
+```bash
 kubectl get events -n campus
 kubectl get events -A --field-selector type=Warning
 ```
+
+Trous complétés : `kubectl get events -A --field-selector type=Warning`
 
 Résultat : `403 Forbidden` : le compte du pod n'a pas le droit ; le second essai affiche le début de la liste des Secrets (`SecretList`) ; des lignes `Normal` (`Scheduled`, `Pulled`, `Started`…), puis quelques `Warning` (ou `No resources found`). Kubernetes **efface les événements après une heure** : pour les garder, on les exporte vers Loki (par exemple avec *kubernetes-event-exporter*).
 
@@ -50,15 +147,37 @@ Réponses :
 
 ## Exercice 3 : Mettre les traces hors de portée avec Loki
 
+### Corrigé étape par étape
+
+#### a) Faire disparaître des journaux locaux : un pod écrit 10 messages suspects, s'arrête, puis il est supprimé.
+
 ```bash
 kubectl apply -f manifests/generateur.yaml
 kubectl -n campus get pod generateur
 kubectl -n campus delete pod generateur
+```
+
+#### b) Ouvrir l'accès à Loki pour `lab` seulement (`127.0.0.1`).
+
+```bash
 kubectl -n monitoring rollout status statefulset/loki --timeout=180s
 kubectl -n monitoring port-forward svc/loki 3100:3100 > /dev/null 2>&1 &
 bash scripts/attendre-loki.sh
+kubectl -n monitoring wait --for=condition=Ready pod -l app.kubernetes.io/name=promtail --timeout=180s
+```
+
+#### c) Retrouver dans Loki ce qui a disparu du cluster (le script `scripts/requete-loki.sh` envoie une requête LogQL et affiche 5 lignes de la dernière heure).
+
+```bash
 bash scripts/requete-loki.sh '{namespace="campus", pod="generateur"} |= "suspecte"'
 bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'
+```
+
+Trous complétés : `bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'`
+
+#### d) Vérifier ce qu'il reste quand l'attaquant, root sur la machine, vide le journal d'audit local.
+
+```bash
 sudo truncate -s 0 /var/lib/rancher/k3s/server/logs/audit.log
 sudo grep -c porte-derobee /var/lib/rancher/k3s/server/logs/audit.log
 bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'

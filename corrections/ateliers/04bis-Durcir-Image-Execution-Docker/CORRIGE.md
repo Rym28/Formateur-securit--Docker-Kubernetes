@@ -8,19 +8,21 @@
 
 ## Exercice 1 : Attaquer l'image de départ
 
+### Corrigé étape par étape
+
+#### a) Construire l'image de départ et mesurer son état : taille, mauvaises pratiques, failles graves.
+
 ```bash
 cat Dockerfile
 docker build -t atelier04/app:avant .
 docker images atelier04/app
 hadolint Dockerfile
 trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
-docker inspect atelier04/app:avant | grep API_KEY
-docker history atelier04/app:avant | head -6
-docker run --rm atelier04/app:avant whoami
-docker run --rm atelier04/app:avant cat /app/.env
-cat chercher-jeton.sh
-bash chercher-jeton.sh
 ```
+
+#### b) Retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers.
+
+Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
 Résultat : `1.72GB`, plusieurs remarques hadolint, puis `Total: 4xx (HIGH: 48x, CRITICAL: …)` : plusieurs centaines de failles ; `FAUX-JETON-DEPOT-PRIVE-demo-0000` : le `RUN rm` n'a rien effacé.
 
@@ -46,17 +48,81 @@ Réponses (b) :
 
 ## Exercice 2 : Construire l'image durcie
 
-Fichiers : `Dockerfile.durci` : `FROM python:3.13-alpine3.22 AS build`, `FROM python:3.13-alpine3.22`, `COPY --from=build`, `COPY app.py .`, `USER 10001:10001` · `dockerignore.durci` : `.env`
+### Corrigé étape par étape
+
+#### a) Compléter le Dockerfile durci et la liste des fichiers à exclure.
+
+Fichier complet (`solutions/Dockerfile.durci`) :
+
+```dockerfile
+# syntax=docker/dockerfile:1
+# --- Étape 1 : construction (installe les dépendances dans un environnement virtuel) ---
+FROM python:3.13-alpine3.22 AS build
+WORKDIR /build
+COPY requirements.txt .
+# Le jeton n'existe que le temps de ce RUN, dans /run/secrets/jeton : il n'entre dans aucune couche
+RUN --mount=type=secret,id=jeton,required=true \
+    echo "Jeton lu : $(wc -c < /run/secrets/jeton) octets (simulation)" \
+ && python -m venv /opt/venv \
+ && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# --- Étape 2 : exécution (Python, l'environnement virtuel et app.py, rien d'autre) ---
+FROM python:3.13-alpine3.22
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
+# Applique les correctifs Alpine publiés depuis la fabrication de l'image de base, puis crée l'utilisateur
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+COPY app.py .
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "app:app"]
+```
+
+Trous complétés : `FROM python:3.13-alpine3.22 AS build` ; `FROM python:3.13-alpine3.22` ; `COPY --from=build /opt/venv /opt/venv` ; `COPY app.py .` ; `USER 10001:10001`
+
+Fichier complet (`solutions/dockerignore.durci`) :
+
+```text
+.env
+env.demo
+jeton-prive.txt
+Dockerfile*
+.dockerignore
+.git
+__pycache__/
+*.pyc
+secrets/
+```
+
+Trous complétés : `.env`
 
 ```bash
+micro Dockerfile.durci
+micro dockerignore.durci
+grep -c '???' Dockerfile.durci dockerignore.durci
 cp dockerignore.durci .dockerignore
+```
+
+#### b) Construire l'image, en prêtant le jeton comme secret de build.
+
+```bash
 docker build -f Dockerfile.durci --secret id=jeton,src=jeton-prive.txt -t atelier04/app:apres .
+```
+
+Trous complétés : `docker build -f Dockerfile.durci --secret id=jeton,src=jeton-prive.txt -t atelier04/app:apres .`
+
+#### c) Passer les six tests d'acceptation. Ces commandes sont données : ce sont les critères. Si un test échoue, revenez à votre Dockerfile, corrigez, reconstruisez (étape b), puis relancez les tests.
+
+```bash
 hadolint Dockerfile.durci
-docker run --rm --entrypoint ls atelier04/app:apres -A /app
 docker run --rm --entrypoint id atelier04/app:apres
+docker run --rm --entrypoint ls atelier04/app:apres -A /app
 docker run --rm --entrypoint find atelier04/app:apres / -name "jeton*" 2>/dev/null
 docker images atelier04/app
-docker inspect atelier04/app:apres | grep '"User"'
 trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:apres | grep "^Total"
 ```
 
@@ -72,19 +138,83 @@ Réponses :
 
 ## Exercice 3 : Durcir le Dockerfile du backend du Campus
 
-Fichiers : `Dockerfile.durci` : `COPY --from=build …`, `USER 10001:10001`
+### Corrigé étape par étape
+
+#### a) Préparer un dossier de travail pour le backend du Campus.
 
 ```bash
+mkdir -p ~/backend-durci
+cp -r ~/formation/campus-app/backend ~/backend-durci/
+cp ~/formation/ateliers/04bis-Durcir-Image-Execution-Docker/starter-backend/* ~/backend-durci/
+cd ~/backend-durci
+cat backend/Dockerfile
+```
+
+#### b) Compléter le Dockerfile durci, l'installer, puis lancer la construction (3 à 5 minutes).
+
+Fichier complet (`solutions/Dockerfile.durci`) :
+
+```dockerfile
+# syntax=docker/dockerfile:1
+# --- Étape 1 : construction (installe les dépendances dans un environnement virtuel) ---
+FROM python:3.13-alpine3.22 AS build
+WORKDIR /build
+COPY requirements.txt .
+# Le jeton n'existe que le temps de ce RUN, dans /run/secrets/jeton : il n'entre dans aucune couche
+RUN --mount=type=secret,id=jeton,required=true \
+    echo "Jeton lu : $(wc -c < /run/secrets/jeton) octets (simulation)" \
+ && python -m venv /opt/venv \
+ && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# --- Étape 2 : exécution (Python, l'environnement virtuel et app.py, rien d'autre) ---
+FROM python:3.13-alpine3.22
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
+# Applique les correctifs Alpine publiés depuis la fabrication de l'image de base, puis crée l'utilisateur
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+WORKDIR /app
+COPY --from=build /opt/venv /opt/venv
+COPY app.py .
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "app:app"]
+```
+
+Trous complétés : `FROM python:3.13-alpine3.22 AS build` ; `FROM python:3.13-alpine3.22` ; `COPY --from=build /opt/venv /opt/venv` ; `COPY app.py .` ; `USER 10001:10001`
+
+```bash
+micro Dockerfile.durci
+grep -c '???' Dockerfile.durci
 mv backend/Dockerfile backend/Dockerfile.avant
 cp Dockerfile.durci backend/Dockerfile
 cp dockerignore.durci backend/.dockerignore
 docker build -t campus/backend:1.1.0 backend
+```
+
+Trous complétés : `docker build -t campus/backend:1.1.0 backend`
+
+#### c) Mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
+
+```bash
 cd ~/backend-durci
 diff backend/Dockerfile.avant backend/Dockerfile
 hadolint backend/Dockerfile.avant
 hadolint backend/Dockerfile
+```
+
+#### d) Connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
+
+```bash
 docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
 docker images regaieg/campus:backend-1.0.0
+```
+
+#### e) Passer les tests d'acceptation. Ces commandes sont données : ce sont les critères. Un test échoue ? Corrigez le Dockerfile, reconstruisez, relancez.
+
+```bash
+hadolint backend/Dockerfile
 docker run --rm --entrypoint id campus/backend:1.1.0
 docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
 cat compter-failles.sh
@@ -102,17 +232,36 @@ Réponses :
 
 ## Exercice 4 : Durcir l'exécution
 
+### Corrigé étape par étape
+
+#### a) Lancer l'image de départ comme l'équipe le fait aujourd'hui, et voir sur quelles adresses elle écoute.
+
 ```bash
 docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
 ss -tln | grep 8081
+```
+
+#### b) Mesurer ce qu'un attaquant aurait dans ce conteneur : son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
+
+```bash
 docker exec app-avant id
 docker exec app-avant grep CapEff /proc/1/status
 docker exec app-avant sh -c 'echo "# modifié" >> /app/app.py'
 docker rm -f app-avant
+```
+
+#### c) Ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
+
+```bash
 mkdir -p secrets
 echo "FAUX-cle-api-runtime-0000" > secrets/cle_api
 sudo chown 10001:10001 secrets/cle_api
 sudo chmod 400 secrets/cle_api
+```
+
+#### d) Lancer l'image durcie avec toutes les protections.
+
+```bash
 docker run -d --name app-durcie \
   --read-only \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m \
@@ -126,8 +275,20 @@ docker run -d --name app-durcie \
   -v ~/atelier04/secrets/cle_api:/run/secrets/cle_api:ro \
   -e API_KEY_FILE=/run/secrets/cle_api \
   atelier04/app:apres
+```
+
+Trous complétés : `--read-only \` ; `--cap-drop ALL \` ; `--user 10001:10001 \` ; `--memory 128m \` ; `--cpus 0.5 \` ; `--pids-limit 64 \` ; `-p 127.0.0.1:8081:8000 \`
+
+#### e) Vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
+
+```bash
 curl -s 127.0.0.1:8081/
 ss -tln | grep 8081
+```
+
+#### f) Prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
+
+```bash
 docker exec app-durcie grep CapEff /proc/1/status
 docker exec app-durcie grep NoNewPrivs /proc/1/status
 docker exec app-durcie sh -c 'echo x >> /app/app.py'
