@@ -192,6 +192,14 @@ cat chercher-jeton.sh
 bash chercher-jeton.sh
 ```
 
+Ce que fait `chercher-jeton.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Dossier | crée `~/fouille04` et s'y place | ne rien mélanger avec l'atelier |
+| 2. Export | `docker save … | tar -x` : l'image devient une archive, chaque couche un fichier | on lit l'image comme un attaquant qui l'a récupérée |
+| 3. Fouille | pour chaque couche listée dans `manifest.json` (lu avec `jq`), extrait `app/jeton-prive.txt` s'il y est | un fichier « supprimé » plus haut reste dans la couche qui l'a ajouté |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
@@ -577,6 +585,14 @@ bash compter-failles.sh regaieg/campus:backend-1.0.0
 # Compte les failles de la nouvelle image
 bash compter-failles.sh campus/backend:1.1.0
 ```
+
+Ce que fait `compter-failles.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Deux passes | `--pkg-types os`, puis `--pkg-types library` | séparer le système (corrigé par le Dockerfile) des bibliothèques (corrigées par les développeurs) |
+| Scan | `trivy image … --severity HIGH,CRITICAL --ignore-unfixed --format json` | graves et corrigeables seulement, en JSON lisible par une machine |
+| Comptage | `jq` additionne les failles de chaque partie du rapport | un seul nombre par ligne : `os`, puis `library` |
 
 <details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>

@@ -462,6 +462,14 @@ bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
+Ce que fait `tester.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Arguments | le namespace de l'intrus, le Service visé, le port | exemple : `pirate campus-postgres 5432` |
+| Test | `kubectl exec … intrus -- nc -z -w 3 <service>.campus.svc.cluster.local <port>` | `nc -z` ouvre la connexion sans rien envoyer, et abandonne après 3 secondes |
+| Verdict | `OUVERT` si la connexion réussit, `fermé` sinon | le même test, avant et après chaque NetworkPolicy |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 

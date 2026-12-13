@@ -336,6 +336,15 @@ cat analyse-sonar.sh
 bash analyse-sonar.sh <prenom>
 ```
 
+Ce que fait `analyse-sonar.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Vérifications | votre prénom (nom du projet) et le jeton `SONAR_TOKEN`, saisi avec `read -rs` | le jeton n'est ni affiché, ni dans l'historique, ni dans un fichier |
+| Analyse | `docker run sonarsource/sonar-scanner-cli` sur le dossier courant | rien à installer sur `lab` |
+| Projet | `campus-iac-<prenom>`, scripts `.sh` exclus | un projet par stagiaire |
+| Résultat | n'affiche que `ANALYSIS SUCCESSFUL` ou les erreurs, puis l'adresse du tableau de bord | le détail se lit dans SonarQube |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 

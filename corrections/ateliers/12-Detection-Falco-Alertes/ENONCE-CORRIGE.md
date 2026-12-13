@@ -330,6 +330,15 @@ cat alertes-loki.sh
 bash alertes-loki.sh
 ```
 
+Ce que fait `alertes-loki.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Tunnel | `kubectl port-forward svc/loki 3100:3100`, en arrière-plan | Loki n'est pas exposé hors du cluster |
+| 2. Attente | interroge Loki jusqu'à ce qu'il réponde `ready` | deux minutes au plus |
+| 3. Requête | LogQL `{source="syscall", priority="Critical"}`, trois résultats | seulement les alertes graves de Falco |
+| 4. Fin | affiche le texte des alertes, puis ferme le tunnel | lecture seule : rien n'est modifié |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 

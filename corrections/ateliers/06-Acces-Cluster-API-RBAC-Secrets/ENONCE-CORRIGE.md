@@ -112,6 +112,14 @@ cat scripts/voir-identite-admin.sh
 bash scripts/voir-identite-admin.sh
 ```
 
+Ce que fait `voir-identite-admin.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Extraction | `kubectl config view --raw` : le certificat client de votre kubeconfig, encodé en base64 | c'est lui qui prouve votre identité à l'API |
+| 2. Décodage | `base64 -d` | rendre le certificat lisible par `openssl` |
+| 3. Lecture | `openssl x509 -noout -subject -enddate` | qui vous êtes pour le cluster, et jusqu'à quand |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
@@ -153,6 +161,15 @@ cat scripts/voler-jeton.sh
 # Lance l'attaque
 bash scripts/voler-jeton.sh
 ```
+
+Ce que fait `voler-jeton.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Entrer | `kubectl exec` dans le pod du backend | l'attaquant qui a pris l'application est déjà là |
+| 2. Jeton | lit `/var/run/secrets/kubernetes.io/serviceaccount/token`, monté automatiquement dans le pod | la carte d'identité du pod auprès de l'API |
+| 3. Appel | `curl` vers l'API, avec ce jeton, pour lister les Secrets de `kube-system` | mesurer ce que vaut ce jeton |
+| 4. Affichage | `jq` : le message de refus, ou le nom des Secrets obtenus | refus = jeton sans droit ; des noms = fuite |
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
@@ -465,6 +482,14 @@ bash scripts/kubectl-dev.sh get secrets -n campus
 bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
 
+Ce que fait `kubectl-dev.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Jeton | `kubectl create token dev-lecteur -n campus --duration=2h` | un jeton court, pour le seul compte du développeur |
+| 2. Adresse et certificat | lit l'adresse de l'API et son certificat d'autorité dans votre kubeconfig | kubectl doit savoir où est l'API, et pouvoir lui faire confiance |
+| 3. Appel | `kubectl --kubeconfig=/dev/null --token=…`, avec les arguments que vous donnez | votre kubeconfig d'administrateur est ignoré : seuls les droits du développeur comptent |
+
 <details class="success" markdown>
 <summary><strong>Résultat attendu</strong></summary>
 
@@ -525,6 +550,15 @@ cat scripts/activer-chiffrement.sh
 # Active le chiffrement et redémarre k3s
 bash scripts/activer-chiffrement.sh
 ```
+
+Ce que fait `activer-chiffrement.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Réglage | ajoute `secrets-encryption: true` à `/etc/rancher/k3s/config.yaml`, s'il n'y est pas déjà | le reste de la configuration est conservé |
+| 2. Redémarrage | `sudo systemctl restart k3s` | k3s ne lit sa configuration qu'au démarrage ; les pods continuent de tourner |
+| 3. Attente | relance `kubectl get nodes` jusqu'à ce que l'API réponde | environ 30 secondes |
+| 4. État | `sudo k3s secrets-encrypt status` | vérifier que le chiffrement est actif ; les Secrets déjà créés restent en clair tant qu'on ne les réécrit pas |
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>

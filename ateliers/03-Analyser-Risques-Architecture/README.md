@@ -83,6 +83,14 @@ bash scan-backend.sh
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 ```
 
+Ce que fait `scan-backend.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Scan | `trivy image -q --scanners vuln --severity HIGH,CRITICAL` sur l'image du backend | ne garder que les failles graves |
+| Arrière-plan | `nohup … &` : le scan continue sans vous, même si le terminal se ferme | il dure plusieurs minutes : vous travaillez pendant ce temps |
+| Résultat | écrit dans `~/atelier03/scan-backend.txt` | vous le lirez à l'exercice 3 |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 

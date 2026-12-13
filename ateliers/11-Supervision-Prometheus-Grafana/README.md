@@ -206,6 +206,13 @@ cat requete-prometheus.sh
 bash requete-prometheus.sh '___{namespace="campus"}'
 ```
 
+Ce que fait `requete-prometheus.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Requête | envoie votre requête PromQL à l'API de Prometheus (port 30090 de `lab`) | pas besoin du navigateur |
+| Affichage | `jq` : une ligne par résultat, ses étiquettes puis sa valeur | un résultat lisible dans le terminal |
+
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
@@ -356,6 +363,13 @@ bash essayer-jetons.sh
 bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
 ```
 
+Ce que fait `essayer-jetons.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Premier essai | un faux jeton envoyé à l'API server, puis une pause de 35 secondes | Prometheus note le point de départ |
+| 30 essais | `curl` vers l'API server (port 6443) avec 30 faux jetons | chaque essai est refusé (401) et compté par l'API server |
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
@@ -377,6 +391,14 @@ bash balayer-api.sh
 # Combien de réponses 404 en 2 minutes ?
 bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
 ```
+
+Ce que fait `balayer-api.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| Pod | `kubectl run balayage --image=curlimages/curl … --rm` | l'attaque vient de l'intérieur du cluster ; le pod disparaît à la fin |
+| Premier essai | une requête, puis une pause de 35 secondes | Prometheus note le point de départ |
+| Balayage | 60 requêtes vers des adresses classiques (`/admin`, `/.env`, `/backup.sql`…) | elles n'existent pas : l'API répond 404, et Prometheus les compte |
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
