@@ -16,3 +16,7 @@ kubeconfig*
 site/
 # Comptes de services (identifiants des stagiaires) : jamais dans Git
 comptes-*.csv
+
+# Classeurs de comptes et mots de passe : jamais versionnés
+comptes-*.xlsx
+comptes-*.xls
