@@ -441,7 +441,7 @@ La commande, morceau par morceau :
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`echo $?` affiche `1` : **l'image est refusée, et c'est voulu**. Ses bibliothèques datent de Spring Boot 3.2.4.
+`echo $?` affiche `1` et le résumé du rapport s'affiche : **l'image est refusée, et c'est voulu**. Ses bibliothèques datent de Spring Boot 3.2.4. Attention : Trivy rend aussi `1` quand **la commande elle-même est fausse** ; c'est pourquoi on lit le rapport juste après.
 
 ![Terminal lab : echo $? affiche 1 ; sed affiche le résumé du rapport, 0 faille pour alpine et 45 pour app/app.jar ; grep -B2 affiche la partie Java (jar) et sa ligne Total: 45 (HIGH: 35, CRITICAL: 10)](images/atelier05-23-rapport-trivy.png)
 
@@ -457,6 +457,24 @@ Comment lire le rapport :
 `grep -B2 "^Total"` ne garde que les lignes qui **commencent** par `Total` (le `^` veut dire « début de ligne »), avec les deux lignes au-dessus, qui donnent le nom de la partie : un total par partie, sans les 200 lignes du détail. Ici, un seul total, celui de `Java (jar)` : le système Alpine n'a aucune faille, il n'a donc pas de partie détaillée. **Vos nombres peuvent différer de la capture** : la base de failles de Trivy change chaque jour, mais la forme du rapport reste la même.
 
 </div>
+
+<details class="warning" markdown>
+<summary><strong>Le résumé ne s'affiche pas (sed et grep ne montrent rien)</strong></summary>
+
+Le rapport ne contient pas de résultat : la commande Trivy a échoué. Regardez l'écran juste sous la commande Trivy, puis le début du fichier :
+
+```bash
+# Affiche les 5 premières lignes du rapport
+head -5 rapport-trivy.txt
+```
+
+* À l'écran, `FATAL … invalid argument "[high critical]" for "--severity"` : les niveaux sont mal écrits. Ils s'écrivent en **majuscules**, séparés par une virgule **sans espace** ; le fichier est vide.
+* Dans le fichier, `FATAL … invalid argument "___"` suivi de l'aide de Trivy (`Usage:`) : un trou n'est pas rempli.
+* À l'écran, une erreur sur l'image : `campus/backend:1.1.0` n'existe pas ; refaites l'étape 0 b).
+
+Corrigez la commande Trivy, relancez-la, puis relancez `sed` et `grep`.
+
+</details>
 
 **b) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
 
