@@ -52,10 +52,8 @@ Réponses :
 sudo -iu bbrunner
 install -d -m 700 ~/.cosign
 cd ~/.cosign
-read -rs COSIGN_PASSWORD
-export COSIGN_PASSWORD
-cosign generate-key-pair
-unset COSIGN_PASSWORD
+(umask 077; openssl rand -base64 32 > mot-de-passe)
+COSIGN_PASSWORD="$(cat mot-de-passe)" cosign generate-key-pair
 ls -l ~/.cosign
 exit
 sudo cat /home/bbrunner/.cosign/cosign.pub > ~/campus-portal/cosign.pub
@@ -154,6 +152,7 @@ Réponses :
 
 * `preparer-atelier.sh` : cosign v2.4.1 installé, somme SHA-256 contrôlée (`cosign-linux-amd64: OK`).
 * `cosign generate-key-pair` (mot de passe par `COSIGN_PASSWORD`) : `cosign.key` en 600, `cosign.pub` en 644.
+* Rejoué le 13/12/2026 avec le mot de passe tiré au hasard (`openssl rand -base64 32` dans `~/.cosign/mot-de-passe`, umask 077) : `cosign.key` 600, `cosign.pub` 644, `mot-de-passe` 600. Le pipeline le relit au step 6 (`export COSIGN_PASSWORD="$(cat …)"`) : le journal n'affiche que la commande, jamais la valeur. Plus aucune variable `COSIGN_PASSWORD` dans Bitbucket.
 * `cosign sign --yes --tlog-upload=false --key …` sur `127.0.0.1:5000/campus/backend@sha256:…` : `Pushing signature to: 127.0.0.1:5000/campus/backend`.
 * `cosign verify --key cosign.pub --insecure-ignore-tlog=true` : validé ; sur une image non signée (`:pirate`) : `Error: no signatures found`, code de retour 10.
 * Step 5 : compilation Maven (19 fichiers) puis `sonar-maven-plugin:5.9.0.7382` ; sans jeton, `HTTP 401 Unauthorized` (comportement attendu). Le verdict de la Quality Gate avec un vrai jeton n'a pas été vu : à rejouer avant la session.
@@ -167,9 +166,9 @@ Réponses :
 * **SSH :** l'hôte est `ssh.bitbucket.org` ; `bitbucket.org` refuse désormais les connexions SSH (message « We have moved our SSH host »).
 * Rejouer les deux pipelines : une CVE publiée la veille peut rendre le #2 rouge.
 
-### Les trois secrets : à saisir par vous (démo) ou par chaque stagiaire
+### Les secrets : à saisir par vous (démo) ou par chaque stagiaire
 
-Ces trois gestes manipulent un secret. Personne d'autre ne les fait à la place du titulaire du compte, et un secret ne se colle jamais dans un chat, un ticket ou un dépôt. Comptez 5 minutes en tout.
+Deux gestes demandent de saisir un secret (le runner, le jeton SonarQube) : personne d'autre ne les fait à la place du titulaire du compte, et un secret ne se colle jamais dans un chat, un ticket ou un dépôt. La clé Cosign, elle, se crée sans rien taper. Comptez 5 minutes en tout.
 
 **1. Démarrer le runner (exercice 1, h).**
 
@@ -186,14 +185,14 @@ Ces trois gestes manipulent un secret. Personne d'autre ne les fait à la place 
     * `SONAR_HOST_URL` = l'adresse de SonarQube. **Décochez Sécurisées** : Bitbucket la coche par défaut, et une adresse n'est pas un secret.
     * `SONAR_TOKEN` = le jeton, **Sécurisées cochée** → **Ajouter**. La valeur devient illisible, y compris pour vous.
 
-**3. La clé Cosign (exercice 2, c et d).**
+**3. La clé Cosign (exercice 2, c et d) : aucun secret à taper.**
 
 1. Terminal `lab`, en `ubuntu` (hors de la session tmux du runner) : `sudo -iu bbrunner`, puis `install -d -m 700 ~/.cosign && cd ~/.cosign`.
-2. `read -rs COSIGN_PASSWORD` : tapez le mot de passe (rien ne s'affiche), Entrée ; puis `export COSIGN_PASSWORD`, `cosign generate-key-pair`, `unset COSIGN_PASSWORD`, `exit`.
-3. Bitbucket, **Repository variables** : `COSIGN_PASSWORD` = le même mot de passe, **Sécurisées cochée** → **Ajouter**.
+2. `(umask 077; openssl rand -base64 32 > mot-de-passe)` puis `COSIGN_PASSWORD="$(cat mot-de-passe)" cosign generate-key-pair`, `exit`. Le mot de passe est tiré au hasard : personne ne le voit ni ne le tape.
+3. Rien à saisir dans Bitbucket : le runner tourne sur `lab` et lit le fichier au step 6. À dire : « le secret ne quitte jamais la machine qui s'en sert ; avec un runner hébergé chez Bitbucket, il faudrait une variable *Secured* ». C'est la même idée que le jeton SonarQube rangé une fois dans Jenkins à l'atelier 07 de la formation DevOps.
 4. La clé publique, elle, se copie sans risque : `sudo cat /home/bbrunner/.cosign/cosign.pub > ~/campus-portal/cosign.pub`.
 
-Contrôle final : la page **Repository variables** montre `SONAR_HOST_URL` en clair, `SONAR_TOKEN` et `COSIGN_PASSWORD` masqués (cadenas fermé).
+Contrôle final : la page **Repository variables** montre `SONAR_HOST_URL` en clair et `SONAR_TOKEN` masqué (cadenas fermé) ; `sudo ls -l /home/bbrunner/.cosign` montre `cosign.key` et `mot-de-passe` en `-rw-------`.
 
 ### Grille du livrable (16 critères)
 

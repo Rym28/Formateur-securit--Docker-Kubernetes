@@ -3,7 +3,7 @@
 # Variables du dépôt (Repository settings > Pipelines > Repository variables) :
 #   SONAR_HOST_URL   adresse du SonarQube de la session
 #   SONAR_TOKEN      jeton SonarQube personnel           (Secured)
-#   COSIGN_PASSWORD  mot de passe de la clé de signature  (Secured)
+# Clé Cosign et son mot de passe : sur lab, dans /home/bbrunner/.cosign (rien dans Bitbucket)
 
 clone:
   depth: full                  # tout l'historique : gitleaks lit aussi les anciens commits
@@ -71,8 +71,10 @@ definitions:
           - docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" > image-digest.txt
           - cat image-digest.txt
           # Signe l'image désignée par son digest, avec la clé privée rangée sur lab (hors du dépôt).
-          # COSIGN_PASSWORD vient des variables sécurisées du dépôt. --tlog-upload=false : la
-          # signature reste dans notre registre, rien n'est publié sur le journal public Rekor.
+          # Le mot de passe de la clé est lu dans un fichier de lab, lisible par bbrunner seul : il ne passe
+          # jamais par Bitbucket. --tlog-upload=false : la signature reste dans notre registre, rien
+          # n'est publié sur le journal public Rekor.
+          - export COSIGN_PASSWORD="$(cat "$HOME/.cosign/mot-de-passe")"
           - cosign ??? --yes --tlog-upload=false --key "$HOME/.cosign/cosign.key" "$(cat image-digest.txt)"
         artifacts:
           - image-digest.txt

@@ -348,7 +348,7 @@ Le pipeline a besoin de deux secrets : un **jeton SonarQube**, pour envoyer le c
 
 ### Étape 2 : La clé de signature Cosign
 
-**c) Objectif :** créer la paire de clés de signature, sous `bbrunner` qui signera dans le pipeline : la clé **privée** reste sur `lab`, chiffrée ; la clé **publique** ira dans le dépôt.
+**c) Objectif :** créer la paire de clés de signature, sous `bbrunner` qui signera dans le pipeline : la clé **privée** reste sur `lab`, chiffrée par un mot de passe tiré au hasard que personne ne voit ; la clé **publique** ira dans le dépôt.
 
 **Terminal `lab`**
 
@@ -360,17 +360,13 @@ sudo -iu bbrunner
 install -d -m 700 ~/.cosign
 cd ~/.cosign
 
-# Choisit le mot de passe de la clé, sans l'afficher : tapez-le, puis Entrée (notez-le, il ira dans Bitbucket)
-read -rs COSIGN_PASSWORD
-export COSIGN_PASSWORD
+# Tire au hasard le mot de passe de la clé, dans un fichier lisible par bbrunner seul : personne ne le tape ni ne le lit
+(umask 077; openssl rand -base64 32 > mot-de-passe)
 
-# Crée la paire de clés : cosign.key (privée, chiffrée) et cosign.pub (publique)
-cosign generate-key-pair
+# Crée la paire de clés : cosign.key (privée, chiffrée par ce mot de passe) et cosign.pub (publique)
+COSIGN_PASSWORD="$(cat mot-de-passe)" cosign generate-key-pair
 
-# Oublie le mot de passe dans ce terminal
-unset COSIGN_PASSWORD
-
-# Affiche les deux fichiers et leurs droits
+# Affiche les trois fichiers et leurs droits
 ls -l ~/.cosign
 
 # Revient à l'utilisateur ubuntu
@@ -385,15 +381,12 @@ Private key written to cosign.key
 Public key written to cosign.pub
 -rw------- 1 bbrunner bbrunner  … cosign.key
 -rw-r--r-- 1 bbrunner bbrunner  … cosign.pub
+-rw------- 1 bbrunner bbrunner  … mot-de-passe
 ```
 
 </details>
 
-**d) Objectif :** ranger le mot de passe de la clé dans Bitbucket, et la clé publique dans le dépôt.
-
-**Navigateur (Bitbucket, Repository variables)**
-
-* Name `COSIGN_PASSWORD`, Value : le mot de passe choisi, **Secured coché** → **Add**.
+**d) Objectif :** ranger la clé publique dans le dépôt. Le mot de passe, lui, ne va pas dans Bitbucket : le runner tourne sur `lab` et le lit sur place, le secret ne quitte jamais la machine qui s'en sert. Avec un runner hébergé par Bitbucket, il faudrait une variable *Secured*, comme `SONAR_TOKEN`.
 
 **Terminal `lab`**
 
@@ -505,8 +498,10 @@ Le pipeline est presque complet. Cinq valeurs sont à écrire :
           - docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" > image-digest.txt
           - cat image-digest.txt
           # Signe l'image désignée par son digest, avec la clé privée rangée sur lab (hors du dépôt).
-          # COSIGN_PASSWORD vient des variables sécurisées du dépôt. --tlog-upload=false : la
-          # signature reste dans notre registre, rien n'est publié sur le journal public Rekor.
+          # Le mot de passe de la clé est lu dans un fichier de lab, lisible par bbrunner seul : il ne passe
+          # jamais par Bitbucket. --tlog-upload=false : la signature reste dans notre registre, rien
+          # n'est publié sur le journal public Rekor.
+          - export COSIGN_PASSWORD="$(cat "$HOME/.cosign/mot-de-passe")"
           - cosign sign --yes --tlog-upload=false --key "$HOME/.cosign/cosign.key" "$(cat image-digest.txt)"
         artifacts:
           - image-digest.txt
@@ -936,7 +931,7 @@ La chaîne ne voit que ce qui passe **par elle** : ni un `kubectl` lancé à la 
 ## Critères de Validation (Checklist)
 
 - [ ] Le runner `lab` est **ONLINE** et tourne sous `bbrunner`.
-- [ ] Les variables `SONAR_HOST_URL`, `SONAR_TOKEN` et `COSIGN_PASSWORD` existent, les deux dernières en *Secured*.
+- [ ] Les variables `SONAR_HOST_URL` et `SONAR_TOKEN` existent, la seconde en *Secured* ; `/home/bbrunner/.cosign` contient `cosign.key` et `mot-de-passe`, lisibles par `bbrunner` seul.
 - [ ] Le pipeline **#1** (`dev`) est rouge aux steps 3 et 4 ; le **#2** est vert, Quality Gate comprise.
 - [ ] `.trivyignore` contient deux exceptions commentées et datées.
 - [ ] Un push direct sur `main` est refusé.
@@ -953,7 +948,7 @@ La chaîne ne voit que ce qui passe **par elle** : ni un `kubectl` lancé à la 
 **Navigateur (Bitbucket, puis SonarQube)**
 
 1. **Repository settings** → **Runners** → menu du runner `lab` → **Delete**.
-2. **Repository settings** → **Repository variables** : supprimez `SONAR_TOKEN` et `COSIGN_PASSWORD`.
+2. **Repository settings** → **Repository variables** : supprimez `SONAR_TOKEN`.
 3. **Personal Bitbucket settings** → **SSH keys** → supprimez la clé `lab-formation`.
 4. SonarQube : **My Account** → **Security** → **Revoke** sur le jeton `bitbucket-campus`.
 
