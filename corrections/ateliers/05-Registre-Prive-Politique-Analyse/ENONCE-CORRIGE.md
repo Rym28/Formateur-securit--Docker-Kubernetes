@@ -813,7 +813,7 @@ git commit -m "Backend et pipeline : scan de l'image"
 <summary><strong>Indice</strong></summary>
 
 * Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 2.
-* Le script `compter-failles.sh` de l'Atelier 04, exercice 3 f) compte les failles par type de paquets : relisez-le (`cat ~/formation/ateliers/04-Durcir-Image-Execution-Docker/starter-backend/compter-failles.sh`).
+* Le script `compter-failles.sh` de l'Atelier 04 (exercice 3) compte les failles par type de paquets : relisez-le (`cat ~/formation/ateliers/04-Durcir-Image-Execution-Docker/starter-backend/compter-failles.sh`).
 * Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
 
 </details>
@@ -927,7 +927,7 @@ C'est le même refus qu'à l'exercice 2, mais il est maintenant **automatique** 
 <summary><strong>Indice pour répondre</strong></summary>
 
 * Question 1 : relisez l'exercice 2 b) : sans `--exit-code`, que renvoie Trivy, même avec des failles ? (cours, « Barrière de sécurité CI/CD »).
-* Question 2 : relisez la partie « Exceptions » de votre politique (`trivyignore.exemple`) : comment accepte-t-on une faille sans baisser le seuil ? Et qui corrige les bibliothèques (question de l'Atelier 04, exercice 3 f) ?
+* Question 2 : relisez la partie « Exceptions » de votre politique (`trivyignore.exemple`) : comment accepte-t-on une faille sans baisser le seuil ? Et qui corrige les bibliothèques (question de l'Atelier 04 (exercice 3) ?
 * Question 3 : regardez le journal du pipeline #1, puis du #2 : la barrière qui échoue n'est pas la même. Qui doit agir dans chaque cas ?
 
 </details>
