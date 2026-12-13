@@ -267,7 +267,7 @@ l'invite devient `ubuntu@lab:~$`. C'est la même machine que depuis CloudShell :
 
 | Message | Que faire |
 | :--- | :--- |
-| `Connection timed out` | `lab` est arrêtée (le soir, ou session du Learner Lab expirée) : lancez `bash ~/lancer-lab.sh` dans CloudShell. Un réseau d'entreprise peut aussi bloquer le port 22 en sortie : travaillez alors dans CloudShell. |
+| `Connection timed out` | `lab` est arrêtée (le soir, ou session du Learner Lab expirée) : lancez `bash ~/lancer-lab.sh` dans CloudShell. Si l'adresse affichée n'est plus celle notée, voir « Le soir, le matin, la fin ». Un réseau d'entreprise peut aussi bloquer le port 22 en sortie : travaillez alors dans CloudShell. |
 | `UNPROTECTED PRIVATE KEY FILE` | Relancez la ligne `icacls`. |
 | `Permission denied (publickey)` | Le fichier vient d'un autre Learner Lab, ou s'appelle `labsuser (1).pem` : retéléchargez-le et refaites le `Move-Item`. |
 | `Could not resolve hostname lab` | Le bloc `Host lab` n'a pas été ajouté : relancez la ligne `Add-Content`. |
@@ -287,6 +287,31 @@ Ces commandes se tapent dans **AWS CloudShell** (invite `~ $`), **jamais** dans 
 | Fin de formation | `bash ~/lancer-lab.sh --destroy` | Supprime `lab`, son adresse IP et son pare-feu : **définitif** |
 
 **Le matin**, dans l'ordre : **Start Lab** (voyant vert) → console **AWS** → **CloudShell** → commande du matin. L'adresse de `lab` ne change pas : rien à modifier sur votre PC. Docker et k3s repartent seuls ; seuls les tunnels SSH et le contenu de `/tmp` sont perdus.
+
+<div class="admonition info" markdown>
+<p class="admonition-title"><strong>Faut-il redonner la clé SSH chaque matin ? Non.</strong></p>
+
+La clé `labsuser.pem` s'installe **une seule fois** sur votre PC (exercice 2). Elle reste la même d'une session du Learner Lab à l'autre. L'adresse de `lab` est fixe, et le pare-feu accepte toute adresse (la clé reste obligatoire) : chaque matin, `ssh lab` suffit, même si votre PC a changé de réseau.
+
+Il n'y a quelque chose à refaire que dans les trois cas du tableau ci-dessous.
+
+</div>
+
+| Situation | Signe | Que faire |
+| :--- | :--- | :--- |
+| `lab` a été **supprimée puis recréée** (`--destroy`, ou machine disparue) | `bash ~/lancer-lab.sh` affiche une **autre adresse** que celle notée ; `ssh lab` depuis le PC donne `Connection timed out` | Remplacez l'ancienne adresse par la nouvelle dans la configuration SSH du PC (commande ci-dessous). La clé ne change pas. |
+| Même adresse, mais **nouvelle machine** | `REMOTE HOST IDENTIFICATION HAS CHANGED` | `ssh-keygen -R <IP_DE_LAB>` sur le PC, puis `ssh lab` (répondez `yes`). |
+| La machine a été créée avec **`--ssh-restreint`** (SSH limité à CloudShell) | `Connection timed out` depuis le PC, alors que `ssh lab` marche dans CloudShell | Dans CloudShell : `bash ~/lancer-lab.sh --ssh-restreint --ip-pc <IP_DE_VOTRE_PC>` (l'adresse de votre PC s'affiche sur <https://checkip.amazonaws.com>). À refaire si votre PC change de réseau. |
+
+**PC (PowerShell)**
+
+```powershell
+# Remplace l'ancienne adresse de lab par la nouvelle dans la configuration SSH du PC
+(Get-Content $HOME\.ssh\config) -replace '<ANCIENNE_IP>', '<NOUVELLE_IP>' | Set-Content -Encoding ascii $HOME\.ssh\config
+
+# Vérifie : la ligne HostName du bloc lab porte la nouvelle adresse
+Select-String -Path $HOME\.ssh\config -Pattern 'Host lab' -Context 0,1
+```
 
 **En fin de formation**, copiez d'abord vos livrables sur votre PC, **puis** supprimez la machine.
 
