@@ -454,6 +454,12 @@ ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab
 
 4. Ouvrez <http://localhost:9090/alerts> : la page **Alerts** de Prometheus montre vos deux règles et leur état.
 
+    ![Page Alerts de Prometheus filtrée sur FIRING : CampusBalayageAPI et JetonsRefusesAPIServer déclenchées (Watchdog est une alerte témoin, toujours active)](images/atelier11-03-alertes-firing.png)
+
+5. Ouvrez <http://localhost:9090/targets?search=campus> : la cible de l'exercice 1 (`podMonitor/campus/campus-backend/0`) est `UP`.
+
+    ![Page Target health de Prometheus : la cible campus-backend lue par le PodMonitor, état UP](images/atelier11-02-prometheus-cible.png)
+
 | Panneau | Ce qu'il peut trahir |
 | :--- | :--- |
 | Réponses 4xx par adresse | un balayage (adresses inconnues en rafale) |

@@ -32,4 +32,7 @@ docker run -d --name registre --restart unless-stopped -p 127.0.0.1:5000:5000 \
   -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd \
   registry:2.8.3
 
+# Attend que le registre réponde (quelques secondes), pour que la vérification suivante soit fiable
+until curl -s -o /dev/null http://127.0.0.1:5000/v2/; do sleep 1; done
+
 echo "Registre lancé. Mot de passe de campus-ci : ~/registre/mdp-campus-ci.txt"
