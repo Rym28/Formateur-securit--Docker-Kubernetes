@@ -54,7 +54,7 @@ L'Université Horizon passe à un **cluster partagé** : une recette, une produc
 **Terminal `lab`**
 
 ```bash
-# Copie les fichiers de l'atelier dans ~/atelier08 (un essai précédent est remplacé), puis s'y place
+# Copie les fichiers de l'atelier dans ~/atelier08 (un essai précédent est remplacé), puis s'y place (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/atelier08
 cp -r ~/formation/ateliers/08-Modele-RBAC-NetPol-Gatekeeper ~/atelier08
 cd ~/atelier08
@@ -65,7 +65,7 @@ bash ~/formation/ateliers/08-Modele-RBAC-NetPol-Gatekeeper/scripts/preparer-clus
 # Crée le dossier des livrables (s'il n'existe pas)
 mkdir -p ~/livrables
 
-# Copie le modèle de livrable (sans écraser un livrable déjà commencé)
+# Copie le modèle de livrable (sans écraser un livrable déjà commencé) (`--update=none` : ne remplace pas un fichier déjà là)
 cp --update=none starter/MODELE-RBAC-NETPOL.md ~/livrables/
 ```
 
@@ -247,7 +247,7 @@ kubectl describe clusterrole view | head -20
 **Terminal `lab`**
 
 ```bash
-# Simulation côté serveur : rien n'est modifié, les erreurs s'affichent
+# Simulation côté serveur : rien n'est modifié, les erreurs s'affichent (`-f` : le fichier à appliquer)
 kubectl apply --dry-run=server -f manifests/rbac.yaml -f manifests/namespaces.yaml
 
 # Application réelle
@@ -259,7 +259,7 @@ kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
 **Terminal `lab`**
 
 ```bash
-# Flux du Campus en recette
+# Flux du Campus en recette (`-n` : le namespace)
 kubectl apply -n campus-recette -f manifests/netpol-campus.yaml
 
 # Les mêmes flux en production
@@ -340,10 +340,10 @@ helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
 # Met à jour la liste des versions de ce dépôt
 helm repo update gatekeeper
 
-# Installe Gatekeeper 3.20.1 : une copie, audit toutes les 30 secondes
+# Installe Gatekeeper 3.20.1 : une copie, audit toutes les 30 secondes (`-n` : le namespace ; `--create-namespace` : crée le namespace s'il n'existe pas ; `--version` : une version figée du chart, la même pour tous ; `--set` : change une valeur du chart)
 helm install gatekeeper gatekeeper/gatekeeper -n gatekeeper-system --create-namespace --version 3.20.1 --set replicas=1 --set auditInterval=30
 
-# Attend que Gatekeeper soit prêt
+# Attend que Gatekeeper soit prêt (`--timeout` : abandonne après ce délai)
 kubectl rollout status deploy/gatekeeper-controller-manager -n gatekeeper-system --timeout=180s
 
 # Exempte kube-system et gatekeeper-system
@@ -391,7 +391,7 @@ cat manifests/gatekeeper/template-tag-obligatoire.yaml
 # Installe la règle
 kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
 
-# Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire
+# Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire (`--for=create` : attend que l'objet existe)
 kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
 
 # Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
@@ -418,7 +418,7 @@ Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et r
 **Terminal `lab`**
 
 ```bash
-# Image en latest : refusée
+# Image en latest : refusée (`--image` : l'image du pod)
 kubectl run t1 -n campus-prod --image=nginx:latest --dry-run=server
 
 # Image sans tag : refusée
@@ -573,7 +573,7 @@ des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (serve
 **Terminal `lab`**
 
 ```bash
-# Supprime les règles (et leurs contraintes)
+# Supprime les règles (et leurs contraintes) (`--all` : tous les objets de ce type)
 kubectl delete constrainttemplates --all
 
 # Désinstalle Gatekeeper
@@ -612,7 +612,7 @@ kubectl delete namespace gatekeeper-system
 **Terminal `lab`**
 
 ```bash
-# Supprime les droits du modèle
+# Supprime les droits du modèle (`--ignore-not-found` : pas d'erreur s'il n'existe pas)
 kubectl delete -f manifests/rbac.yaml --ignore-not-found
 
 # Supprime les namespaces du cluster partagé

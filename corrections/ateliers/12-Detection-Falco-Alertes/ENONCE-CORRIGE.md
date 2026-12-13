@@ -52,7 +52,7 @@ Falco **détecte**, il ne bloque pas. Et sans règle, pas d'alerte.
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
 # Déploie le Campus de départ
@@ -85,7 +85,7 @@ helm repo add falcosecurity https://falcosecurity.github.io/charts
 # Télécharge la liste à jour des charts
 helm repo update
 
-# Installe Loki dans le namespace monitoring, avec ses réglages
+# Installe Loki dans le namespace monitoring, avec ses réglages (`upgrade --install` : installe si absent, sinon met à jour ; `--version` : une version figée du chart, la même pour tous ; `--create-namespace` : crée le namespace s'il n'existe pas)
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f valeurs-loki.yaml
 ```
 
@@ -139,14 +139,14 @@ micro regles-campus.yaml
 **Terminal `lab`**
 
 ```bash
-# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon Falco refuserait de démarrer
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon Falco refuserait de démarrer (`-c` : compte les lignes trouvées)
 grep -c '???' regles-campus.yaml
 
-# Installe Falco : réglages dans valeurs-falco.yaml, règles du Campus dans regles-campus.yaml
+# Installe Falco : réglages dans valeurs-falco.yaml, règles du Campus dans regles-campus.yaml (`--set-file` : une valeur lue dans un fichier)
 helm upgrade --install falco falcosecurity/falco --version 9.2.2 -n falco --create-namespace \
   -f valeurs-falco.yaml --set-file 'customRules.regles-campus\.yaml=regles-campus.yaml'
 
-# Attend que Falco tourne sur le nœud (jusqu'à 4 minutes)
+# Attend que Falco tourne sur le nœud (jusqu'à 4 minutes) (`--timeout` : abandonne après ce délai)
 kubectl -n falco rollout status daemonset/falco --timeout=240s
 ```
 
@@ -201,7 +201,7 @@ bash ~/atelier12/suivre-alertes.sh
 **Terminal `lab`**
 
 ```bash
-# 1. Ouvre un shell dans le pod (tapez « exit » pour en sortir)
+# 1. Ouvre un shell dans le pod (tapez « exit » pour en sortir) (`-it` : un terminal interactif)
 kubectl -n campus exec -it deploy/campus-postgres -- sh
 ```
 
@@ -216,7 +216,7 @@ kubectl -n campus exec deploy/campus-postgres -- cat /etc/shadow > /dev/null
 # 3. Utilise le gestionnaire de paquets, pour installer ses outils
 kubectl -n campus exec deploy/campus-postgres -- apk info > /dev/null
 
-# 4. Teste si le port 8080 du backend répond : le début d'un scan interne
+# 4. Teste si le port 8080 du backend répond : le début d'un scan interne (`nc -z -w N` : teste l'ouverture du port sans rien envoyer, abandon après N secondes)
 kubectl -n campus exec deploy/campus-postgres -- nc -z -w 1 campus-backend 8080
 
 # 5. Dépose un fichier dans /etc
@@ -499,7 +499,7 @@ helm uninstall loki -n monitoring
 # Supprime les namespaces de l'atelier (et le Campus)
 kubectl delete namespace falco monitoring campus
 
-# Revient au dossier personnel et supprime le dossier de l'atelier
+# Revient au dossier personnel et supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 cd ~
 rm -rf ~/atelier12
 ```

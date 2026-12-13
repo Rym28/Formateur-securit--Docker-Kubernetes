@@ -51,7 +51,7 @@ Fin de la formation. L'équipe de l'Université Horizon repart avec des dizaines
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
 # Déploie le Campus de départ
@@ -75,7 +75,7 @@ cd ~/atelier14
 # Crée le dossier des livrables (s'il n'existe pas)
 mkdir -p ~/livrables
 
-# Copie le modèle de plan, sans écraser un plan déjà commencé
+# Copie le modèle de plan, sans écraser un plan déjà commencé (`--update=none` : ne remplace pas un fichier déjà là)
 cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/PLAN-DURCISSEMENT.md ~/livrables/
 
 # Copie un registre des risques d'exemple, au cas où vous n'auriez plus le vôtre
@@ -87,7 +87,7 @@ cp --update=none ~/formation/ateliers/14-Audits-Plan-Durcissement/starter/RISQUE
 **Terminal `lab`**
 
 ```bash
-# Attend que tous les Deployments du Campus soient prêts (jusqu'à 5 minutes)
+# Attend que tous les Deployments du Campus soient prêts (jusqu'à 5 minutes) (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `-n` : le namespace ; `--timeout` : abandonne après ce délai)
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=300s
 
 # Lance le scan des images du Campus en arrière-plan (résultat dans trivy-campus.txt)
@@ -111,7 +111,7 @@ bash scanner-images.sh
 **Terminal `lab`**
 
 ```bash
-# Affiche les lignes du script qui appellent kubectl : seulement des « kubectl get »
+# Affiche les lignes du script qui appellent kubectl : seulement des « kubectl get » (`-n` : affiche le numéro de chaque ligne)
 grep -n kubectl etat-securite.sh
 
 # Lance le script et garde sa sortie dans etat-avant.txt
@@ -136,7 +136,7 @@ bash lancer-kube-bench.sh cis-avant.txt
 # Affiche les contrôles en échec
 grep "^\[FAIL\]" cis-avant.txt
 
-# Affiche la correction proposée pour le contrôle 1.2.30
+# Affiche la correction proposée pour le contrôle 1.2.30 (`-A6` : affiche aussi les 6 lignes qui suivent)
 grep -A6 "^1.2.30" cis-avant.txt
 ```
 
@@ -350,13 +350,13 @@ micro patch-clusterip.json
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' patch-clusterip.json
 
-# Applique le correctif au Service de la base
+# Applique le correctif au Service de la base (`--type` : la façon d'appliquer la modification ; `--patch-file` : la modification est lue dans ce fichier)
 kubectl patch service campus-postgres -n campus --type=json --patch-file=patch-clusterip.json
 
 # Applique le même correctif au Service du site
 kubectl patch service campus-frontend -n campus --type=json --patch-file=patch-clusterip.json
 
-# Vérifie que le Campus répond toujours
+# Vérifie que le Campus répond toujours (`-s` : silencieux, `-I` : n'affiche que les en-têtes de la réponse ; `-n` : le nombre de lignes à afficher)
 curl -sI http://localhost/ | head -n 1
 ```
 
@@ -379,7 +379,7 @@ curl -sI http://localhost/ | head -n 1
 **Terminal `lab`**
 
 ```bash
-# À compléter : refuse ce que le profil de base interdit, et avertit pour le profil strict
+# À compléter : refuse ce que le profil de base interdit, et avertit pour le profil strict (`--overwrite` : remplace la valeur si l'étiquette existe déjà)
 kubectl label namespace campus pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/warn=restricted --overwrite
 ```
 
@@ -442,10 +442,10 @@ curl -sI http://localhost/ | head -n 1
 **Terminal `lab`**
 
 ```bash
-# A. Tente de joindre l'ancien port de la base (30432)
+# A. Tente de joindre l'ancien port de la base (30432) (`--max-time` : abandonne après ce nombre de secondes)
 curl --max-time 3 http://localhost:30432
 
-# B. Tente de créer un pod privilégié (essai à blanc, rien n'est créé)
+# B. Tente de créer un pod privilégié (essai à blanc, rien n'est créé) (`--image` : l'image du pod ; `--privileged` : demande un pod privilégié ; `--dry-run=server` : le cluster vérifie, mais ne crée rien)
 kubectl run essai -n campus --image=busybox:1.36 --privileged --dry-run=server
 
 # C. Cherche le jeton dans un pod du backend
@@ -597,7 +597,7 @@ Les réglages de k3s (`30-cis.yaml`, audit, chiffrement) **restent** : ce sont l
 # Supprime le Campus
 kubectl delete namespace campus
 
-# Revient au dossier personnel et supprime le dossier de l'atelier
+# Revient au dossier personnel et supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 cd ~
 rm -rf ~/atelier14
 ```

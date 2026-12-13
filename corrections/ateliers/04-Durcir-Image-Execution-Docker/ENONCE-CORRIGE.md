@@ -108,7 +108,7 @@ docker images atelier04/app
 # Liste les mauvaises pratiques du Dockerfile (hadolint)
 hadolint Dockerfile
 
-# Compte les failles graves de l'image (Trivy)
+# Compte les failles graves de l'image (Trivy) (`-q` : sans barre de progression ; `--scanners vuln` : ne cherche que les failles connues)
 trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
 ```
 
@@ -150,7 +150,7 @@ docker inspect atelier04/app:avant | grep API_KEY
 # À compléter : affiche les dernières instructions de construction, couche par couche (on y voit le « rm » du jeton)
 docker history atelier04/app:avant | head -6
 
-# Affiche l'utilisateur du conteneur
+# Affiche l'utilisateur du conteneur (`--rm` : supprime le conteneur quand il s'arrête)
 docker run --rm atelier04/app:avant whoami
 
 # Affiche le .env embarqué par « COPY . . »
@@ -345,13 +345,13 @@ la construction se termine, puis hadolint n'affiche **rien** (aucune remarque).
 **Terminal `lab`**
 
 ```bash
-# Liste le contenu de /app dans l'image durcie
+# Liste le contenu de /app dans l'image durcie (`--entrypoint` : remplace le programme que l'image lance par défaut ; `ls -A` : liste aussi les fichiers cachés)
 docker run --rm --entrypoint ls atelier04/app:apres -A /app
 
 # Affiche l'utilisateur du conteneur
 docker run --rm --entrypoint id atelier04/app:apres
 
-# Cherche un fichier « jeton… » partout dans l'image (les erreurs sont masquées)
+# Cherche un fichier « jeton… » partout dans l'image (les erreurs sont masquées) (`find / -name` : cherche un nom de fichier sur tout le disque)
 docker run --rm --entrypoint find atelier04/app:apres / -name "jeton*" 2>/dev/null
 ```
 
@@ -632,10 +632,10 @@ Les nombres changent avec la base de Trivy. Le système est propre ; les bibliot
 **Terminal `lab`**
 
 ```bash
-# Lance l'image de départ « par défaut », port 8081 publié
+# Lance l'image de départ « par défaut », port 8081 publié (`--name` : donne un nom au conteneur)
 docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
 
-# Montre l'adresse d'écoute du port 8081
+# Montre l'adresse d'écoute du port 8081 (`ss -tln` : les ports TCP en écoute, en chiffres)
 ss -tln | grep 8081
 ```
 
@@ -694,7 +694,7 @@ sudo chmod 400 secrets/cle_api
 **Terminal `lab`**
 
 ```bash
-# À compléter (trois trous) : lance l'image durcie avec toutes les protections
+# À compléter (trois trous) : lance l'image durcie avec toutes les protections (`--security-opt no-new-privileges` : le processus ne peut pas gagner de droits)
 docker run -d --name app-durcie \
   --read-only \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m \
@@ -826,6 +826,6 @@ docker rmi atelier04/app:avant atelier04/app:apres campus/backend:1.1.0
 # Revient au dossier personnel
 cd ~
 
-# Supprime les dossiers (sudo : le secret appartient à l'utilisateur 10001)
+# Supprime les dossiers (sudo : le secret appartient à l'utilisateur 10001) (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 sudo rm -rf ~/atelier04 ~/fouille04 ~/backend-durci
 ```

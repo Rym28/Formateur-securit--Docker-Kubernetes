@@ -45,18 +45,18 @@ Le Campus tourne, mais rien n'empêche un développeur pressé, ou un attaquant 
 **Terminal `lab`**
 
 ```bash
-# Copie les fichiers de l'atelier dans ~/atelier07 (un essai précédent est remplacé), puis s'y place
+# Copie les fichiers de l'atelier dans ~/atelier07 (un essai précédent est remplacé), puis s'y place (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/atelier07
 cp -r ~/formation/ateliers/07-Pod-Security-NetworkPolicies ~/atelier07
 cd ~/atelier07
 
-# Supprime un essai précédent (s'il existe)
+# Supprime un essai précédent (s'il existe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas)
 kubectl delete namespace campus pirate --ignore-not-found
 
-# Déploie le Campus de départ, non durci
+# Déploie le Campus de départ, non durci (`-f` : le fichier à appliquer)
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
-# Attend que tout le Campus soit prêt (jusqu'à 4 minutes)
+# Attend que tout le Campus soit prêt (jusqu'à 4 minutes) (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `--timeout` : abandonne après ce délai)
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=240s
 ```
 
@@ -99,10 +99,10 @@ kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
 **Terminal `lab`**
 
 ```bash
-# Entre dans le processus 1 du NŒUD et affiche le nom de la machine
+# Entre dans le processus 1 du NŒUD et affiche le nom de la machine (`nsenter -t 1 -m -u -i -n -p` : entre dans les espaces de noms du processus 1 du nœud (fichiers, nom, mémoire partagée, réseau, processus))
 kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- hostname
 
-# Même chose, mais affiche l'utilisateur
+# Même chose, mais affiche l'utilisateur (`id -un` : le nom de l'utilisateur)
 kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un
 
 # Compte la clé d'administration du cluster sur le disque du nœud (sans l'afficher)
@@ -147,7 +147,7 @@ kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s
 **Terminal `lab`**
 
 ```bash
-# Simulation : affiche les pods actuels que « restricted » refuserait (rien n'est modifié)
+# Simulation : affiche les pods actuels que « restricted » refuserait (rien n'est modifié) (`--overwrite` : remplace la valeur si l'étiquette existe déjà)
 kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 
 # À compléter : BLOQUE les pods qui ne respectent pas le profil de base (le premier profil du tableau)
@@ -177,7 +177,7 @@ la simulation affiche `Warning: existing pods in namespace "campus" violate…` 
 **Terminal `lab`**
 
 ```bash
-# Supprime le pod d'évasion
+# Supprime le pod d'évasion (`--grace-period=1` : arrête le pod en une seconde)
 kubectl delete pod evasion -n campus --grace-period=1
 
 # Essaie de le recréer : il est refusé
@@ -336,7 +336,7 @@ kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/
 # Passe réellement en « restricted »
 kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 
-# Essaie un pod sans securityContext : refusé
+# Essaie un pod sans securityContext : refusé (`--image` : l'image du pod)
 kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
 ```
 
@@ -456,7 +456,7 @@ sleep 5
 # Teste l'intrus de pirate
 bash scripts/tester.sh pirate campus-postgres 5432
 
-# Affiche le code HTTP du Campus par l'Ingress (abandon après 10 secondes)
+# Affiche le code HTTP du Campus par l'Ingress (abandon après 10 secondes) (`-m` : abandonne après ce nombre de secondes)
 curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
 ```
 

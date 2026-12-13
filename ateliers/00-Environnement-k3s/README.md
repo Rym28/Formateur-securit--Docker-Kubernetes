@@ -83,7 +83,7 @@ La machine consomme vos crédits AWS tant qu'elle tourne : arrêtez-la **chaque 
 **AWS CloudShell**
 
 ```bash
-# Crée la machine « lab » et installe Docker, k3s et les outils de la formation (environ 4 min)
+# Crée la machine « lab » et installe Docker, k3s et les outils de la formation (environ 4 min) (`-f` : échoue sur une erreur HTTP, `-sS` : silencieux sauf erreur, `-L` : suit les redirections)
 curl -fsSL https://raw.githubusercontent.com/Rym28/-Dawan-Formation-S-curit-Docker-Et-Kubernetes/main/ateliers/00-Environnement-k3s/scripts/lancer-lab.sh | bash
 ```
 
@@ -164,7 +164,7 @@ L'invite devient `ubuntu@lab:~$` : vous êtes sur `lab`.
 # Vérifie chaque outil et le cluster : ✔ ou ✘ sur chaque ligne
 bash ~/formation/ateliers/00-Environnement-k3s/scripts/verifier-lab.sh
 
-# Affiche les composants que k3s installe par défaut
+# Affiche les composants que k3s installe par défaut (`-n` : le namespace)
 kubectl get pods -n kube-system
 ```
 

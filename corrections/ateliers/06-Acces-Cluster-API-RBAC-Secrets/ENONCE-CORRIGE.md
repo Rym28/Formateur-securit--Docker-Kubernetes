@@ -52,13 +52,13 @@ Lundi matin, l'hébergeur de l'Université Horizon signale 4 000 tentatives de c
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
-# Déploie le Campus de départ
+# Déploie le Campus de départ (`-f` : le fichier à appliquer)
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
-# Attend que toutes ses applications soient prêtes
+# Attend que toutes ses applications soient prêtes (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `--timeout` : abandonne après ce délai)
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 
 # Copie les fichiers de l'atelier dans ~/atelier06, puis s'y place
@@ -83,13 +83,13 @@ cd ~/atelier06
 **Terminal `lab`**
 
 ```bash
-# Montre l'adresse d'écoute de l'API server
+# Montre l'adresse d'écoute de l'API server (`ss -tln` : les ports TCP en écoute, en chiffres)
 ss -tln | grep 6443
 
 # Montre l'adresse d'écoute du kubelet
 ss -tln | grep 10250
 
-# Envoie une requête sans identité à l'API (-k : accepte le certificat du lab)
+# Envoie une requête sans identité à l'API (-k : accepte le certificat du lab) (`-s` : silencieux, `-k` : accepte le certificat du lab)
 curl -sk https://127.0.0.1:6443/api
 ```
 
@@ -183,7 +183,7 @@ Ce que fait `voler-jeton.sh` :
 **Terminal `lab`**
 
 ```bash
-# VOLONTAIREMENT NON SÉCURISÉ — démonstration : donne cluster-admin au compte default de campus
+# VOLONTAIREMENT NON SÉCURISÉ — démonstration : donne cluster-admin au compte default de campus (`--clusterrole` : le rôle donné ; `--serviceaccount` : le compte qui le reçoit (namespace:nom))
 kubectl create clusterrolebinding debug-campus --clusterrole=cluster-admin --serviceaccount=campus:default
 
 # Relance la même attaque
@@ -664,6 +664,6 @@ kubectl delete clusterrolebinding debug-campus --ignore-not-found
 # Supprime le namespace campus et tout ce qu'il contient
 kubectl delete namespace campus
 
-# Supprime le dossier de l'atelier
+# Supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/atelier06
 ```

@@ -112,7 +112,7 @@ Gatekeeper (Atelier 08) refuserait l'image du registre local.
 **Terminal `lab`**
 
 ```bash
-# Supprime les règles de Gatekeeper
+# Supprime les règles de Gatekeeper (`--all` : tous les objets de ce type)
 kubectl delete constrainttemplates --all
 
 # Désinstalle Gatekeeper
@@ -121,7 +121,7 @@ helm uninstall gatekeeper -n gatekeeper-system
 # Supprime ses types d'objets (CRD)
 kubectl delete crd -l gatekeeper.sh/system=yes
 
-# Supprime son namespace
+# Supprime son namespace (`--ignore-not-found` : pas d'erreur s'il n'existe pas)
 kubectl delete namespace gatekeeper-system --ignore-not-found
 
 # Supprime le namespace campus et ses NetworkPolicies (le script le recrée)
@@ -154,7 +154,7 @@ Le jeton du déployeur a expiré (après une nuit, par exemple) ? Relancer le sc
 **Terminal `lab`**
 
 ```bash
-# Teste la connexion SSH à Bitbucket (répondez yes si on vous le demande)
+# Teste la connexion SSH à Bitbucket (répondez yes si on vous le demande) (`-T` : teste la connexion sans ouvrir de terminal)
 ssh -T git@ssh.bitbucket.org
 ```
 
@@ -173,7 +173,7 @@ Activez d'abord la vérification en deux étapes de votre compte Bitbucket (avat
 **Terminal `lab`**
 
 ```bash
-# Crée une paire de clés réservée à Bitbucket
+# Crée une paire de clés réservée à Bitbucket (`-t ed25519` : le type de clé, `-N ""` : sans phrase secrète, `-C` : une étiquette, `-f` : le fichier)
 ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
 
 # Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org
@@ -306,7 +306,7 @@ dans **Bitbucket**, page **Runners**, le runner `lab` est **ONLINE**, avec les �
 # Prend l'identité de bbrunner
 sudo -iu bbrunner
 
-# Le pipeline peut-il modifier campus-backend ?
+# Le pipeline peut-il modifier campus-backend ? (`--kubeconfig` : utilise ce fichier de connexion, pas le vôtre)
 kubectl --kubeconfig ~/.kube/campus-deployer.yaml auth can-i patch deployment/campus-backend -n campus
 
 # Peut-il lire les Secrets ?
@@ -376,7 +376,7 @@ sudo -iu bbrunner
 install -d -m 700 ~/.cosign
 cd ~/.cosign
 
-# Tire au hasard le mot de passe de la clé, dans un fichier lisible par bbrunner seul : personne ne le tape ni ne le lit
+# Tire au hasard le mot de passe de la clé, dans un fichier lisible par bbrunner seul : personne ne le tape ni ne le lit (`openssl rand -base64 N` : N octets tirés au hasard, écrits en texte)
 (umask 077; openssl rand -base64 32 > mot-de-passe)
 
 # Crée la paire de clés : cosign.key (privée, chiffrée par ce mot de passe) et cosign.pub (publique)
@@ -599,7 +599,7 @@ git push -u origin dev
 # Crée le dossier des livrables
 mkdir -p ~/livrables
 
-# Copie le modèle du livrable (sans écraser un livrable déjà commencé)
+# Copie le modèle du livrable (sans écraser un livrable déjà commencé) (`--update=none` : ne remplace pas un fichier déjà là)
 cp --update=none ~/atelier13/CHAINE-CONTROLE.md ~/livrables/
 
 # Ouvre le livrable dans micro
@@ -695,7 +695,7 @@ le `diff` montre l'ajout de `apt-get upgrade` et de `USER 10001:10001`.
 # Applique le correctif fourni
 git apply ~/atelier13/spring-boot-4.2.patch
 
-# Liste les fichiers modifiés par le correctif
+# Liste les fichiers modifiés par le correctif (`--stat` : le nombre de lignes changées par fichier)
 git diff --stat backend/
 ```
 
@@ -726,7 +726,7 @@ deux lignes du type `KSV-0014 exp:2027-01-11`, chacune sous sa justification. À
 **Terminal `lab`**
 
 ```bash
-# Ajoute toutes les modifications
+# Ajoute toutes les modifications (`-A` : tous les changements, fichiers supprimés compris)
 git add -A
 
 # Crée le commit
@@ -780,14 +780,14 @@ C'est la vie normale d'une chaîne de contrôle. Prévenez le formateur, puis : 
 **Terminal `lab`**
 
 ```bash
-# Passe sur la branche main et crée un commit vide
+# Passe sur la branche main et crée un commit vide (`--allow-empty` : un commit sans modification, pour l'essai)
 git switch main
 git commit --allow-empty -m "push direct"
 
 # Tente de le pousser directement sur main : doit être refusé
 git push origin main
 
-# Supprime le commit vide, puis revient sur la branche dev
+# Supprime le commit vide, puis revient sur la branche dev (`--hard` : revient exactement à cet état, en jetant le commit d'essai)
 git reset --hard origin/main
 git switch dev
 ```
@@ -914,7 +914,7 @@ Le digest de la colonne `IMAGES` est le même que celui de `docker images` (et q
 # Récupère l'image en production (désignée par son digest)
 REF=$(kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.template.spec.containers[0].image}')
 
-# À compléter : vérifie sa signature avec la clé publique du dépôt (--insecure-ignore-tlog : la signature n'est pas dans le journal public Rekor)
+# À compléter : vérifie sa signature avec la clé publique du dépôt (--insecure-ignore-tlog : la signature n'est pas dans le journal public Rekor) (`--key` : la clé de signature (privée pour signer, publique pour vérifier))
 cosign verify --key ~/campus-portal/cosign.pub --insecure-ignore-tlog=true "$REF" > /dev/null
 ```
 
@@ -991,7 +991,7 @@ git switch -c test-empoisonne
 cp ~/atelier13/pipeline-empoisonne.yml bitbucket-pipelines.yml
 cat bitbucket-pipelines.yml
 
-# Le pousse : personne n'a relu, personne ne clique
+# Le pousse : personne n'a relu, personne ne clique (`-a` : tous les fichiers déjà suivis, `-m` : le message du commit)
 git commit -am "test: pipeline"
 git push -u origin test-empoisonne
 ```
@@ -1017,7 +1017,7 @@ git push -u origin test-empoisonne
 **Terminal `lab`**
 
 ```bash
-# Revient sur dev, puis supprime la branche dans Bitbucket et sur lab
+# Revient sur dev, puis supprime la branche dans Bitbucket et sur lab (`--delete` : supprime la branche dans le dépôt distant)
 git switch dev
 git push origin --delete test-empoisonne
 git branch -D test-empoisonne
@@ -1131,7 +1131,7 @@ docker volume rm campus-registry-data
 # Supprime la clé SSH réservée à Bitbucket
 rm -f ~/.ssh/bitbucket ~/.ssh/bitbucket.pub
 
-# Supprime le dossier de l'atelier
+# Supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/atelier13
 ```
 

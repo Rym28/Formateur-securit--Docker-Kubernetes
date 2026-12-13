@@ -106,8 +106,8 @@ Réponses :
 ```bash
 trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
 echo $?
-head -18 rapport-trivy.txt
-grep "^Total" rapport-trivy.txt
+sed -n '/Report Summary/,/Legend/p' rapport-trivy.txt
+grep -B2 "^Total" rapport-trivy.txt
 ```
 
 Trous complétés : `trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt`

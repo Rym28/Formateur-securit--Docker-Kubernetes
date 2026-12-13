@@ -320,6 +320,70 @@ bash scripts/kubectl-dev.sh get secrets -n campus
 bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
 
+---
+# 1. L'identité
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-lecteur
+  namespace: campus
+automountServiceAccountToken: false
+---
+# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lecture-seule
+  namespace: campus
+rules:
+  - apiGroups: [""]                     # groupe « core »
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+# 3. La liaison : qui reçoit ces droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-lecteur-lecture-seule
+  namespace: campus
+subjects:
+  - kind: ServiceAccount
+    name: dev-lecteur
+    namespace: campus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lecture-seule
+```
+
+Trous complétés : `kind: Role` ; `verbs: ["get", "list", "watch"]` ; `name: dev-lecteur` ; `name: lecture-seule`
+
+```bash
+grep -c '???' starter/rbac-dev-lecteur.yaml
+kubectl apply -f starter/rbac-dev-lecteur.yaml
+```
+
+#### b) Vérifier les droits du développeur sans se connecter avec son compte.
+
+```bash
+kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:dev-lecteur
+kubectl auth can-i get secrets -n campus --as=system:serviceaccount:campus:dev-lecteur
+kubectl auth can-i delete pods -n campus --as=system:serviceaccount:campus:dev-lecteur
+kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:dev-lecteur
+```
+
+#### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
+
+```bash
+cat scripts/kubectl-dev.sh
+bash scripts/kubectl-dev.sh get pods -n campus
+bash scripts/kubectl-dev.sh get secrets -n campus
+bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
+```
+
 
 Résultat : `yes`, `no`, `no`, `no`.
 

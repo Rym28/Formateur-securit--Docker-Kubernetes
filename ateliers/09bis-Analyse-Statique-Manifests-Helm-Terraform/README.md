@@ -96,7 +96,7 @@ ls
 # kubesec : la note de chaque Deployment
 kubesec scan campus-depart.yaml | jq -c '.[] | {object, score}' | grep Deployment
 
-# Checkov : scanne le fichier et range le rapport dans checkov.txt
+# Checkov : scanne le fichier et range le rapport dans checkov.txt (`--framework kubernetes` : les règles de ce format ; `--compact` : sans le code source ; `--quiet` : seulement les échecs)
 checkov -f campus-depart.yaml --framework kubernetes --compact --quiet > checkov.txt
 
 # Checkov : le bilan (règles réussies, règles échouées)
@@ -105,7 +105,7 @@ grep "Passed checks" checkov.txt
 # Checkov : une règle échouée, « conteneurs root » (une ligne par Deployment fautif)
 grep "CKV_K8S_23" checkov.txt
 
-# Trivy : le nombre de problèmes graves (HIGH et CRITICAL)
+# Trivy : le nombre de problèmes graves (HIGH et CRITICAL) (`-q` : sans barre de progression)
 trivy config -q --severity HIGH,CRITICAL campus-depart.yaml | grep "^Failures"
 ```
 
@@ -225,7 +225,7 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 **Terminal `lab`**
 
 ```bash
-# Trivy cherche des secrets dans le chart
+# Trivy cherche des secrets dans le chart (`--scanners secret` : ne cherche que les secrets oubliés)
 trivy fs -q --scanners secret ./campus-chart
 ```
 
@@ -263,7 +263,7 @@ Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`.
 **Terminal `lab`**
 
 ```bash
-# Affiche le fichier avec les numéros de ligne (Espace pour avancer, q pour quitter)
+# Affiche le fichier avec les numéros de ligne (Espace pour avancer, q pour quitter) (`-N` : numéros de ligne)
 less -N terraform/main.tf
 
 # Trivy : le nombre de problèmes graves
@@ -452,7 +452,7 @@ ssh -T git@ssh.bitbucket.org
 **Terminal `lab`**
 
 ```bash
-# Crée une paire de clés réservée à Bitbucket
+# Crée une paire de clés réservée à Bitbucket (`-t ed25519` : le type de clé, `-N ""` : sans phrase secrète, `-C` : une étiquette, `-f` : le fichier)
 ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
 
 # Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org
@@ -606,7 +606,7 @@ Comme à l'Atelier 05, on lit la page de haut en bas :
 # Remplace le Terraform par la version corrigée (main.tf et complements.tf)
 cp ~/atelier09/terraform-corrige/*.tf terraform/
 
-# Affiche ce qui va être enregistré
+# Affiche ce qui va être enregistré (`--short` : une ligne par fichier (`M` modifié, `??` nouveau))
 git status --short
 
 # Enregistre la correction et la pousse : le pipeline #2 démarre
@@ -669,7 +669,7 @@ dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commande
 # Revient au dossier personnel
 cd ~
 
-# Supprime le dossier de l'atelier et la copie locale du dépôt (il reste dans Bitbucket)
+# Supprime le dossier de l'atelier et la copie locale du dépôt (il reste dans Bitbucket) (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/atelier09 ~/campus-iac
 
 # Oublie le jeton SonarQube

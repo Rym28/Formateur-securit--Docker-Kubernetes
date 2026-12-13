@@ -53,13 +53,13 @@ Vendredi, l'équipe de l'Université Horizon découvre un `ClusterRoleBinding` q
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
-# Déploie le Campus de départ
+# Déploie le Campus de départ (`-f` : le fichier à appliquer)
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
-# Copie les fichiers de l'atelier dans ~/atelier10
+# Copie les fichiers de l'atelier dans ~/atelier10 (`-r` : copie le dossier et tout son contenu)
 cp -r ~/formation/ateliers/10-Journaux-Audit-Loki/starter ~/atelier10
 
 # Se place dans ce dossier
@@ -87,7 +87,7 @@ helm repo add grafana https://grafana.github.io/helm-charts
 # Met à jour la liste des charts de ce dépôt
 helm repo update grafana
 
-# Installe Loki et Promtail dans le namespace monitoring, avec les valeurs de l'atelier
+# Installe Loki et Promtail dans le namespace monitoring, avec les valeurs de l'atelier (`upgrade --install` : installe si absent, sinon met à jour ; `--version` : une version figée du chart, la même pour tous ; `--create-namespace` : crée le namespace s'il n'existe pas ; `-f` : le fichier de réglages (values))
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f loki/valeurs-loki.yaml
 ```
 
@@ -168,7 +168,7 @@ rules:
 # Ouvre la politique : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
 micro audit/audit-policy.yaml
 
-# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) (`-c` : compte les lignes trouvées)
 grep -c '???' audit/audit-policy.yaml
 
 # Le fichier qui demande à k3s d'utiliser cette politique
@@ -192,7 +192,7 @@ cat audit/20-audit.yaml
 # Crée le dossier des journaux et le dossier des réglages supplémentaires de k3s
 sudo mkdir -p /var/lib/rancher/k3s/server/logs /etc/rancher/k3s/config.yaml.d
 
-# Installe la politique d'audit (lisible par root seulement)
+# Installe la politique d'audit (lisible par root seulement) (`install -m 600` : copie le fichier en lui donnant ces droits)
 sudo install -m 600 audit/audit-policy.yaml /var/lib/rancher/k3s/server/audit-policy.yaml
 
 # Installe le fichier qui active l'audit
@@ -212,7 +212,7 @@ sudo systemctl restart k3s
 # Vérifie que le cluster répond (en cas d'erreur, attendez 10 s et relancez)
 kubectl get nodes
 
-# Le journal d'audit existe et grossit
+# Le journal d'audit existe et grossit (`-lh` : détails, tailles en Ko/Mo)
 sudo ls -lh /var/lib/rancher/k3s/server/logs/
 ```
 
@@ -243,7 +243,7 @@ Un attaquant contrôle le pod `campus-postgres`. Il utilise le jeton du compte d
 **Terminal `lab`**
 
 ```bash
-# Attend que les Deployments du Campus soient prêts
+# Attend que les Deployments du Campus soient prêts (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `--timeout` : abandonne après ce délai)
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 
 # Premier essai de l'attaquant : lister les Secrets depuis le pod
@@ -262,7 +262,7 @@ bash scripts/lire-secrets-depuis-pod.sh
 **Terminal `lab`**
 
 ```bash
-# Crée la porte dérobée : tous les droits pour le compte « default » du namespace campus
+# Crée la porte dérobée : tous les droits pour le compte « default » du namespace campus (`--clusterrole` : le rôle donné ; `--serviceaccount` : le compte qui le reçoit (namespace:nom))
 kubectl create clusterrolebinding porte-derobee --clusterrole=cluster-admin --serviceaccount=campus:default
 
 # Second essai : les Secrets s'affichent
@@ -317,7 +317,7 @@ Heures en UTC. Le binding a disparu du cluster, **pas** du journal.
 # Les événements du namespace campus
 kubectl get events -n campus
 
-# À compléter : seulement les alertes, dans tous les namespaces
+# À compléter : seulement les alertes, dans tous les namespaces (`--field-selector` : filtre sur un champ (ici le type d'événement))
 kubectl get events -A --field-selector type=Warning
 ```
 
@@ -490,7 +490,7 @@ kubectl delete clusterrolebinding porte-derobee --ignore-not-found
 # Supprime le Campus
 kubectl delete namespace campus
 
-# Revient au dossier personnel et supprime le dossier de l'atelier
+# Revient au dossier personnel et supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 cd ~
 rm -rf ~/atelier10
 ```

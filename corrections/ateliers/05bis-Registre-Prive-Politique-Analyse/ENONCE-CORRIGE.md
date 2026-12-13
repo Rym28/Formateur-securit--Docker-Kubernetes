@@ -63,7 +63,7 @@ Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la se
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
 # Déploie le Campus de départ
@@ -81,7 +81,7 @@ mkdir -p ~/atelier05 ~/livrables
 # Copie les fichiers de l'atelier (scripts, modèles)
 cp ~/formation/ateliers/05bis-Registre-Prive-Politique-Analyse/starter/* ~/atelier05/
 
-# Copie le modèle du livrable, sauf s'il existe déjà
+# Copie le modèle du livrable, sauf s'il existe déjà (`--update=none` : ne remplace pas un fichier déjà là)
 cp --update=none ~/atelier05/POLITIQUE-ANALYSE-IMAGES.md ~/livrables/
 
 # Se place dans le dossier de l'atelier
@@ -126,7 +126,7 @@ la construction se termine par `naming to docker.io/campus/backend:1.1.0`, puis 
 
 ```bash
 # Crée un registre d'images SANS mot de passe : n'importe qui peut y pousser une image
-# (VOLONTAIREMENT NON SÉCURISÉ, pour la démonstration ; il écoute sur 127.0.0.1, port 5000)
+# (VOLONTAIREMENT NON SÉCURISÉ, pour la démonstration ; il écoute sur 127.0.0.1, port 5000) (`--name` : donne un nom au conteneur)
 docker run -d --name registre-ouvert -p 127.0.0.1:5000:5000 registry:2.8.3
 
 # Donne au backend son nom dans ce registre
@@ -164,7 +164,7 @@ docker rmi 127.0.0.1:5000/campus/backend:1.1.0
 # Retélécharge le backend depuis le registre
 docker pull -q 127.0.0.1:5000/campus/backend:1.1.0
 
-# Affiche le système de l'image obtenue
+# Affiche le système de l'image obtenue (`--rm` : supprime le conteneur quand il s'arrête)
 docker run --rm 127.0.0.1:5000/campus/backend:1.1.0 head -1 /etc/os-release
 
 # Fin de la démonstration : supprime le registre ouvert
@@ -345,7 +345,7 @@ Ce que fait `declarer-registre-k3s.sh`, en trois temps :
 # À compléter : change l'image du conteneur « backend » du Deployment campus-backend
 kubectl -n campus set image deployment/campus-backend backend=127.0.0.1:5000/campus/backend:1.1.0
 
-# Attend la fin de la mise à jour
+# Attend la fin de la mise à jour (`--timeout` : abandonne après ce délai)
 kubectl -n campus rollout status deployment/campus-backend --timeout=240s
 
 # Test : l'utilisateur dans le pod
@@ -413,11 +413,11 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-
 # Affiche le code retour de la commande précédente (0 = accepté, 1 = refusé)
 echo $?
 
-# Affiche le début du rapport : le résumé, puis la première partie détaillée
-head -18 rapport-trivy.txt
+# Affiche seulement le résumé du rapport, de la ligne « Report Summary » à la ligne « Legend » (`sed -n '/début/,/fin/p'` : n'affiche que les lignes entre ces deux mots)
+sed -n '/Report Summary/,/Legend/p' rapport-trivy.txt
 
-# N'affiche que les lignes qui commencent par « Total » : une par partie du rapport qui contient des failles
-grep "^Total" rapport-trivy.txt
+# Affiche chaque ligne qui commence par « Total », avec les 2 lignes au-dessus : le nom de sa partie (`-B2`)
+grep -B2 "^Total" rapport-trivy.txt
 ```
 
 La commande, morceau par morceau :
@@ -445,7 +445,7 @@ La commande, morceau par morceau :
 
 `echo $?` affiche `1` : **l'image est refusée, et c'est voulu**. Ses bibliothèques datent de Spring Boot 3.2.4.
 
-![Terminal lab : echo $? affiche 1 ; le résumé du rapport montre 0 faille pour alpine et 45 pour app/app.jar ; la partie Java (jar) commence par Total: 45 (HIGH: 35, CRITICAL: 10), seule ligne trouvée par grep](images/atelier05-23-rapport-trivy.png)
+![Terminal lab : echo $? affiche 1 ; sed affiche le résumé du rapport, 0 faille pour alpine et 45 pour app/app.jar ; grep -B2 affiche la partie Java (jar) et sa ligne Total: 45 (HIGH: 35, CRITICAL: 10)](images/atelier05-23-rapport-trivy.png)
 
 Comment lire le rapport :
 
@@ -456,7 +456,7 @@ Comment lire le rapport :
 | `Total: 45 (HIGH: 35, CRITICAL: 10)` | la première ligne de chaque partie : son nombre de failles, puis le détail par gravité |
 | le grand tableau qui suit | une ligne par faille : la bibliothèque (`Library`), le numéro (`Vulnerability`), la gravité (`Severity`), la version présente (`Installed Version`) et la version qui corrige (`Fixed Version`) |
 
-`grep "^Total"` ne garde que les lignes qui **commencent** par `Total` (le `^` veut dire « début de ligne ») : un total par partie, sans les 200 lignes du détail. Ici, une seule ligne : le système Alpine n'a aucune faille, il n'a donc pas de partie détaillée. Les nombres changent avec la base de Trivy.
+`grep -B2 "^Total"` ne garde que les lignes qui **commencent** par `Total` (le `^` veut dire « début de ligne »), avec les deux lignes au-dessus, qui donnent le nom de la partie : un total par partie, sans les 200 lignes du détail. Ici, un seul total, celui de `Java (jar)` : le système Alpine n'a aucune faille, il n'a donc pas de partie détaillée. **Vos nombres peuvent différer de la capture** : la base de failles de Trivy change chaque jour, mais la forme du rapport reste la même.
 
 </div>
 
@@ -480,7 +480,7 @@ Le rapport dit ce qui est vulnérable **aujourd'hui**. Demain, une nouvelle fail
 # Affiche le modèle d'exception (justifiée et datée)
 cat trivyignore.exemple
 
-# À compléter : produit l'inventaire de l'image (SBOM), au format CycloneDX
+# À compléter : produit l'inventaire de l'image (SBOM), au format CycloneDX (`--format` : le format du résultat ; `--output` : écrit le résultat dans ce fichier)
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 ```
 
@@ -588,7 +588,7 @@ Chaque composant de la SBOM a un identifiant standard, le `purl`, de la forme `p
 **Terminal `lab`**
 
 ```bash
-# Crée une paire de clés (sans phrase secrète : machine de lab, détruite après la formation)
+# Crée une paire de clés (sans phrase secrète : machine de lab, détruite après la formation) (`-t ed25519` : le type de clé, `-N ""` : sans phrase secrète, `-C` : une étiquette, `-f` : le fichier)
 ssh-keygen -t ed25519 -N "" -C "lab-formation" -f ~/.ssh/bitbucket
 
 # Indique à SSH d'utiliser cette clé pour ssh.bitbucket.org (l'adresse SSH de Bitbucket)
@@ -801,7 +801,7 @@ Comment lire cette page, la première fois :
 cp ~/atelier05/Dockerfile.durci backend/Dockerfile
 cp ~/atelier05/dockerignore.durci backend/.dockerignore
 
-# Affiche ce qui va être enregistré
+# Affiche ce qui va être enregistré (`--short` : une ligne par fichier (`M` modifié, `??` nouveau))
 git status --short
 
 # Enregistre la correction et la pousse : le pipeline #2 démarre
@@ -906,6 +906,6 @@ bash ~/formation/ateliers/05bis-Registre-Prive-Politique-Analyse/scripts/nettoye
 # Supprime le volume du registre
 docker volume rm registre-data
 
-# Supprime la copie locale du dépôt (il reste dans Bitbucket)
+# Supprime la copie locale du dépôt (il reste dans Bitbucket) (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/campus-backend
 ```

@@ -114,7 +114,7 @@ docker images atelier04/app
 # Liste les mauvaises pratiques du Dockerfile (hadolint)
 hadolint Dockerfile
 
-# Compte les failles graves de l'image (Trivy)
+# Compte les failles graves de l'image (Trivy) (`-q` : sans barre de progression ; `--scanners vuln` : ne cherche que les failles connues)
 trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | grep "^Total"
 ```
 
@@ -315,13 +315,13 @@ docker build -f Dockerfile.durci --secret id=jeton,src=___ -t atelier04/app:apre
 # Test 1 : relit le Dockerfile durci
 hadolint Dockerfile.durci
 
-# Test 2 : l'utilisateur de l'image
+# Test 2 : l'utilisateur de l'image (`--entrypoint` : remplace le programme que l'image lance par défaut)
 docker run --rm --entrypoint id atelier04/app:apres
 
-# Test 3 : le contenu de /app
+# Test 3 : le contenu de /app (`ls -A` : liste aussi les fichiers cachés)
 docker run --rm --entrypoint ls atelier04/app:apres -A /app
 
-# Test 4 : cherche un fichier « jeton… » partout dans l'image (erreurs masquées)
+# Test 4 : cherche un fichier « jeton… » partout dans l'image (erreurs masquées) (`find / -name` : cherche un nom de fichier sur tout le disque)
 docker run --rm --entrypoint find atelier04/app:apres / -name "jeton*" 2>/dev/null
 
 # Test 5 : la taille des deux images
@@ -583,10 +583,10 @@ Les nombres changent avec la base de Trivy. Le système est propre ; les bibliot
 **Terminal `lab`**
 
 ```bash
-# Lance l'image de départ « par défaut », port 8081 publié
+# Lance l'image de départ « par défaut », port 8081 publié (`--name` : donne un nom au conteneur)
 docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
 
-# Montre l'adresse d'écoute du port 8081
+# Montre l'adresse d'écoute du port 8081 (`ss -tln` : les ports TCP en écoute, en chiffres)
 ss -tln | grep 8081
 ```
 
@@ -665,7 +665,7 @@ sudo chmod 400 secrets/cle_api
 **Terminal `lab`**
 
 ```bash
-# À compléter (sept trous, dans l'ordre du tableau) : lance l'image durcie avec toutes les protections
+# À compléter (sept trous, dans l'ordre du tableau) : lance l'image durcie avec toutes les protections (`--security-opt no-new-privileges` : le processus ne peut pas gagner de droits)
 docker run -d --name app-durcie \
   ___ \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m \
@@ -799,6 +799,6 @@ docker rmi atelier04/app:avant atelier04/app:apres campus/backend:1.1.0
 # Revient au dossier personnel
 cd ~
 
-# Supprime les dossiers (sudo : le secret appartient à l'utilisateur 10001)
+# Supprime les dossiers (sudo : le secret appartient à l'utilisateur 10001) (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 sudo rm -rf ~/atelier04 ~/fouille04 ~/backend-durci
 ```

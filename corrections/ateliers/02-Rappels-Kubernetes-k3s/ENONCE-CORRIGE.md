@@ -58,7 +58,7 @@ L'équipe de l'Université Horizon monte le **Campus Summer Portal** sur Kuberne
 # Affiche le nœud du cluster : il doit être « Ready »
 kubectl get nodes
 
-# Copie les fichiers de l'atelier dans ~/atelier02
+# Copie les fichiers de l'atelier dans ~/atelier02 (`-r` : copie le dossier et tout son contenu)
 cp -r ~/formation/ateliers/02-Rappels-Kubernetes-k3s/starter ~/atelier02
 
 # Se place dans ce dossier
@@ -99,7 +99,7 @@ kubectl get pods -n campus-dev
 # Affiche le détail du Pod et garde la ligne de l'image
 kubectl describe pod frontend-test -n campus-dev | grep Image:
 
-# Affiche les 5 dernières lignes du journal du Pod
+# Affiche les 5 dernières lignes du journal du Pod (`--tail` : seulement les dernières lignes)
 kubectl logs frontend-test -n campus-dev --tail 5
 ```
 
@@ -122,7 +122,7 @@ kubectl logs frontend-test -n campus-dev --tail 5
 **Terminal `lab`**
 
 ```bash
-# Lance un Pod sans fichier, avec une image qui n'existe pas
+# Lance un Pod sans fichier, avec une image qui n'existe pas (`--image` : l'image du pod)
 kubectl run frontend-typo -n campus-dev --image=regaieg/campus:frontend-9.9.9
 
 # Liste les Pods (relancez après 10 secondes)
@@ -299,7 +299,7 @@ grep -c '???' 3-backend.yaml
 # Crée l'API du Campus
 kubectl apply -n campus-dev -f 3-backend.yaml
 
-# Attend que les 2 copies de l'API soient prêtes (3 min au plus)
+# Attend que les 2 copies de l'API soient prêtes (3 min au plus) (`--timeout` : abandonne après ce délai)
 kubectl rollout status deployment/campus-backend -n campus-dev --timeout=180s
 
 # Liste les Deployments, leurs ReplicaSets et leurs Pods
@@ -341,7 +341,7 @@ Les deux copies de l'API créent en même temps les tables de la base neuve : l'
 **Terminal `lab`**
 
 ```bash
-# À compléter : passe l'API à 3 copies
+# À compléter : passe l'API à 3 copies (`--replicas` : le nombre de copies voulu)
 kubectl scale deployment campus-backend -n campus-dev --replicas=3
 
 # Liste les Pods de l'API (étiquette app=campus-backend)
@@ -516,10 +516,10 @@ un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière.
 **Terminal `lab`**
 
 ```bash
-# Lance un Pod outil qui contient curl et attend une heure
+# Lance un Pod outil qui contient curl et attend une heure (`--command --` : la commande lancée dans le pod)
 kubectl run outil -n campus-dev --image=curlimages/curl:8.11.1 --command -- sleep 3600
 
-# Attend que le Pod outil soit prêt
+# Attend que le Pod outil soit prêt (`--for=condition=Ready` : attend que la condition soit vraie)
 kubectl wait --for=condition=Ready pod/outil -n campus-dev
 
 # À compléter : depuis le Pod outil, appelle l'API par le NOM du Service (pas par une adresse IP)
@@ -735,7 +735,7 @@ Si la page s'affiche sans chiffres, l'API démarre encore : rechargez dans 30 se
 **AWS CloudShell**
 
 ```bash
-# Referme le port 8080 au pare-feu AWS
+# Referme le port 8080 au pare-feu AWS (`--fermer-campus` : retire la règle du pare-feu ouverte pour le site)
 bash ~/lancer-lab.sh --fermer-campus
 ```
 
@@ -813,7 +813,7 @@ L'Atelier 03 déploie le Campus « tel qu'en production » et liste les risques 
 # Supprime le namespace campus-dev et tous ses objets (jusqu'à une minute)
 kubectl delete namespace campus-dev
 
-# Revient au dossier personnel et supprime le dossier de l'atelier
+# Revient au dossier personnel et supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 cd ~
 rm -rf ~/atelier02
 ```

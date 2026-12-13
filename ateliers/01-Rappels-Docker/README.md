@@ -48,10 +48,10 @@ L'équipe de l'Université Horizon utilise Docker, mais l'a appris seule. Avant 
 **Terminal `lab`**
 
 ```bash
-# Affiche la version de Docker (le client et le serveur doivent répondre)
+# Affiche la version de Docker (le client et le serveur doivent répondre) (`--format` : n'affiche que le champ demandé)
 docker version --format '{{.Server.Version}}'
 
-# Copie les fichiers de l'atelier dans ~/atelier01
+# Copie les fichiers de l'atelier dans ~/atelier01 (`-r` : copie le dossier et tout son contenu)
 cp -r ~/formation/ateliers/01-Rappels-Docker/starter ~/atelier01
 
 # Se place dans ce dossier
@@ -80,7 +80,7 @@ un numéro de version (`29.x.x`), puis `Dockerfile  index.html`.
 # Lance un conteneur alpine qui affiche « hello » puis s'arrête
 docker run alpine:3.20 echo hello
 
-# À compléter : lance EN ARRIÈRE-PLAN un conteneur nommé « ping » qui pingue sa propre adresse en boucle
+# À compléter : lance EN ARRIÈRE-PLAN un conteneur nommé « ping » qui pingue sa propre adresse en boucle (`--name` : donne un nom au conteneur)
 docker run ___ --name ping alpine:3.20 ping 127.0.0.1
 
 # Liste les conteneurs en cours d'exécution
@@ -192,7 +192,7 @@ docker run -d --name web -p ___:___ nginx:1.27-alpine
 # Teste la page d'accueil (rien ? Nginx démarre encore : attendez 2 secondes et relancez)
 curl -s localhost:8080 | grep title
 
-# Montre l'adresse d'écoute du port 8080
+# Montre l'adresse d'écoute du port 8080 (`ss -tln` : les ports TCP en écoute, en chiffres)
 ss -tln | grep 8080
 ```
 
@@ -216,7 +216,7 @@ ss -tln | grep 8080
 **Terminal `lab`**
 
 ```bash
-# Supprime le premier conteneur
+# Supprime le premier conteneur (`-f` : arrête le conteneur s'il tourne, puis le supprime)
 docker rm -f web
 
 # À compléter : relance Nginx, joignable seulement depuis lab, pas depuis le réseau
@@ -520,7 +520,7 @@ docker rmi annonces:1.0
 # Supprime le volume
 docker volume rm donnees
 
-# Revient au dossier personnel et supprime le dossier de l'atelier
+# Revient au dossier personnel et supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 cd ~
 rm -rf ~/atelier01
 ```

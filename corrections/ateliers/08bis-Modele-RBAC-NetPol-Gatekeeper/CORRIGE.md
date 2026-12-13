@@ -212,6 +212,175 @@ grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
 kubectl describe clusterrole view | head -20
 ```
 
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lecture
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: developpeur, namespace: personas }
+  - { kind: ServiceAccount, name: astreinte, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view }
+---
+# 2. Astreinte : la lecture ci-dessus, plus « patch » pour kubectl rollout restart
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: redemarrage
+  namespace: campus-prod
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["campus-frontend", "campus-backend", "campus-postgres"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: astreinte-redemarrage
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: astreinte, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: redemarrage }
+---
+# 3. Runner Bitbucket : un Role identique, mais un par namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deploiement
+  namespace: campus-recette
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runner-deploiement
+  namespace: campus-recette
+subjects:
+  - { kind: ServiceAccount, name: runner-bitbucket, namespace: campus-recette }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: deploiement }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deploiement
+  namespace: campus-prod
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runner-deploiement
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: runner-bitbucket, namespace: campus-prod }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: deploiement }
+---
+# 4. Auditeur : view partout, plus les objets de cluster et le RBAC que view ignore
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: audit-cluster
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: auditeur-view
+subjects:
+  - { kind: ServiceAccount, name: auditeur, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: auditeur-cluster
+subjects:
+  - { kind: ServiceAccount, name: auditeur, namespace: personas }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: audit-cluster }
+---
+# 5. Prometheus : un ClusterRole, accordé seulement dans les deux namespaces surveillés
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: decouverte-prometheus
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-decouverte
+  namespace: campus-recette
+subjects:
+  - { kind: ServiceAccount, name: prometheus, namespace: monitoring }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: decouverte-prometheus }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-decouverte
+  namespace: campus-prod
+subjects:
+  - { kind: ServiceAccount, name: prometheus, namespace: monitoring }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: decouverte-prometheus }
+```
+
+Fichier complet (`solutions/namespaces.yaml`) :
+
+```yaml
+# Atelier 08 : profils PSA par namespace
+# Le Campus de départ tourne en root (backend) : « restricted » bloquerait ses pods
+# au prochain redémarrage. On impose baseline, on prépare restricted avec warn et audit.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: campus-prod
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: campus-recette
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+```
+
+```bash
+micro manifests/rbac.yaml
+cat manifests/netpol-campus.yaml
+micro manifests/namespaces.yaml
+grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
+kubectl describe clusterrole view | head -20
+```
+
 Réponses :
 1. Le développeur, en **recette** : acceptable car données de test ; à refuser en production.
    > *À dire :* « edit, c'est aussi lire les mots de passe. En recette, les données sont fausses ; en production, jamais. »

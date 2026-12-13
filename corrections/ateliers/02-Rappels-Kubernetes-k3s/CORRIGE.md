@@ -394,6 +394,55 @@ Trous complétés : `kubectl port-forward --address 0.0.0.0 svc/campus-frontend 
 bash ~/lancer-lab.sh --fermer-campus
 ```
 
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-frontend
+spec:
+  type: NodePort                # ouvre un port sur le nœud
+  selector:
+    app: campus-frontend
+  ports:
+  - targetPort: 8080            # 1. port du conteneur
+    port: 80                    # 2. port du Service, pour les autres Pods
+    nodePort: 30088             # 3. port ouvert sur le nœud (plage 30000-32767)
+```
+
+Trous complétés : `type: NodePort                # ouvre un port sur le nœud` ; `nodePort: 30088             # 3. port ouvert sur le nœud (plage 30000-32767)`
+
+```bash
+grep -c '???' 5-frontend.yaml
+kubectl apply -n campus-dev -f 5-frontend.yaml
+kubectl rollout status deployment/campus-frontend -n campus-dev
+kubectl get services -n campus-dev
+curl -s localhost:30088 | grep title
+curl -s localhost:30088/api/dashboard
+```
+
+#### b) Découvrir que ce port est ouvert sur toutes les adresses de la machine, pas seulement sur `localhost`.
+
+```bash
+hostname -I
+curl -s <ADRESSE>:30088 | grep title
+```
+
+#### c) Voir le Campus dans le navigateur de votre PC, par un accès temporaire : `kubectl port-forward` relaie un port de la machine vers le Service du frontend, tant que la commande tourne. `Ctrl+C`, et l'accès disparaît.
+
+```bash
+bash ~/lancer-lab.sh --ouvrir-campus
+```
+
+```bash
+kubectl port-forward --address 0.0.0.0 svc/campus-frontend 8080:80 -n campus-dev
+```
+
+Trous complétés : `kubectl port-forward --address 0.0.0.0 svc/campus-frontend 8080:80 -n campus-dev`
+
+```bash
+bash ~/lancer-lab.sh --fermer-campus
+```
+
 
 Résultat : le titre de la page du Campus, puis le même JSON qu'à l'exercice 3. Le frontend trouve maintenant l'API par le Service `campus-backend` : plus besoin du `hostAliases` de l'exercice 1 ; une liste d'adresses qui commence par `172.31.x.x`, puis le titre `Campus Summer Portal` : le NodePort répond sur **toutes** les adresses de la machine. Seul le pare-feu AWS (port 22 seulement) empêche Internet de l'atteindre ; `Forwarding from 0.0.0.0:8080 -> 8080`, puis le Campus dans le navigateur sur `http://<IP publique>:8080` ; après `Ctrl+C`, la page ne répond plus.
 

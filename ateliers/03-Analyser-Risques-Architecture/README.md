@@ -55,7 +55,7 @@ Un établissement voisin a été piraté cette semaine : une base de données ou
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
 # Déploie le Campus dans son état de départ (non sécurisé)
@@ -79,7 +79,7 @@ cat scan-backend.sh
 # Lance le scan en arrière-plan
 bash scan-backend.sh
 
-# Attend que les 3 Deployments du Campus soient prêts (jusqu'à 3 minutes)
+# Attend que les 3 Deployments du Campus soient prêts (jusqu'à 3 minutes) (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `--timeout` : abandonne après ce délai)
 kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 ```
 
@@ -148,7 +148,7 @@ ss -tln
 # À compléter : liste les Services de tous les namespaces ; colonne TYPE : NodePort et LoadBalancer sont publiés sur la machine
 kubectl get ___ -A
 
-# À compléter : demande sa version à l'API Kubernetes, sans aucun identifiant (sur le port de l'API server)
+# À compléter : demande sa version à l'API Kubernetes, sans aucun identifiant (sur le port de l'API server) (`-s` : silencieux, `-k` : accepte le certificat du lab)
 curl -sk https://localhost:___/version
 ```
 
@@ -224,7 +224,7 @@ kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.i
 # Essaie de créer un fichier à la racine du pod (aucune erreur = écriture possible)
 kubectl exec -n campus deploy/campus-backend -- touch /app-modifiee
 
-# Affiche les limites de ressources du backend
+# Affiche les limites de ressources du backend (`-o yaml` : l'objet complet, en YAML)
 kubectl get deploy campus-backend -n campus -o yaml | grep resources
 ```
 
@@ -249,7 +249,7 @@ kubectl get deploy campus-backend -n campus -o yaml | grep resources
 **Terminal `lab`**
 
 ```bash
-# Depuis le frontend, teste le port 5432 de la base (« open » = joignable)
+# Depuis le frontend, teste le port 5432 de la base (« open » = joignable) (`nc -zv -w N` : teste l'ouverture du port sans rien envoyer, en affichant le résultat, abandon après N secondes)
 kubectl exec -n campus deploy/campus-frontend -- nc -zv -w 3 campus-postgres 5432
 
 # À compléter : liste les règles de pare-feu entre pods, dans tous les namespaces
@@ -530,7 +530,7 @@ Les ateliers suivants traitent ces risques un par un : images et Docker (module 
 # Revient au dossier personnel
 cd ~
 
-# Supprime le dossier de travail de l'atelier
+# Supprime le dossier de travail de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 rm -rf ~/atelier03
 
 # Supprime le Campus (namespace campus)

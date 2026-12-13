@@ -55,7 +55,7 @@ Les journaux **racontent**, les métriques **comptent** : on repère sur un grap
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
 # Déploie le Campus de départ (sans effet s'il est déjà là)
@@ -82,10 +82,10 @@ helm repo add prometheus-community https://prometheus-community.github.io/helm-c
 # Télécharge la liste à jour des charts
 helm repo update
 
-# Tire au hasard le mot de passe admin de Grafana (il n'est écrit dans aucun fichier)
+# Tire au hasard le mot de passe admin de Grafana (il n'est écrit dans aucun fichier) (`openssl rand -base64 N` : N octets tirés au hasard, écrits en texte)
 GRAFANA_MDP="$(openssl rand -base64 18)"
 
-# Installe Prometheus et Grafana, et attend qu'ils soient prêts (6 min au plus)
+# Installe Prometheus et Grafana, et attend qu'ils soient prêts (6 min au plus) (`upgrade --install` : installe si absent, sinon met à jour ; `--version` : une version figée du chart, la même pour tous ; `--create-namespace` : crée le namespace s'il n'existe pas ; `--set` : change une valeur du chart ; `--wait` : attend que tout soit prêt ; `--timeout` : délai maximal)
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 94.4.0 -n supervision --create-namespace -f valeurs-prometheus.yaml --set grafana.adminPassword="$GRAFANA_MDP" --wait --timeout 6m
 
 # Oublie le mot de passe dans ce terminal : il reste dans le Secret de Grafana
@@ -118,7 +118,7 @@ kubectl get pods -n supervision
 **Terminal `lab`**
 
 ```bash
-# Affiche 3 lignes des métriques publiées par l'API (compteurs de requêtes)
+# Affiche 3 lignes des métriques publiées par l'API (compteurs de requêtes) (`-m3` : s'arrête aux 3 premières lignes)
 kubectl exec -n campus deploy/campus-frontend -- curl -s campus-backend:8080/actuator/prometheus | grep -m3 http_server_requests_seconds_count
 ```
 
@@ -455,7 +455,7 @@ kubectl apply -f tableau-securite.yaml
 **Terminal `lab`**
 
 ```bash
-# Affiche le mot de passe admin de Grafana, tiré au hasard à l'installation (à copier)
+# Affiche le mot de passe admin de Grafana, tiré au hasard à l'installation (à copier) (`-o jsonpath=…` : n'affiche qu'un champ de l'objet)
 kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 ```
 
@@ -536,7 +536,7 @@ helm uninstall kube-prometheus-stack -n supervision
 # Supprime le namespace de la supervision
 kubectl delete namespace supervision
 
-# Revient au dossier personnel et supprime le dossier de l'atelier
+# Revient au dossier personnel et supprime le dossier de l'atelier (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
 cd ~
 rm -rf ~/atelier11
 ```
