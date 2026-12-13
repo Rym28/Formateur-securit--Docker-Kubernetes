@@ -413,9 +413,24 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-
 # Affiche le code retour de la commande précédente (0 = accepté, 1 = refusé)
 echo $?
 
-# Affiche les totaux du rapport
+# Affiche le début du rapport : le résumé, puis la première partie détaillée
+head -18 rapport-trivy.txt
+
+# N'affiche que les lignes qui commencent par « Total » : une par partie du rapport qui contient des failles
 grep "^Total" rapport-trivy.txt
 ```
+
+La commande, morceau par morceau :
+
+| Morceau | Ce qu'il fait |
+| :--- | :--- |
+| `trivy image … campus/backend:1.1.0` | scanne l'image du backend : son système et ses bibliothèques |
+| `-q` | mode silencieux : pas de barre de progression |
+| `--scanners vuln` | ne cherche que les failles connues (CVE), pas les secrets ni les réglages |
+| `--severity ___` | les niveaux de gravité qui comptent ; les autres sont ignorés |
+| `--ignore-unfixed` | ignore les failles qui n'ont pas encore de correctif : personne ne pourrait les corriger |
+| `--exit-code ___` | le code que Trivy rend s'il trouve une faille : c'est lui qui fait la barrière |
+| `> rapport-trivy.txt` | range le rapport dans un fichier, au lieu de l'afficher (il fait près de 200 lignes) |
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -428,11 +443,34 @@ grep "^Total" rapport-trivy.txt
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13.
+`echo $?` affiche `1` : **l'image est refusée, et c'est voulu**. Ses bibliothèques datent de Spring Boot 3.2.4.
+
+![Terminal lab : echo $? affiche 1 ; le résumé du rapport montre 0 faille pour alpine et 45 pour app/app.jar ; la partie Java (jar) commence par Total: 45 (HIGH: 35, CRITICAL: 10), seule ligne trouvée par grep](images/atelier05-23-rapport-trivy.png)
+
+Comment lire le rapport :
+
+| Partie du rapport | Ce qu'elle dit |
+| :--- | :--- |
+| `Report Summary` | une ligne par **cible** analysée : le système de l'image (`alpine`), puis chaque programme trouvé (`app/app.jar`), avec son nombre de failles |
+| `Java (jar)` puis `=====` | le début de la partie détaillée d'une cible ; il y en a une par cible qui a des failles |
+| `Total: 45 (HIGH: 35, CRITICAL: 10)` | la première ligne de chaque partie : son nombre de failles, puis le détail par gravité |
+| le grand tableau qui suit | une ligne par faille : la bibliothèque (`Library`), le numéro (`Vulnerability`), la gravité (`Severity`), la version présente (`Installed Version`) et la version qui corrige (`Fixed Version`) |
+
+`grep "^Total"` ne garde que les lignes qui **commencent** par `Total` (le `^` veut dire « début de ligne ») : un total par partie, sans les 200 lignes du détail. Ici, une seule ligne : le système Alpine n'a aucune faille, il n'a donc pas de partie détaillée. Les nombres changent avec la base de Trivy.
 
 </div>
 
 **b) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+
+L'image est refusée. Trois réactions sont possibles : **corriger** (monter la bibliothèque), **baisser le seuil** (jamais : toutes les autres failles HIGH passeraient), ou **accepter une faille précise**, par écrit et pour un temps limité. C'est le rôle du fichier `.trivyignore`, dont `trivyignore.exemple` est le modèle :
+
+| Ligne du modèle | Ce qu'elle dit |
+| :--- | :--- |
+| `# Exception accordée le … par …` | **qui** a accepté le risque, et **quand** |
+| `# CVE-2024-38816 (spring-webmvc) : …` | **pourquoi** : la faille touche une fonction que le backend n'utilise pas, et sa correction est prévue |
+| `CVE-2024-38816 exp:AAAA-MM-JJ` | la faille ignorée, et sa **date de fin** : à cette date, Trivy la signale de nouveau |
+
+Le rapport dit ce qui est vulnérable **aujourd'hui**. Demain, une nouvelle faille sera publiée : pour savoir vite si l'image est touchée, sans la rescanner, on garde son **inventaire** (SBOM), la liste de ses composants avec leur version exacte (cours, « On ne peut pas sécuriser ce que l'on ne voit pas »).
 
 **Enquête :** la direction demande : « **Utilisons-nous le pilote PostgreSQL, et en quelle version ?** ». Répondez avec l'inventaire de l'image (SBOM).
 
@@ -460,6 +498,8 @@ Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.jso
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
+
+Chaque composant de la SBOM a un identifiant standard, le `purl`, de la forme `pkg:type/groupe/nom@version` : ici `maven` (une bibliothèque Java), le groupe `org.postgresql`, le nom `postgresql`, puis sa version. Chercher `postgresql@` avec `grep` répond donc à la question « l'utilisons-nous, et en quelle version ? » en une commande.
 
 </div>
 

@@ -106,15 +106,21 @@ Réponses :
 ```bash
 trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
 echo $?
+head -18 rapport-trivy.txt
 grep "^Total" rapport-trivy.txt
 ```
 
 Trous complétés : `trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt`
 
-#### b) Lire une exception datée, puis produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+#### b) Savoir que faire d'une image refusée : corriger, ou accepter une faille précise, par écrit et pour un temps limité.
 
 ```bash
 cat trivyignore.exemple
+```
+
+#### c) Produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+
+```bash
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
 ```

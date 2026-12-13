@@ -129,6 +129,7 @@ Réponses :
 ```bash
 trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
 echo $?
+head -18 rapport-trivy.txt
 grep "^Total" rapport-trivy.txt
 ```
 
