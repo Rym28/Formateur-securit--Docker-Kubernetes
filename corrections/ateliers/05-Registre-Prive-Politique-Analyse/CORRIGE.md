@@ -125,6 +125,10 @@ grep -A1 "spring-boot-starter-parent" backend/pom.xml
 ```
 
 ```bash
+    docker run --rm -v "$PWD/backend:/src:ro" maven:3.9.11-eclipse-temurin-21 sh -c "cp -r /src /b && cd /b && mvn -B -ntp dependency:tree -Dincludes=org.apache.tomcat.embed:tomcat-embed-core" | grep -E "spring-boot-starter|tomcat-embed-core"
+```
+
+```bash
 jq -r '.components[] | select(.name == "jackson-core" or .name == "micrometer-core" or .name == "tomcat-embed-core") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
 trivy sbom -q --severity HIGH,CRITICAL --ignore-unfixed ~/livrables/sbom-backend-1.1.0.cdx.json | grep -B2 "^Total"
 ```

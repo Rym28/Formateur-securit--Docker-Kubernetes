@@ -526,6 +526,20 @@ Une case vide veut dire : « même valeur que la ligne du dessus » (la même bi
 
 * `pom.xml` est le **fichier des dépendances** du backend Java : il liste les bibliothèques dont l'application a besoin. Maven le lit pour construire `app.jar` (dans le Dockerfile, `mvn package`).
 * `spring-boot-starter-parent` est le « **parent** » du projet. Sa ligne `<version>3.2.4</version>` fixe d'un coup la version de **toutes** les bibliothèques fournies par Spring Boot : Tomcat, Jackson, Micrometer… C'est pourquoi l'image contient `tomcat-embed-core 10.1.19` ou `jackson-core 2.15.4` : ce sont les versions choisies par Spring Boot 3.2.4.
+* Pour trouver **d'où vient** une bibliothèque précise, Maven affiche l'**arbre des dépendances** (`dependency:tree`). Maven n'est pas installé sur `lab` : on le lance dans un conteneur, comme pendant la construction de l'image (1 à 2 minutes la première fois) :
+
+    ```bash
+    # Qui apporte tomcat-embed-core ? (-Dincludes : seulement cette bibliothèque dans l'arbre)
+    docker run --rm -v "$PWD/backend:/src:ro" maven:3.9.11-eclipse-temurin-21 sh -c "cp -r /src /b && cd /b && mvn -B -ntp dependency:tree -Dincludes=org.apache.tomcat.embed:tomcat-embed-core" | grep -E "spring-boot-starter|tomcat-embed-core"
+    ```
+
+    ```text
+    [INFO] \- org.springframework.boot:spring-boot-starter-web:jar:3.2.4:compile
+    [INFO]    \- org.springframework.boot:spring-boot-starter-tomcat:jar:3.2.4:compile
+    [INFO]       \- org.apache.tomcat.embed:tomcat-embed-core:jar:10.1.19:compile
+    ```
+
+    Lisez de haut en bas : `spring-boot-starter-web 3.2.4` apporte `spring-boot-starter-tomcat`, qui apporte `tomcat-embed-core 10.1.19`. La bibliothèque vulnérable n'est pas déclarée directement : elle arrive **par Spring Boot**.
 * Pour corriger, on ne change donc pas chaque bibliothèque une par une : on monte la version de Spring Boot, qui fait monter toutes les autres. C'est ce que fait la correction de l'Atelier 13 (Spring Boot 4.2).
 
 </div>
