@@ -128,6 +128,7 @@ Réponses :
 
 ```bash
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | tail -10
 ```

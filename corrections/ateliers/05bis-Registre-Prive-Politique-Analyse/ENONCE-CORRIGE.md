@@ -413,6 +413,9 @@ Avant de chercher des failles, il faut savoir **ce que contient** l'image. Son *
 # Produit l'inventaire de l'image (SBOM) dans un fichier ; rien ne s'affiche à l'écran (`--format cyclonedx` : le format standard d'inventaire ; `--output` : le fichier à écrire)
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 
+# Compte les composants de l'inventaire
+jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
+
 # Affiche les 10 premiers composants de l'inventaire : leur nom et leur version
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
 
@@ -420,7 +423,7 @@ jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.c
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | tail -10
 ```
 
-`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `head -10` et `tail -10` gardent le début et la fin de la liste.
+`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `.components | length` compte les composants ; `head -10` et `tail -10` gardent le début et la fin de la liste.
 
 Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.
 
