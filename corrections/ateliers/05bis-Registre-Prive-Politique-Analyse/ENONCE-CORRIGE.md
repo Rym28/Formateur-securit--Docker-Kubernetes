@@ -410,30 +410,17 @@ Avant de chercher des failles, il faut savoir **ce que contient** l'image. Son *
 **Terminal `lab`**
 
 ```bash
-# Produit l'inventaire de l'image (SBOM) ; rien ne s'affiche : tout est écrit dans le fichier (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
+# Produit l'inventaire de l'image (SBOM) dans un fichier ; rien ne s'affiche à l'écran (`--format cyclonedx` : le format standard d'inventaire ; `--output` : le fichier à écrire)
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 
-# Compte les composants de l'inventaire
-jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
+# Affiche les 10 premiers composants de l'inventaire : leur nom et leur version
+jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
 
-# Affiche les 5 premiers paquets du système Alpine (identifiant pkg:apk), avec leur version
-jq -r '.components[] | select(.purl // "" | startswith("pkg:apk")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -5
-
-# Affiche les 8 premières bibliothèques Java de l'application (identifiant pkg:maven), avec leur version
-jq -r '.components[] | select(.purl // "" | startswith("pkg:maven")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -8
+# Affiche les 10 derniers composants
+jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | tail -10
 ```
 
-`jq` lit un fichier JSON et en extrait ce qu'on lui demande. Les commandes ci-dessus, morceau par morceau :
-
-| Morceau | Ce qu'il fait |
-| :--- | :--- |
-| `.components` | la liste des composants, la partie principale de l'inventaire |
-| `\| length` | compte les éléments de cette liste |
-| `.components[]` | prend les composants un par un |
-| `select(.purl // "" \| startswith("pkg:apk"))` | ne garde que ceux dont l'identifiant (`purl`) commence par `pkg:apk` : les paquets du système Alpine ; `// ""` donne une valeur vide au système lui-même, qui n'a pas d'identifiant |
-| `"\(.name)  \(.version)"` | écrit le nom, puis la version |
-| `-r` | écrit le texte sans guillemets |
-| `\| head -5` | n'affiche que les 5 premières lignes |
+`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `head -10` et `tail -10` gardent le début et la fin de la liste.
 
 Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.
 

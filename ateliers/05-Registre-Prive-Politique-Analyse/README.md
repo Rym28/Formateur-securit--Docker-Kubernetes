@@ -386,50 +386,31 @@ Avant de chercher des failles, il faut savoir **ce que contient** l'image. Son *
 **Terminal `lab`**
 
 ```bash
-# Produit l'inventaire de l'image (SBOM) ; rien ne s'affiche : tout est écrit dans le fichier (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
+# Produit l'inventaire de l'image (SBOM) dans un fichier ; rien ne s'affiche à l'écran (`--format cyclonedx` : le format standard d'inventaire ; `--output` : le fichier à écrire)
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 
-# Compte les composants de l'inventaire
-jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
+# Affiche les 10 premiers composants de l'inventaire : leur nom et leur version
+jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
 
-# Affiche les 5 premiers paquets du système Alpine (identifiant pkg:apk), avec leur version
-jq -r '.components[] | select(.purl // "" | startswith("pkg:apk")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -5
-
-# Affiche les 8 premières bibliothèques Java de l'application (identifiant pkg:maven), avec leur version
-jq -r '.components[] | select(.purl // "" | startswith("pkg:maven")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -8
+# Affiche les 10 derniers composants
+jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | tail -10
 
 # « Utilisons-nous le pilote PostgreSQL, en quelle version ? »
-grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
+jq -r '.components[] | select(.name == "postgresql") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
 
-`jq` lit un fichier JSON et en extrait ce qu'on lui demande. Les commandes ci-dessus, morceau par morceau :
-
-| Morceau | Ce qu'il fait |
-| :--- | :--- |
-| `.components` | la liste des composants, la partie principale de l'inventaire |
-| `\| length` | compte les éléments de cette liste |
-| `.components[]` | prend les composants un par un |
-| `select(.purl // "" \| startswith("pkg:apk"))` | ne garde que ceux dont l'identifiant (`purl`) commence par `pkg:apk` : les paquets du système Alpine ; `// ""` donne une valeur vide au système lui-même, qui n'a pas d'identifiant |
-| `"\(.name)  \(.version)"` | écrit le nom, puis la version |
-| `-r` | écrit le texte sans guillemets |
-| `\| head -5` | n'affiche que les 5 premières lignes |
+`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `head -10` et `tail -10` gardent le début et la fin de la liste. Enfin, `select(.name == "postgresql")` ne garde que le composant qui s'appelle `postgresql`.
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-![Terminal lab : trivy n'affiche rien ; l'inventaire compte 146 composants ; les premiers paquets du système Alpine (acl-libs, alpine-baselayout…) puis les premières bibliothèques Java (logback, jackson…) avec leur version ; grep trouve quatre lignes pkg:maven/org.postgresql/postgresql@42.6.0](images/atelier05-25-inventaire.png)
+![Terminal lab : trivy n'affiche rien ; le début de l'inventaire montre le système alpine 3.24.4 et ses paquets (acl-libs, busybox…), la fin montre les bibliothèques Java de l'application (spring-core 6.1.5, spring-web 6.1.5, snakeyaml 2.2…) ; la dernière commande affiche postgresql 42.6.0](images/atelier05-25-inventaire.png)
 
-| Sortie | Ce qu'elle dit |
-| :--- | :--- |
-| aucune ligne après `trivy` | normal : l'inventaire est dans le fichier, pas à l'écran |
-| `146` | l'image contient 146 composants : le système Alpine lui-même, 73 paquets du système (`pkg:apk`) et 72 bibliothèques Java (`pkg:maven`), rangées dans `app.jar` |
-| `acl-libs  2.3.2-r1`… | un paquet du système, et sa version exacte |
-| `jackson-core  2.15.4`… | une bibliothèque de l'application, et sa version exacte : celle que Trivy comparera aux failles connues à l'étape b) |
-| quatre lignes `pkg:maven/org.postgresql/postgresql@42.6.0` | le pilote PostgreSQL est là, en version `42.6.0` (après le `@`) : deux fois dans sa fiche (`bom-ref`, `purl`), deux fois dans la partie qui dit quels composants s'appuient sur lui |
+* **Le début de la liste** : le système de l'image, `alpine 3.24.4`, puis ses paquets (`busybox`, `apk-tools`…).
+* **La fin de la liste** : les bibliothèques Java de l'application, rangées dans `app.jar` (`spring-core 6.1.5`, `spring-web 6.1.5`…).
+* **La dernière ligne** répond à la direction : oui, l'image contient le pilote PostgreSQL, en version `42.6.0`.
 
-Vos nombres peuvent différer légèrement, selon la version des paquets du jour.
-
-Chaque composant de la SBOM a un identifiant standard, le `purl`, de la forme `pkg:type/groupe/nom@version` : ici `maven` (une bibliothèque Java), le groupe `org.postgresql`, le nom `postgresql`, puis sa version. Chercher `postgresql@` avec `grep` répond donc à la question « l'utilisons-nous, et en quelle version ? » en une commande.
+En tout, l'inventaire compte environ 150 composants : c'est cette liste, avec ces versions exactes, que Trivy comparera aux failles connues à l'étape b).
 
 </div>
 
