@@ -410,9 +410,30 @@ Avant de chercher des failles, il faut savoir **ce que contient** l'image. Son *
 **Terminal `lab`**
 
 ```bash
-# Produit l'inventaire de l'image (SBOM) (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
+# Produit l'inventaire de l'image (SBOM) ; rien ne s'affiche : tout est écrit dans le fichier (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+
+# Compte les composants de l'inventaire
+jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
+
+# Affiche les 5 premiers paquets du système Alpine (identifiant pkg:apk), avec leur version
+jq -r '.components[] | select(.purl // "" | startswith("pkg:apk")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -5
+
+# Affiche les 8 premières bibliothèques Java de l'application (identifiant pkg:maven), avec leur version
+jq -r '.components[] | select(.purl // "" | startswith("pkg:maven")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -8
 ```
+
+`jq` lit un fichier JSON et en extrait ce qu'on lui demande. Les commandes ci-dessus, morceau par morceau :
+
+| Morceau | Ce qu'il fait |
+| :--- | :--- |
+| `.components` | la liste des composants, la partie principale de l'inventaire |
+| `\| length` | compte les éléments de cette liste |
+| `.components[]` | prend les composants un par un |
+| `select(.purl // "" \| startswith("pkg:apk"))` | ne garde que ceux dont l'identifiant (`purl`) commence par `pkg:apk` : les paquets du système Alpine ; `// ""` donne une valeur vide au système lui-même, qui n'a pas d'identifiant |
+| `"\(.name)  \(.version)"` | écrit le nom, puis la version |
+| `-r` | écrit le texte sans guillemets |
+| `\| head -5` | n'affiche que les 5 premières lignes |
 
 Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.
 

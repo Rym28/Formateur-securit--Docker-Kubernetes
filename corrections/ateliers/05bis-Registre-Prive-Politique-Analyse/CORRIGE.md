@@ -128,6 +128,9 @@ Réponses :
 
 ```bash
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
+jq -r '.components[] | select(.purl // "" | startswith("pkg:apk")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -5
+jq -r '.components[] | select(.purl // "" | startswith("pkg:maven")) | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -8
 ```
 
 #### b) Faire passer l'image par une barrière (toute faille grave corrigeable doit la refuser, par un code retour), lire le rapport, puis décider quoi faire de l'image refusée.
