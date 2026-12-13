@@ -387,10 +387,15 @@ Jusqu'ici, vous avez lancé ces scans **à la main**. À l'Atelier 05, votre pip
 
 **Navigateur (Bitbucket)**
 
-1. **Create** → **Repository**. Project : `campus`.
+1. **+ Create** (en haut) → **Repository**. Project : choisissez `campus` dans la liste (créé à l'Atelier 05).
 2. Repository name : `campus-iac`. Laissez **Private repository** coché.
-3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Validez.
-4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines**.
+3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Attention : Bitbucket propose **Yes** par défaut pour les deux. Cliquez sur **Create repository**.
+
+    ![Formulaire Create a new repository : projet campus, dépôt campus-iac privé, sans README ni .gitignore, branche main](images/atelier09-01-depot-formulaire.png)
+
+4. **Repository settings** → **Pipelines** → **Settings** : activez **Enable Pipelines** (si Bitbucket demande le code de votre application de vérification en deux étapes, saisissez-le). L'interrupteur passe au vert.
+
+    ![Réglages Pipelines du dépôt campus-iac : Enable Pipelines activé](images/atelier09-02-pipelines-active.png)
 
 **b) Objectif :** vérifier que la clé SSH de l'Atelier 05 ouvre bien Bitbucket.
 
@@ -407,6 +412,8 @@ ssh -T git@ssh.bitbucket.org
 `authenticated via ssh key.` et `You can use git to connect to Bitbucket.`
 
 </div>
+
+![Terminal lab : ssh -T git@ssh.bitbucket.org répond authenticated via ssh key](images/atelier09-03-ssh-test.png)
 
 <details class="tip" markdown>
 <summary><strong>La connexion est refusée : recréer la clé</strong></summary>
@@ -528,7 +535,9 @@ git remote add origin git@ssh.bitbucket.org:<espace>/campus-iac.git
 git push -u origin main
 ```
 
-**Navigateur (Bitbucket, dépôt `campus-iac`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul, puis devient **rouge** (1 à 2 minutes). Cliquez dessus et lisez le journal.
+![Terminal lab : commit, git remote add, puis git push -u origin main : new branch main -> main](images/atelier09-04-premier-push.png)
+
+**Navigateur (Bitbucket, dépôt `campus-iac`)** : ouvrez **Pipelines**. Le pipeline **#1** démarre seul, puis devient **rouge** (moins d'une minute : Trivy n'a rien à compiler). Cliquez dessus et lisez le journal.
 
 <details class="success" markdown>
 <summary><strong>Résultat attendu : le pipeline #1 est rouge</strong></summary>
@@ -536,6 +545,8 @@ git push -u origin main
 * La première commande (`manifests/`) passe : le backend durci n'a aucun problème grave.
 * La seconde (`terraform/`) affiche `Failures: 10 (HIGH: 9, CRITICAL: 1)`, les mêmes règles qu'à l'exercice 3 (dont `AWS-0104`), puis `exit status 1`.
 * Le step est rouge : rien de ce qui suivrait (déploiement, publication) ne serait lancé.
+
+![Pipeline #1 en rouge : trivy config manifests/ en vert, trivy config terraform/ en rouge, main.tf 10 problèmes, Failures: 10 (HIGH: 9, CRITICAL: 1)](images/atelier09-05-pipeline1-rouge.png)
 
 </details>
 
@@ -558,10 +569,14 @@ git commit -m "fix: Terraform corrige, une exception justifiee et datee"
 git push
 ```
 
+![Terminal lab : git status montre main.tf modifié et complements.tf ajouté, puis git push](images/atelier09-06-push-corrige.png)
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commandes terminées sans échec.
+
+![Pipeline #2 en vert : les deux commandes trivy config terminées avec une coche verte](images/atelier09-07-pipeline2-vert.png)
 
 </div>
 
