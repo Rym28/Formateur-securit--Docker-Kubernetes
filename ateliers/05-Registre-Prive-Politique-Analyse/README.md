@@ -395,7 +395,7 @@ jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
 # Affiche les 10 premiers composants de l'inventaire : leur nom et leur version
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
 
-# « Utilisons-nous le pilote PostgreSQL, en quelle version ? »
+# Le jour où une faille est annoncée sur le pilote PostgreSQL : sommes-nous concernés ? L'inventaire dit si le composant est là, et en quelle version
 jq -r '.components[] | select(.name == "postgresql") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
 
@@ -408,7 +408,7 @@ jq -r '.components[] | select(.name == "postgresql") | "\(.name)  \(.version)"' 
 
 * **`146`** : le nombre de composants de l'image.
 * **Le début de la liste** : le système de l'image, `alpine 3.24.4`, puis ses paquets (`busybox`, `apk-tools`…).
-* **La dernière ligne** répond à la direction : oui, l'image contient le pilote PostgreSQL, en version `42.6.0`. Il n'apparaît pas dans les 10 premiers : il est plus loin dans la liste (vers la 124e place sur 146). C'est pourquoi on le cherche par son nom plutôt qu'en lisant toute la liste.
+* **La dernière ligne** répond à la question « sommes-nous concernés ? » : oui, l'image contient le pilote PostgreSQL, en version `42.6.0`. Il suffit de comparer cette version à celles que la faille touche. Il n'apparaît pas dans les 10 premiers : il est plus loin dans la liste (vers la 124e place sur 146). C'est pourquoi on le cherche par son nom plutôt qu'en lisant toute la liste.
 
 C'est cette liste, avec ces versions exactes, que Trivy comparera aux failles connues à l'étape b).
 
