@@ -516,6 +516,9 @@ pipelines:
 **Terminal `lab`**
 
 ```bash
+# Affiche les deux lignes trivy : relisez vos quatre valeurs
+grep -n "trivy config --" bitbucket-pipelines.yml
+
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' bitbucket-pipelines.yml
 
@@ -528,6 +531,8 @@ git config user.email "<prenom>@example.com"
 git add .
 git commit -m "Analyse statique : manifests et Terraform"
 ```
+
+![Terminal lab : les deux lignes trivy config complétées (HIGH,CRITICAL, exit-code 1, manifests/ et terraform/), grep -c '???' affiche 0, puis git init et le premier commit](images/atelier09-08-pipeline-complete.png)
 
 
 <details class="tip" markdown>
@@ -563,6 +568,16 @@ git push -u origin main
 * Le step est rouge : rien de ce qui suivrait (déploiement, publication) ne serait lancé.
 
 ![Pipeline #1 en rouge : trivy config manifests/ en vert, trivy config terraform/ en rouge, main.tf 10 problèmes, Failures: 10 (HIGH: 9, CRITICAL: 1)](images/atelier09-05-pipeline1-rouge.png)
+
+![Page du pipeline #1, cinq repères : en-tête, commande manifests/ réussie, commande terraform/ en échec, tableau Report Summary, téléchargement du journal](images/atelier09-09-lire-le-pipeline.png)
+
+Comme à l'Atelier 05, on lit la page de haut en bas :
+
+* **1** : le pipeline : rouge, déclenché par votre commit sur `main`, en quelques secondes.
+* **2** : `manifests/` a une coche verte : code retour `0`, aucun problème grave dans le manifest durci.
+* **3** : `terraform/` a une croix rouge : code retour `1`, c'est ici que le pipeline s'arrête. La ligne est dépliée.
+* **4** : le tableau `Report Summary` : `main.tf`, 10 problèmes. Faites défiler le journal pour lire chaque règle (`AWS-0104`…).
+* **5** : téléchargez le journal complet, par exemple pour le joindre au ticket de l'équipe infrastructure.
 
 </details>
 
