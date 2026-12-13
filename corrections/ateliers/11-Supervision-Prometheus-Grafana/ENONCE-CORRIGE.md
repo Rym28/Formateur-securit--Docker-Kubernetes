@@ -57,6 +57,9 @@ Les journaux **racontent**, les métriques **comptent** : on repère sur un grap
 **Terminal `lab`**
 
 ```bash
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+kubectl delete namespace campus --ignore-not-found --wait=true
+
 # Déploie le Campus de départ (sans effet s'il est déjà là)
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
@@ -380,7 +383,7 @@ bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{stat
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**.
+`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**. Si le résultat est `0`, attendez 15 secondes (le temps que Prometheus relise l'API) et relancez la dernière commande.
 
 </div>
 

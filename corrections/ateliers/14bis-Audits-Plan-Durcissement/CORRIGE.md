@@ -11,7 +11,7 @@
 | :--- | :--- | :--- |
 | 1 a) enquête | le script ne fait-il que lire ? | **oui** : uniquement des `kubectl get` |
 | 3 e) mission | les trois preuves | `curl --max-time 3 http://localhost:30432` ; `kubectl run essai -n campus --image=busybox:1.36 --privileged --dry-run=server` ; `kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount` |
-| 3 f) prédiction | `FAIL` restants | un seul, `1.2.26` (sans objet avec SQLite) ; `1.2.30` passe en `PASS` ; le `SCORE` monte |
+| 3 f) prédiction | `FAIL` restants | deux : `1.2.26` (sans objet avec SQLite) et `4.2.4` (read-only-port, pour le plan) ; `1.2.30` passe en `PASS` ; le `SCORE` monte |
 
 > *À dire (1 a) :* « Avant de lancer un script d'audit, on vérifie ce qu'il fait. Un auditeur qui casse le cluster qu'il mesure, ça arrive. »
 
@@ -26,12 +26,12 @@ bash lancer-kube-bench.sh cis-avant.txt
 grep "^\[FAIL\]" cis-avant.txt
 grep -A6 "^1.2.30" cis-avant.txt
 kubectl get nodes
-curl -sI https://update.k3s.io/v1-release/channels/v1.37 | grep -i location
-curl -sI https://update.k3s.io/v1-release/channels/stable | grep -i location
+curl -s -o /dev/null -w '%{redirect_url}\n' https://update.k3s.io/v1-release/channels/v1.37
+curl -s -o /dev/null -w '%{redirect_url}\n' https://update.k3s.io/v1-release/channels/stable
 cat trivy-campus.txt
 ```
 
-Résultat : une liste de contrôles `✔` ou `✘`, des indicateurs, puis une ligne `SCORE : …` ; deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier ; `v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (le 12/12/2026 : `v1.37.3` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
+Résultat : une liste de contrôles `✔` ou `✘`, des indicateurs, puis une ligne `SCORE : …` ; trois `FAIL` (`1.2.26`, `1.2.30`, `4.2.4`). `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier ; `v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (le 12/12/2026 : `v1.37.3` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
 
 Réponses :
 1. Comparer `kubectl get nodes` au canal `stable` : viser au plus une version mineure de retard et les correctifs du mois.
@@ -84,7 +84,7 @@ grep "^\[FAIL\]" cis-apres.txt
 bash etat-securite.sh | tee etat-apres.txt
 ```
 
-Résultat : `HTTP/1.1 200 OK` ; `HTTP/1.1 200 OK` ; un seul `FAIL` reste, `1.2.26` (sans objet avec SQLite) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
+Résultat : `HTTP/1.1 200 OK` ; `HTTP/1.1 200 OK` ; deux `FAIL` restent, `1.2.26` (sans objet avec SQLite) et `4.2.4` (read-only-port, à mettre dans le plan) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
 
 ---
 
@@ -109,7 +109,7 @@ Réponses :
 ### Valeurs mesurées (lab du 11/12/2026)
 
 * `etat-securite.sh` : 4/11 au départ, 7/11 après les quick wins.
-* kube-bench `k3s-cis-1.11` : 2 FAIL (1.2.26 sans objet en SQLite, 1.2.30 corrigé), 33 WARN.
+* kube-bench : 3 FAIL au départ (1.2.26 sans objet en SQLite, 1.2.30 corrigé dans l'atelier, 4.2.4 read-only-port du kubelet, à proposer dans le plan avec `kubelet-arg: read-only-port=0`), mesuré sur k3s v1.37.3 le 13/12/2026.
 * `trivy k8s` : backend 10 C / 48 H, frontend 3 C / 75 H, postgres 1 C / 25 H.
 * k3s v1.37.3 installé, à jour le 12/12/2026 (branche 1.37 et `stable` : v1.37.3). Discussion : une branche est maintenue environ un an ; la version vieillit dès la fin de la formation (veille, montée planifiée).
 

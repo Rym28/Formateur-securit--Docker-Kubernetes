@@ -55,6 +55,9 @@ Un établissement voisin a été piraté cette semaine : une base de données ou
 **Terminal `lab`**
 
 ```bash
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+kubectl delete namespace campus --ignore-not-found --wait=true
+
 # Déploie le Campus dans son état de départ (non sécurisé)
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 

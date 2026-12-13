@@ -31,7 +31,7 @@ Réponses (a, lire le Dockerfile et les mesures) :
    > *À dire :* « Pas de USER, c'est root. Une seule ligne aurait suffi à réduire les dégâts d'une intrusion. »
 3. De l'image de base `python:3` (une Debian complète), plus `gcc` et `curl`, plus tout le dossier copié par `COPY . .`.
    > *À dire :* « On a emporté toute la maison pour une application de quelques lignes. Chaque kilo en trop, ce sont des failles en plus. »
-4. Ouverte. Bonnes réponses : la version non fixée de l'image (`DL3006`/`DL3007`), les paquets installés sans `--no-install-recommends` (`DL3015`), la commande `CMD` en forme shell (`DL3025`).
+4. Ouverte. hadolint affiche `DL3008` (paquets apt sans version), `DL3009` (listes apt gardées), `DL3015` (paquets superflus, sans `--no-install-recommends`), `DL3042` (cache pip gardé) et `DL3025` (`CMD` en forme texte). Bonnes réponses : `DL3015` (moins de paquets, moins de failles) ou `DL3008` (versions non maîtrisées). hadolint ne voit pas `FROM python:3` : `3` est bien un tag, mais très large.
    > *À dire :* « hadolint relit l'écriture : il ne trouve pas les failles, mais les mauvaises habitudes qui les font entrer. »
 
 Enquête (b) : les trois commandes attendues sont `docker inspect atelier04/app:avant | grep API_KEY`, `docker run --rm atelier04/app:avant cat /app/.env`, puis `docker history atelier04/app:avant` (on y voit le `rm`) et `bash chercher-jeton.sh`. À la restitution, demandez qui avait **prédit** les trois emplacements.

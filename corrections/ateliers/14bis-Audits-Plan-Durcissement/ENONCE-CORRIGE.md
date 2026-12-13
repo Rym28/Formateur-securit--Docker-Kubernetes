@@ -58,6 +58,9 @@ Fin de la formation. L'équipe de l'Université Horizon repart avec des dizaines
 **Terminal `lab`**
 
 ```bash
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+kubectl delete namespace campus --ignore-not-found --wait=true
+
 # Déploie le Campus de départ
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
@@ -154,7 +157,7 @@ grep -A6 "^1.2.30" cis-avant.txt
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd. Sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier.
+trois `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans objet ici : la base de ce k3s est SQLite, pas etcd ; sur un k3s à plusieurs serveurs avec etcd embarqué, il faut le vérifier. `4.2.4` (`--read-only-port` du kubelet) : k3s ne passe pas cette option, kube-bench ne peut donc pas la vérifier ; c'est un bon candidat pour votre plan (`kubelet-arg: read-only-port=0`).
 
 </div>
 
@@ -166,11 +169,11 @@ deux `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans obj
 # Affiche la version de k3s installée (colonne VERSION)
 kubectl get nodes
 
-# Affiche la dernière version de la branche 1.37 (elle termine le lien « location »)
-curl -sI https://update.k3s.io/v1-release/channels/v1.37 | grep -i location
+# Affiche la dernière version de la branche 1.37 (elle termine le lien affiché)
+curl -s -o /dev/null -w '%{redirect_url}\n' https://update.k3s.io/v1-release/channels/v1.37
 
 # Affiche la dernière version stable de k3s
-curl -sI https://update.k3s.io/v1-release/channels/stable | grep -i location
+curl -s -o /dev/null -w '%{redirect_url}\n' https://update.k3s.io/v1-release/channels/stable
 
 # Affiche le résultat du scan des images (vide : pas fini, relancez dans une minute)
 cat trivy-campus.txt
@@ -179,7 +182,7 @@ cat trivy-campus.txt
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (le 12/12/2026 : `v1.37.3` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
+`v1.37.3+k3s…` dans la colonne `VERSION` ; deux liens qui se terminent par la dernière version publiée (mesuré le 13/12/2026 : `…/releases/tag/v1.37.3+k3s1` pour les deux) ; enfin un tableau des failles `HIGH` et `CRITICAL` par image.
 
 </div>
 
@@ -494,7 +497,7 @@ bash etat-securite.sh | tee etat-apres.txt
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-un seul `FAIL` reste, `1.2.26` (sans objet avec SQLite) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
+deux `FAIL` restent, `1.2.26` (sans objet avec SQLite) et `4.2.4` (à mettre dans votre plan) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
 
 </div>
 

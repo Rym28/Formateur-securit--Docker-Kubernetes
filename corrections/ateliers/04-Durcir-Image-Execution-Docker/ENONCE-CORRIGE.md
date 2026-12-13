@@ -127,7 +127,7 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 * Question 1 : le tableau « Contexte Métier », en haut de l'énoncé, donne des pistes. Pour chaque ligne, demandez-vous : « qu'est-ce qu'un attaquant y gagne ? ».
 * Question 2 : une seule instruction change l'utilisateur dans un Dockerfile (cours, « Pas 3 · Lire un Dockerfile »). Est-elle présente ?
 * Question 3 : regardez la ligne `FROM`, puis la ligne `apt-get install` (cours, « Réduire la surface d'attaque : image minimale »).
-* Question 4 : chaque remarque hadolint a un code (`DL…`) et une phrase. Choisissez celle qui laisse entrer le plus de failles ou de droits, et dites pourquoi.
+* Question 4 : chaque remarque hadolint a un code (`DL…`) et une phrase (cours, « Construire sans fuite »). Choisissez celle qui laisse entrer le plus de failles, et dites pourquoi.
 
 </details>
 

@@ -409,6 +409,8 @@ campus-backend   3/3     …   regaieg/campus:backend-1.0.0
 
 `maxUnavailable: 0` (dans `3-backend.yaml`) garde les anciens Pods tant que le nouveau n'est pas prêt : la mauvaise image n'a rien cassé.
 
+Avant `rolled back`, kubectl peut afficher `Warning: resource deployments/campus-backend was previously managed with 'kubectl apply'` : sans gravité, le retour arrière a bien eu lieu.
+
 </details>
 
 <div class="admonition question" markdown>
@@ -503,7 +505,7 @@ kubectl get ___ campus-backend -n campus-dev
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière.
+un Service `ClusterIP` en `10.43.x.x`, et 3 adresses `10.42.0.x:8080` derrière. La ligne `Warning: v1 Endpoints is deprecated` est sans gravité : la commande fonctionne toujours.
 
 </div>
 

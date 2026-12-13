@@ -427,7 +427,7 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`denied the request: [tag-obligatoire] … le tag 'latest' est interdit`, puis `… n'a pas de tag`, puis `pod/t3 created (server dry run)`.
+`denied the request: [tag-obligatoire] … le tag 'latest' est interdit`, puis `… n'a pas de tag`, puis `pod/t3 created (server dry run)`. Avant chaque réponse, une ligne `Warning: would violate PodSecurity "restricted:latest"` peut s'afficher : la production **avertit** au profil strict, sans bloquer (votre modèle).
 
 </div>
 

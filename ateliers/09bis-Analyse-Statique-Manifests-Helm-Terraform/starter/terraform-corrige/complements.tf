@@ -1,4 +1,4 @@
-# Atelier 10, exercice 3 : à copier dans terraform/ avec main.tf.
+# Atelier 09, exercice 3 : à copier dans terraform/ avec main.tf.
 # Terraform lit ensemble tous les fichiers .tf d'un même dossier.
 
 variable "ip_admin" {

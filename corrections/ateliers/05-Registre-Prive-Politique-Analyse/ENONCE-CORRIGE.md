@@ -61,6 +61,9 @@ Le backend Spring Boot du Campus est construit par un Dockerfile minimal : JRE c
 **Terminal `lab`**
 
 ```bash
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+kubectl delete namespace campus --ignore-not-found --wait=true
+
 # Déploie le Campus de départ
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
@@ -191,12 +194,19 @@ cd ~/atelier05
 # Affiche les différences entre l'ancien et le nouveau Dockerfile
 diff backend/Dockerfile.avant backend/Dockerfile
 
-# Relit l'ancien Dockerfile : des remarques
+# Relit l'ancien Dockerfile (aucune sortie = aucune remarque)
 hadolint backend/Dockerfile.avant
 
-# Relit le nouveau : aucune sortie = aucune remarque
+# Relit le nouveau
 hadolint backend/Dockerfile
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+le `diff` montre l'image d'exécution alpine, `apk upgrade`, l'utilisateur `10001` et `HEALTHCHECK`. Puis hadolint n'affiche **rien**, ni pour l'ancien ni pour le nouveau : l'ancien Dockerfile est **bien écrit**, mais pas sûr. hadolint relit l'**écriture** (versions, cache, forme des commandes) ; il ne signale ni l'absence de `USER`, ni une image d'exécution trop complète. Pour la sécurité, il faut aussi lire le Dockerfile, et scanner l'image.
+
+</div>
 
 **c) Objectif :** connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
 

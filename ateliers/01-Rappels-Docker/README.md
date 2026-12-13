@@ -187,7 +187,7 @@ docker rm ping
 # À compléter : lance Nginx et publie son port 80 sur le port 8080 de la machine
 docker run -d --name web -p ___:___ nginx:1.27-alpine
 
-# Teste la page d'accueil
+# Teste la page d'accueil (rien ? Nginx démarre encore : attendez 2 secondes et relancez)
 curl -s localhost:8080 | grep title
 
 # Montre l'adresse d'écoute du port 8080

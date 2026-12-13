@@ -51,6 +51,9 @@ Vendredi, l'équipe de l'Université Horizon découvre un `ClusterRoleBinding` q
 **Terminal `lab`**
 
 ```bash
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+kubectl delete namespace campus --ignore-not-found --wait=true
+
 # Déploie le Campus de départ
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 

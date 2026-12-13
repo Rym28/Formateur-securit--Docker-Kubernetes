@@ -578,7 +578,7 @@ bash scripts/tester.sh pirate campus-postgres 5432
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`200`, puis `fermé` deux fois.
+`200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
 
 </div>
 

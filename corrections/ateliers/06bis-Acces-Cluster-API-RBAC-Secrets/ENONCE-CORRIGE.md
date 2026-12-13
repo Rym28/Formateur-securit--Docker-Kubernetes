@@ -59,6 +59,9 @@ Lundi matin, l'hébergeur de l'Université Horizon signale 4 000 tentatives de c
 **Terminal `lab`**
 
 ```bash
+# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe)
+kubectl delete namespace campus --ignore-not-found --wait=true
+
 # Déploie le Campus de départ
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
@@ -335,7 +338,7 @@ curl -s -i localhost:30080/api/dashboard | head -1
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`No such file or directory`, `no`, aucune ligne pour le test 3, puis `HTTP/1.1 200`.
+`No such file or directory`, `no`, aucune ligne pour le test 3, puis `HTTP/1.1 200`. Un `504` juste après la mise à jour ? Le nouveau backend démarre encore : attendez 20 secondes et relancez le test 4.
 
 </div>
 
