@@ -94,7 +94,7 @@ kubectl apply -f manifests/pod-evasion.yaml
 kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
 ```
 
-**b) Objectif :** prouver qu'avec ce pod, on sort du conteneur : entrer dans le nœud, et voir qui l'on est.
+**b) Objectif :** prouver qu'avec ce pod, on sort du conteneur : entrer dans le nœud, voir qui l'on est, et trouver la clé d'administration du cluster.
 
 **Terminal `lab`**
 

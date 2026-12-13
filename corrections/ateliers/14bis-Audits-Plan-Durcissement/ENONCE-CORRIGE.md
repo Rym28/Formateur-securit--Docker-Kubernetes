@@ -24,7 +24,7 @@ Mêmes objectifs que l'Atelier 14, mais **vous trouvez vous-même** les commande
 * Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.
 * Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
-* **L'exercice 4 est à vous** : vous écrivez le livrable `~/livrables/PLAN-DURCISSEMENT.md`. Il s'appuie sur vos livrables précédents (`RISQUES.md`, politique d'analyse, modèle RBAC, chaîne de contrôle).
+* **L'exercice 4 est à vous** : vous écrivez le livrable `~/livrables/PLAN-DURCISSEMENT.md`. Il s'appuie sur vos livrables précédents (registre des risques `RISQUES.xlsx` ou `RISQUES.md`, politique d'analyse, modèle RBAC, chaîne de contrôle).
 * L'exercice 2 **redémarre k3s** une fois.
 
 </div>
@@ -163,7 +163,7 @@ trois `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans ob
 
 ![Terminal lab : état de sécurité de départ (écarts marqués d'une croix) et trois FAIL de kube-bench](images/atelier14-01-etat-depart-cis.png)
 
-**c) Objectif :** mesurer le retard de version de k3s, puis lire le scan des images.
+**c) Objectif :** mesurer le retard de version de k3s, lire le scan des images, puis noter ces mesures dans le plan.
 
 **Terminal `lab`**
 
@@ -519,11 +519,13 @@ deux `FAIL` restent, `1.2.26` (sans objet avec SQLite) et `4.2.4` (à mettre dan
 
 </div>
 
+**Objectif :** écrire votre plan de durcissement : des risques vérifiés, des actions en trois vagues, chacune avec un responsable et une preuve.
+
 **À faire :** remplissez `~/livrables/PLAN-DURCISSEMENT.md` pour **votre** environnement (k3s, Bitbucket, serveurs Docker), dans cet ordre.
 
 | Partie | Temps | Ce qu'on attend |
 | :--- | :---: | :--- |
-| 2. Risques prioritaires | 6 min | 5 à 8 risques tirés de `RISQUES.md`, **vérifiés pour votre production** ; au moins un pour k3s, un pour Bitbucket, un pour Docker |
+| 2. Risques prioritaires | 6 min | 5 à 8 risques tirés de votre registre (`RISQUES.xlsx` ou `RISQUES.md`), **vérifiés pour votre production** ; au moins un pour k3s, un pour Bitbucket, un pour Docker |
 | 3. Vague 1 (J+7) | 10 min | 3 à 5 actions de moins d'une demi-journée, chacune avec **une** personne et **une commande de preuve** |
 | 3. Vagues 2 et 3 (J+30, J+90) | 5 min | l'action, le responsable, la preuve |
 | 3. Retour arrière, risques acceptés | 3 min | pour l'action la plus risquée ; au moins un risque accepté, daté |
@@ -539,7 +541,7 @@ Pour ordonner les vagues :
 
 | Module | Où trouver vos idées d'actions |
 | :--- | :--- |
-| 1. Risques | `RISQUES.md` |
+| 1. Risques | `RISQUES.xlsx` (ou `RISQUES.md`) |
 | 2. Images et registres | Ateliers 04 et 05, `POLITIQUE-ANALYSE-IMAGES.md` |
 | 3. Cluster | Ateliers 06 à 08, `MODELE-RBAC-NETPOL.md` |
 | 4. Pipeline et supervision | Ateliers 09 à 13, `CHAINE-CONTROLE.md` |
