@@ -416,12 +416,9 @@ jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
 
 # Affiche les 10 premiers composants de l'inventaire : leur nom et leur version
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
-
-# Affiche les 10 derniers composants
-jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | tail -10
 ```
 
-`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `.components | length` compte les composants ; `head -10` et `tail -10` gardent le début et la fin de la liste.
+`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `.components | length` compte les composants ; `head -10` garde le début de la liste.
 
 Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.
 

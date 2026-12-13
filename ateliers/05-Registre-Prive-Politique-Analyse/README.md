@@ -395,24 +395,20 @@ jq '.components | length' ~/livrables/sbom-backend-1.1.0.cdx.json
 # Affiche les 10 premiers composants de l'inventaire : leur nom et leur version
 jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | head -10
 
-# Affiche les 10 derniers composants
-jq -r '.components[] | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json | tail -10
-
 # « Utilisons-nous le pilote PostgreSQL, en quelle version ? »
 jq -r '.components[] | select(.name == "postgresql") | "\(.name)  \(.version)"' ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
 
-`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `.components | length` compte les composants ; `head -10` et `tail -10` gardent le début et la fin de la liste. Enfin, `select(.name == "postgresql")` ne garde que le composant qui s'appelle `postgresql`.
+`jq` lit le fichier JSON de l'inventaire : `.components[]` prend les composants un par un, et `"\(.name)  \(.version)"` écrit le nom et la version de chacun ; `-r` écrit le texte sans guillemets. `.components | length` compte les composants ; `head -10` garde le début de la liste. Enfin, `select(.name == "postgresql")` ne garde que le composant qui s'appelle `postgresql`.
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-![Terminal lab : trivy n'affiche rien ; jq compte 146 composants ; le début de l'inventaire montre le système alpine 3.24.4 et ses paquets (acl-libs, busybox…), la fin montre les bibliothèques Java de l'application (spring-core 6.1.5, spring-web 6.1.5, snakeyaml 2.2…) ; la dernière commande affiche postgresql 42.6.0](images/atelier05-25-inventaire.png)
+![Terminal lab : trivy n'affiche rien ; jq compte 146 composants ; le début de l'inventaire montre le système alpine 3.24.4 et ses paquets (acl-libs, busybox…) ; la dernière commande affiche postgresql 42.6.0](images/atelier05-25-inventaire.png)
 
 * **`146`** : le nombre de composants de l'image.
 * **Le début de la liste** : le système de l'image, `alpine 3.24.4`, puis ses paquets (`busybox`, `apk-tools`…).
-* **La fin de la liste** : les bibliothèques Java de l'application, rangées dans `app.jar` (`spring-core 6.1.5`, `spring-web 6.1.5`…).
-* **La dernière ligne** répond à la direction : oui, l'image contient le pilote PostgreSQL, en version `42.6.0`. Il n'apparaît ni dans les 10 premiers, ni dans les 10 derniers : il est au milieu de la liste (vers la 124e place sur 146). C'est pourquoi on le cherche par son nom plutôt qu'en lisant toute la liste.
+* **La dernière ligne** répond à la direction : oui, l'image contient le pilote PostgreSQL, en version `42.6.0`. Il n'apparaît pas dans les 10 premiers : il est plus loin dans la liste (vers la 124e place sur 146). C'est pourquoi on le cherche par son nom plutôt qu'en lisant toute la liste.
 
 C'est cette liste, avec ces versions exactes, que Trivy comparera aux failles connues à l'étape b).
 
