@@ -145,6 +145,8 @@ trois `FAIL`. `1.2.30`, que vous corrigerez. `1.2.26` (`--etcd-cafile`), sans ob
 
 </div>
 
+![Terminal lab : état de sécurité de départ (écarts marqués d'une croix) et trois FAIL de kube-bench](images/atelier14-01-etat-depart-cis.png)
+
 **c) Objectif :** mesurer le retard de version de k3s, puis lire le scan des images.
 
 **Terminal `lab`**
@@ -480,6 +482,8 @@ bash etat-securite.sh | tee etat-apres.txt
 deux `FAIL` restent, `1.2.26` (sans objet avec SQLite) et `4.2.4` (à mettre dans votre plan) ; `1.2.30` est passé en `PASS`. Le `SCORE` de `etat-securite.sh` monte.
 
 </div>
+
+![Terminal lab : après les quick wins, le site répond, la base n'est plus exposée, le pod privilégié est refusé, plus de jeton monté, deux FAIL restants](images/atelier14-02-apres-quick-wins.png)
 
 **À faire :** reportez les mesures d'arrivée dans la partie 1 du plan (`micro ~/livrables/PLAN-DURCISSEMENT.md`).
 

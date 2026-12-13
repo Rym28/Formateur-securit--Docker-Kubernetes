@@ -1,9 +1,8 @@
-# Énoncé corrigé — Atelier 05 : Durcir le Dockerfile du backend et définir une politique d'analyse d'images
+# Énoncé corrigé — Atelier 05 : Valider l'image et la déployer : registre privé, analyse, pipeline et politique
 
 > **Confidentiel formateur** : énoncé du stagiaire avec chaque trou `___` et chaque `???` remplis. Ne jamais publier. Fichiers complets dans `solutions/`.
 
 ### Objectifs Pédagogiques :
-* **Durcir** le Dockerfile du vrai backend du Campus et **mesurer** le gain.
 * **Montrer** pourquoi un registre sans mot de passe est dangereux, puis **monter** un registre privé, déclaré à k3s.
 * **Poser** une barrière d'analyse qui bloque une image vulnérable, et **produire** son inventaire (SBOM).
 * **Intégrer** ce scan d'image dans un vrai pipeline Bitbucket : il tourne seul à chaque push, et refuse l'image.
@@ -20,7 +19,7 @@
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
 * Le livrable `~/livrables/POLITIQUE-ANALYSE-IMAGES.md` est rédigé par vous.
 * Le registre écoute sur `127.0.0.1` seulement, sans TLS : acceptable pour un lab. **En production, TLS est obligatoire.**
-* **À créer avant l'atelier, pour l'exercice 4 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel. Le même compte servira jusqu'à la fin de la formation.
+* **À créer avant l'atelier, pour l'exercice 3 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel. Le même compte servira jusqu'à la fin de la formation.
 
 </div>
 
@@ -35,12 +34,15 @@ Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la se
 
 ## Contexte Métier
 
-Le backend Spring Boot du Campus est construit par un Dockerfile minimal : JRE complet, root, aucun contrôle. Un collègue propose « un petit registre interne, sans mot de passe, c'est plus simple ». La direction demande une règle écrite : **quelle image a le droit d'aller en production ?**
+À l'Atelier 04, vous avez durci le Dockerfile du backend Spring Boot du Campus et construit l'image `campus/backend:1.1.0`. Reste à la **valider** avant de la **déployer**. Un collègue propose « un petit registre interne, sans mot de passe, c'est plus simple ». La direction demande une règle écrite : **quelle image a le droit d'aller en production ?**
 
 ```text
- Dockerfile ──► hadolint ──► build ──► trivy (barrière) ──► registre privé ──► k3s
-                                         │ refus si HIGH/CRITICAL            (mot de passe)
-                                         └──► SBOM (inventaire)
+ Atelier 04 : Dockerfile durci ──► build ──► image campus/backend:1.1.0
+ Atelier 05 :                                    │
+                                                 ▼
+            trivy (barrière) ──► registre privé ──► déploiement k3s
+            │ refus si HIGH/CRITICAL   (mot de passe)
+            └──► SBOM (inventaire)
 
  puis la même barrière, automatique :   git push ──► Bitbucket Pipelines ──► build ──► trivy
 ```
@@ -64,15 +66,12 @@ kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 mkdir -p ~/atelier05 ~/livrables
 ```
 
-**b) Objectif :** récupérer le code du backend, les fichiers de l'atelier et le modèle du livrable (sans écraser une version déjà commencée).
+**b) Objectif :** récupérer les fichiers de l'atelier et le modèle du livrable (sans écraser une version déjà commencée), et vérifier que l'image durcie du backend, construite à l'Atelier 04, est là.
 
 **Terminal `lab`**
 
 ```bash
-# Copie le code du backend
-cp -r ~/formation/campus-app/backend ~/atelier05/
-
-# Copie les fichiers de l'atelier (Dockerfile durci, scripts, modèles)
+# Copie les fichiers de l'atelier (scripts, modèles)
 cp ~/formation/ateliers/05-Registre-Prive-Politique-Analyse/starter/* ~/atelier05/
 
 # Copie le modèle du livrable, sauf s'il existe déjà
@@ -81,198 +80,20 @@ cp --update=none ~/atelier05/POLITIQUE-ANALYSE-IMAGES.md ~/livrables/
 # Se place dans le dossier de l'atelier
 cd ~/atelier05
 
-# Affiche le Dockerfile actuel du backend
-cat backend/Dockerfile
+# Vérifie que l'image durcie du backend (Atelier 04, exercice 3) est bien là
+docker images campus/backend:1.1.0
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimale.
+une ligne `campus/backend   1.1.0   …`. Aucune ligne ? Reconstruisez l'image à partir du dossier gardé à l'Atelier 04 (3 à 5 minutes) : `docker build -t campus/backend:1.1.0 ~/backend-durci/backend`.
 
 </div>
 
 ---
 
-## Exercice 1 : Durcir le Dockerfile du backend
-
-<div class="admonition abstract" markdown>
-<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
-
-* Le durcissement corrige les failles du **système** de l'image ; celles des **bibliothèques** demandent une mise à jour du code.
-
-</div>
-
-**a) Objectif :** compléter le Dockerfile durci du backend, l'installer à la place de l'ancien, puis lancer la construction (3 à 5 minutes).
-
-Le Dockerfile durci est presque complet. Dans sa seconde étape, deux valeurs sont à écrire :
-
-**1. Ouvrir le fichier**
-
-**Terminal `lab`**
-
-```bash
-# Ouvre le fichier dans l'éditeur micro
-micro Dockerfile.durci
-```
-
-**2. Compléter le fichier**
-
-**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
-
-| Ligne | Remplacez `???` par |
-| :--- | :--- |
-| `COPY --from=???` | le nom donné à l'étape de **construction** avec `AS`, en tête du fichier |
-| `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` juste au-dessus (numéros `UID:GID`) |
-
-<details class="tip" markdown>
-<summary><strong>Indice : le squelette du fichier</strong></summary>
-
-```dockerfile
-# --- Étape 2 : exécution (un JRE minimal, le JAR, rien d'autre) ---
-FROM eclipse-temurin:21-jre-alpine
-# Correctifs publiés depuis la sortie de l'image de base, puis un utilisateur dédié
-RUN apk upgrade --no-cache \
- && addgroup -S -g 10001 campus && adduser -S -D -H -u 10001 -G campus campus
-WORKDIR /app
-# Le JAR appartient à root : l'application peut le lire, pas le modifier
-COPY --from=build /workspace/target/campus-backend-0.0.1-SNAPSHOT.jar /app/app.jar
-USER 10001:10001
-EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
-  CMD wget -q -O- http://127.0.0.1:8080/actuator/health/liveness || exit 1
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
-```
-
-</details>
-
-**3. Appliquer et vérifier**
-
-**Terminal `lab`**
-
-```bash
-# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
-grep -c '???' Dockerfile.durci
-
-# Renomme l'ancien Dockerfile, pour comparer
-mv backend/Dockerfile backend/Dockerfile.avant
-
-# Installe le Dockerfile durci
-cp Dockerfile.durci backend/Dockerfile
-
-# Installe le .dockerignore (ce qui n'entre pas dans l'image)
-cp dockerignore.durci backend/.dockerignore
-
-# Construit l'image durcie
-docker build -t campus/backend:1.1.0 backend
-```
-
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Multi-étapes : la première étape porte un nom (`FROM … AS nom`) ; la seconde y reprend le JAR avec `COPY --from=nom`.
-* `USER` attend `UID:GID` : lisez les options `-u` et `-g` de `addgroup` et `adduser`. Vous avez fait la même chose à l'Atelier 04.
-
-</details>
-
-**b) Objectif :** pendant la construction, dans le **second** terminal, mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
-
-**Terminal `lab`** (second terminal)
-
-```bash
-# Se place dans le dossier de l'atelier
-cd ~/atelier05
-
-# Affiche les différences entre l'ancien et le nouveau Dockerfile
-diff backend/Dockerfile.avant backend/Dockerfile
-
-# Relit l'ancien Dockerfile (aucune sortie = aucune remarque)
-hadolint backend/Dockerfile.avant
-
-# Relit le nouveau
-hadolint backend/Dockerfile
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-le `diff` montre l'image d'exécution alpine, `apk upgrade`, l'utilisateur `10001` et `HEALTHCHECK`. Puis hadolint n'affiche **rien**, ni pour l'ancien ni pour le nouveau : l'ancien Dockerfile est **bien écrit**, mais pas sûr. hadolint relit l'**écriture** (versions, cache, forme des commandes) ; il ne signale ni l'absence de `USER`, ni une image d'exécution trop complète. Pour la sécurité, il faut aussi lire le Dockerfile, et scanner l'image.
-
-</div>
-
-**c) Objectif :** connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
-
-**Terminal `lab`** (second terminal)
-
-```bash
-# Affiche l'utilisateur de l'image actuelle
-docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
-
-# Affiche sa taille
-docker images regaieg/campus:backend-1.0.0
-```
-
-Notez l'utilisateur et la taille : vous les comparerez à la nouvelle image.
-
-**d) Objectif :** vérifier la nouvelle image : utilisateur non root, et JAR non modifiable.
-
-**Terminal `lab`**
-
-```bash
-# Affiche l'utilisateur de la nouvelle image
-docker run --rm --entrypoint id campus/backend:1.1.0
-
-# Essaie de modifier le JAR de l'application
-docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
-
-</div>
-
-**e) Objectif :** mesurer le gain en failles graves corrigeables, dans le **système** (`os`) puis dans les **bibliothèques** (`library`), avant puis après.
-
-**Terminal `lab`**
-
-```bash
-# Affiche le script (il est commenté)
-cat compter-failles.sh
-
-# Compte les failles de l'image actuelle
-bash compter-failles.sh regaieg/campus:backend-1.0.0
-
-# Compte les failles de la nouvelle image
-bash compter-failles.sh campus/backend:1.1.0
-```
-
-<details class="success" markdown>
-<summary><strong>Résultat attendu</strong></summary>
-
-```text
-regaieg/campus:backend-1.0.0 os : 9
-regaieg/campus:backend-1.0.0 library : 49
-campus/backend:1.1.0 os : 0
-campus/backend:1.1.0 library : 45
-```
-
-Les nombres changent avec la base de Trivy. Le système est propre ; les bibliothèques ne bougent presque pas.
-
-</details>
-
-<div class="admonition question" markdown>
-<p class="admonition-title"><strong>À vous de répondre</strong></p>
-
-1. Pourquoi le durcissement du Dockerfile ne change-t-il presque rien aux failles des bibliothèques ? Qui doit les corriger ?
-
-</div>
-
----
-
-## Exercice 2 : Un registre privé, avec mot de passe
+## Exercice 1 : Un registre privé, avec mot de passe
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -503,7 +324,7 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 
 ---
 
-## Exercice 3 : Une barrière d'analyse et un inventaire
+## Exercice 2 : Une barrière d'analyse et un inventaire
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -581,7 +402,7 @@ des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est 
 
 ---
 
-## Exercice 4 : Votre premier pipeline : le scan d'image devient automatique
+## Exercice 3 : Votre premier pipeline : le scan d'image devient automatique
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -650,7 +471,7 @@ cat ~/.ssh/bitbucket.pub
 
 **d) Objectif :** préparer le dépôt : le code du backend avec son Dockerfile **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
 
-Le pipeline reprend votre barrière de l'exercice 3, coupée en deux : d'abord le **système** de l'image, puis les **bibliothèques**. Trois valeurs sont à écrire :
+Le pipeline reprend votre barrière de l'exercice 2, coupée en deux : d'abord le **système** de l'image, puis les **bibliothèques**. Trois valeurs sont à écrire :
 
 **Terminal `lab`**
 
@@ -679,9 +500,9 @@ micro bitbucket-pipelines.yml
 
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
-| `--severity ???` (barrière 1) | les deux niveaux de gravité qui bloquent, comme à l'exercice 3 |
+| `--severity ???` (barrière 1) | les deux niveaux de gravité qui bloquent, comme à l'exercice 2 |
 | `--exit-code ???` (barrière 1) | le code qui rend le pipeline **rouge** quand Trivy trouve une faille |
-| `--pkg-types ???` (barrière 2) | le type de paquets des bibliothèques, vu à l'exercice 1 e) |
+| `--pkg-types ???` (barrière 2) | le type de paquets des bibliothèques, vu à l'Atelier 04, exercice 3 f) |
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -738,8 +559,8 @@ git commit -m "Backend et pipeline : scan de l'image"
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 3.
-* Le script `compter-failles.sh` de l'exercice 1 e) compte les failles par type de paquets : relisez-le.
+* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 2.
+* Le script `compter-failles.sh` de l'Atelier 04, exercice 3 f) compte les failles par type de paquets : relisez-le.
 * Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
 
 </details>
@@ -771,14 +592,14 @@ Les nombres changent avec la base de Trivy.
 
 ### Étape 3 : Pousser le Dockerfile durci : la barrière 1 passe
 
-**f) Objectif :** remplacer le Dockerfile par votre version durcie de l'exercice 1, pousser, et voir jusqu'où va le pipeline **#2**.
+**f) Objectif :** remplacer le Dockerfile par votre version durcie de l'Atelier 04, exercice 3, pousser, et voir jusqu'où va le pipeline **#2**.
 
 **Terminal `lab`**
 
 ```bash
 # Remplace le Dockerfile et le .dockerignore par vos versions durcies
-cp ~/atelier05/backend/Dockerfile backend/Dockerfile
-cp ~/atelier05/backend/.dockerignore backend/.dockerignore
+cp ~/backend-durci/backend/Dockerfile backend/Dockerfile
+cp ~/backend-durci/backend/.dockerignore backend/.dockerignore
 
 # Affiche ce qui va être enregistré
 git status --short
@@ -795,7 +616,7 @@ git push
 * La barrière 1 n'affiche aucune faille du système : le Dockerfile durci a fait son travail.
 * La barrière 2 affiche les failles des **bibliothèques** Java (`Total: 45 (HIGH: 35, CRITICAL: 10)` le jour du test), puis `exit status 1`. Le pipeline reste **rouge**.
 
-C'est le même refus qu'à l'exercice 3, mais il est maintenant **automatique** : aucune image vulnérable ne peut passer sans que quelqu'un le voie.
+C'est le même refus qu'à l'exercice 2, mais il est maintenant **automatique** : aucune image vulnérable ne peut passer sans que quelqu'un le voie.
 
 </details>
 
@@ -811,15 +632,15 @@ C'est le même refus qu'à l'exercice 3, mais il est maintenant **automatique** 
 <details class="tip" markdown>
 <summary><strong>Indice pour répondre</strong></summary>
 
-* Question 1 : relisez l'exercice 3 a) : sans `--exit-code`, que renvoie Trivy, même avec des failles ? (cours, « Barrière de sécurité CI/CD »).
-* Question 2 : relisez la partie « Exceptions » de votre politique (`trivyignore.exemple`) : comment accepte-t-on une faille sans baisser le seuil ? Et qui corrige les bibliothèques (question de l'exercice 1 e) ?
+* Question 1 : relisez l'exercice 2 a) : sans `--exit-code`, que renvoie Trivy, même avec des failles ? (cours, « Barrière de sécurité CI/CD »).
+* Question 2 : relisez la partie « Exceptions » de votre politique (`trivyignore.exemple`) : comment accepte-t-on une faille sans baisser le seuil ? Et qui corrige les bibliothèques (question de l'Atelier 04, exercice 3 f) ?
 * Question 3 : regardez le journal du pipeline #1, puis du #2 : la barrière qui échoue n'est pas la même. Qui doit agir dans chaque cas ?
 
 </details>
 
 ---
 
-## Exercice 5 : Rédiger la politique d'analyse d'images
+## Exercice 4 : Rédiger la politique d'analyse d'images
 
 **À faire :** complétez le livrable pour **votre** équipe. Ouvrez-le avec la commande ci-dessous. Appuyez-vous sur ce que vous venez de faire.
 
@@ -834,7 +655,7 @@ micro ~/livrables/POLITIQUE-ANALYSE-IMAGES.md
 | :--- | :--- |
 | 1. Images de base | `eclipse-temurin:21-jre-alpine`, `nginx-unprivileged`, `postgres:16-alpine` |
 | 2. Dockerfile | les règles de l'Atelier 04, `hadolint` |
-| 3. Quand analyser | `hadolint` avant, `trivy image --exit-code 1` dans le pipeline à chaque push (exercice 4), un scan chaque nuit |
+| 3. Quand analyser | `hadolint` avant, `trivy image --exit-code 1` dans le pipeline à chaque push (exercice 3), un scan chaque nuit |
 | 4. Seuils | `--severity HIGH,CRITICAL --ignore-unfixed` |
 | 5. Exceptions | le modèle `trivyignore.exemple` |
 | 6. Registre | compte `campus-ci`, port sur la boucle locale |
@@ -844,7 +665,7 @@ micro ~/livrables/POLITIQUE-ANALYSE-IMAGES.md
 
 ## À retenir
 
-* Un Dockerfile durci règle les failles du **système** ; les **bibliothèques** se corrigent en montant les versions de l'application.
+* L'ordre : Dockerfile durci (Atelier 04) ──► build ──► image **validée** (barrière, inventaire) ──► registre ──► déploiement.
 * Un registre doit **demander un mot de passe** à qui pousse et à qui tire ; k3s le connaît par `registries.yaml`.
 * Une barrière renvoie un **code d'erreur** ; une exception a une **date de fin** ; un SBOM répond à « sommes-nous touchés ? ».
 * Dans un **pipeline**, la barrière tourne seule à chaque push : rouge, l'image ne va pas plus loin.

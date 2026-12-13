@@ -152,7 +152,7 @@ Réponses :
 
 ### Exercice 5 : pipeline de l'infrastructure (10 min)
 
-* Compte et clé SSH créés à l'atelier 05 (exercice 4) : ici, seulement un nouveau dépôt `campus-iac`. Runner **cloud** : 2 pipelines d'environ 1 minute.
+* Compte et clé SSH créés à l'atelier 05 (exercice 3) : ici, seulement un nouveau dépôt `campus-iac`. Runner **cloud** : 2 pipelines d'environ 1 minute.
 * Pipeline #1 rouge sur `terraform/` (10 failures), pipeline #2 vert après `cp terraform-corrige/*.tf terraform/`.
 * Réponses : 1. le **code de retour** (`--exit-code 1`), pas le rapport ; 2. corriger le chart (`securityContext`) ou exception datée dans `.trivyignore` : c'est le débat de l'atelier 13 ; 3. non : un `kubectl apply` manuel ne passe pas par Git. Gatekeeper (atelier 08) l'arrête à l'admission.
 

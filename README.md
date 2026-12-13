@@ -22,10 +22,10 @@ Toutes les commandes sont données : vous lisez, lancez, observez, et répondez 
 | 01 | [Rappels Docker par la pratique](ateliers/01-Rappels-Docker/README.md) | Rappels | 50 min |
 | 02 | [Rappels Kubernetes par la pratique sur k3s](ateliers/02-Rappels-Kubernetes-k3s/README.md) | Rappels | 50 min |
 | 03 | [**Fil rouge** : analyser une architecture conteneurisée et lister ses risques](ateliers/03-Analyser-Risques-Architecture/README.md) | 1 | 45 min |
-| 04 | [Durcir l'image et l'exécution Docker](ateliers/04-Durcir-Image-Execution-Docker/README.md) | 2 | 65 min |
-| 04bis | [Version **mission** de l'atelier 04 : enquête, tests d'acceptation, prédictions (au choix)](ateliers/04bis-Durcir-Image-Execution-Docker/README.md) | 2 | 65 min |
-| 05 | [**Fil rouge** : Dockerfile durci, registre privé, premier pipeline (scan d'image), politique d'analyse](ateliers/05-Registre-Prive-Politique-Analyse/README.md) | 2 | 80 min |
-| 05bis | [Version **mission** de l'atelier 05 : missions avec tests, attaque du registre, prédictions (au choix)](ateliers/05bis-Registre-Prive-Politique-Analyse/README.md) | 2 | 90 min |
+| 04 | [Durcir le Dockerfile et l'exécution Docker](ateliers/04-Durcir-Image-Execution-Docker/README.md) | 2 | 85 min |
+| 04bis | [Version **mission** de l'atelier 04 : enquête, tests d'acceptation, prédictions (au choix)](ateliers/04bis-Durcir-Image-Execution-Docker/README.md) | 2 | 85 min |
+| 05 | [**Fil rouge** : valider l'image et la déployer : registre privé, barrière d'analyse, premier pipeline, politique](ateliers/05-Registre-Prive-Politique-Analyse/README.md) | 2 | 60 min |
+| 05bis | [Version **mission** de l'atelier 05 : missions avec tests, attaque du registre, prédictions (au choix)](ateliers/05bis-Registre-Prive-Politique-Analyse/README.md) | 2 | 70 min |
 | 06 | [Accès au cluster : API server, RBAC, comptes de service, Secrets](ateliers/06-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 70 min |
 | 06bis | [Version **mission** de l'atelier 06 : enquêtes de l'auditeur, correction validée par des tests, droits prouvés (au choix)](ateliers/06bis-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 80 min |
 | 07 | [Pods durcis et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 80 min |

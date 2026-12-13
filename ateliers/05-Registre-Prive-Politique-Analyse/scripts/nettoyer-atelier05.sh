@@ -3,7 +3,7 @@
 # Atelier 05 : remettre lab dans l'état d'avant l'atelier
 #     bash ~/formation/ateliers/05-Registre-Prive-Politique-Analyse/scripts/nettoyer-atelier05.sh
 # Supprime : namespace campus, registres de l'atelier, déclaration à k3s, images construites.
-# Conserve : ~/livrables. Réexécutable sans risque.
+# Conserve : ~/livrables et ~/backend-durci (Atelier 04). Réexécutable sans risque.
 # =============================================================================
 set -uo pipefail
 K3S_REG="/etc/rancher/k3s/registries.yaml"
@@ -35,4 +35,4 @@ echo "==> Images et dossiers de travail"
 docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^(campus/backend|127\.0\.0\.1:5000/)' | xargs -r docker rmi >/dev/null 2>&1
 rm -rf "$HOME/atelier05" "$HOME/registre"
 
-echo "Terminé. ~/livrables est conservé."
+echo "Terminé. ~/livrables et ~/backend-durci sont conservés."

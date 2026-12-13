@@ -1,8 +1,8 @@
-# Corrigé — Atelier 05bis : Dockerfile durci, registre privé, politique d'analyse (version mission)
+# Corrigé — Atelier 05bis : valider l'image et la déployer (registre privé, analyse, pipeline, politique) (version mission)
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (90 min, version mission : environ 10 minutes de plus que l'atelier 05)** : Étape 0 : 3 · Ex. 1 : 20 (build 3 à 5 min, en parallèle dans le second terminal) · Ex. 2 : 20 · Ex. 3 : 10 · Ex. 4 premier pipeline : 20 (dont 2 × 4 min de build sur Bitbucket, à mettre à profit pour l'exercice 5) · Ex. 5 politique : 7.
+**Timing (70 min, version mission : environ 10 minutes de plus que l'atelier 05)** : Étape 0 : 3 · Ex. 1 registre : 20 · Ex. 2 barrière et SBOM : 10 · Ex. 3 premier pipeline : 20 (dont 2 × 4 min de build sur Bitbucket, à mettre à profit pour l'exercice 4) · Ex. 4 politique : 7.
 
 
 ## Version mission : réponses attendues aux parties nouvelles
@@ -25,42 +25,12 @@
 ### Animer la version mission
 
 * Exercice 1 : un binôme dont un test échoue dit **quelle exigence** n'est pas remplie avant de corriger.
-* Exercice 2 : laisser chercher les commandes de l'attaque 3 minutes ; l'indice renvoie à l'étape a).
+* Exercice 1 : laisser chercher les commandes de l'attaque 3 minutes ; l'indice renvoie à l'étape a).
 * Prédictions (1 b, 2 b, 3 a, 4) : les faire écrire **avant** de lancer, et comparer à voix haute.
 
 ---
 
-## Exercice 1 : Durcir le Dockerfile du backend
-
-Fichiers : `Dockerfile.durci` : `COPY --from=build …`, `USER 10001:10001`
-
-```bash
-mv backend/Dockerfile backend/Dockerfile.avant
-cp Dockerfile.durci backend/Dockerfile
-cp dockerignore.durci backend/.dockerignore
-docker build -t campus/backend:1.1.0 backend
-cd ~/atelier05
-diff backend/Dockerfile.avant backend/Dockerfile
-hadolint backend/Dockerfile.avant
-hadolint backend/Dockerfile
-docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
-docker images regaieg/campus:backend-1.0.0
-docker run --rm --entrypoint id campus/backend:1.1.0
-docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
-cat compter-failles.sh
-bash compter-failles.sh regaieg/campus:backend-1.0.0
-bash compter-failles.sh campus/backend:1.1.0
-```
-
-Résultat : `uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
-
-Réponses :
-1. Les bibliothèques viennent du `pom.xml` (Spring Boot 3.2.4) : seule une montée de version de l'application les corrige. C'est le travail des développeurs.
-   > *À dire :* « Le Dockerfile, c'est l'emballage. Les failles des bibliothèques sont dans le produit lui-même : seule l'équipe de développement peut les changer. »
-
----
-
-## Exercice 2 : Un registre privé, avec mot de passe
+## Exercice 1 : Un registre privé, avec mot de passe
 
 Fichiers : `registries.yaml` : endpoint `"http://127.0.0.1:5000"`, `username: campus-ci`
 
@@ -98,7 +68,7 @@ Réponses :
 
 ---
 
-## Exercice 3 : Une barrière d'analyse et un inventaire
+## Exercice 2 : Une barrière d'analyse et un inventaire
 
 ```bash
 trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
@@ -117,7 +87,7 @@ Réponses :
 
 ---
 
-## Exercice 4 : Votre premier pipeline : le scan d'image devient automatique
+## Exercice 3 : Votre premier pipeline : le scan d'image devient automatique
 
 Fichiers : `bitbucket-pipelines.yml` : `--severity HIGH,CRITICAL`, `--exit-code 1` (barrière 1), `--pkg-types library` (barrière 2)
 
@@ -139,8 +109,8 @@ git add .
 git commit -m "Backend et pipeline : scan de l'image"
 git remote add origin git@ssh.bitbucket.org:<espace>/campus-backend.git
 git push -u origin main
-cp ~/atelier05/backend/Dockerfile backend/Dockerfile
-cp ~/atelier05/backend/.dockerignore backend/.dockerignore
+cp ~/backend-durci/backend/Dockerfile backend/Dockerfile
+cp ~/backend-durci/backend/.dockerignore backend/.dockerignore
 git status --short
 git add backend/
 git commit -m "fix: Dockerfile durci (non-root, JRE Alpine)"
@@ -159,7 +129,7 @@ Réponses :
 
 ---
 
-## Exercice 5 : Rédiger la politique d'analyse d'images
+## Exercice 4 : Rédiger la politique d'analyse d'images
 
 ---
 
@@ -175,7 +145,7 @@ Réponses :
 
 Images de base nommées et épinglées ; `hadolint` avant build ; `trivy --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed` avant push ; scan nocturne ; délais CRITICAL 7 j exposé / 30 j interne, HIGH 30 / 90 j ; exceptions datées par un responsable sécurité ; registre authentifié, comptes séparés ; SBOM CycloneDX conservé.
 
-### Exercice 4 : premier pipeline Bitbucket (20 min)
+### Exercice 3 : premier pipeline Bitbucket (20 min)
 
 * Comptes **Bitbucket Cloud** créés **avant** le jour 1 (vérification en deux étapes obligatoire pour activer Pipelines) : le rappeler dans la convocation.
 * Runner **cloud** de Bitbucket : 50 minutes de build gratuites par mois et par workspace. Chaque pipeline compile le backend (3 à 5 min) : environ 10 minutes pour l'atelier 05, 2 minutes pour l'atelier 09.

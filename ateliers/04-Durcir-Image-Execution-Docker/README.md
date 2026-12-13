@@ -1,8 +1,9 @@
-# Atelier 04 : Durcir l'image et l'exécution d'un conteneur Docker
+# Atelier 04 : Durcir le Dockerfile et l'exécution d'un conteneur Docker
 
 ### Objectifs Pédagogiques :
 * **Retrouver**, comme un attaquant, les secrets laissés dans une image : variable `ENV`, fichier copié, fichier « supprimé ».
-* **Construire** une image durcie : base minimale, build multi-étapes, utilisateur non-root, secret de build, `.dockerignore`.
+* **Durcir un Dockerfile**, puis construire l'image : base minimale, build multi-étapes, utilisateur non-root, secret de build, `.dockerignore`.
+* **Appliquer** la même démarche au Dockerfile du vrai backend du Campus, et **mesurer** le gain (l'image servira à l'Atelier 05).
 * **Lancer** le conteneur avec les bonnes options : lecture seule, sans capabilities, limites, port sur la boucle locale.
 
 <div class="admonition note" markdown>
@@ -39,6 +40,13 @@ Une petite API de l'Université Horizon est livrée avec un Dockerfile écrit «
 | `COPY . .` | le `.env` du développeur part dans l'image |
 | `RUN rm jeton-prive.txt` | le fichier reste dans la couche précédente |
 | pas de `USER` | l'application tourne en root |
+
+On suit l'ordre de fabrication d'une image : on **durcit le Dockerfile**, on **construit**, puis on **lance** le conteneur avec les bonnes options. La validation de l'image (analyse, registre, pipeline) vient à l'Atelier 05.
+
+```text
+ Dockerfile ──► Dockerfile durci ──► docker build ──► image ──► (Atelier 05 : image validée ──► déploiement)
+   ex. 1           ex. 2 et 3            ex. 2 et 3                           ex. 4 : exécution durcie ici
+```
 
 ---
 
@@ -385,7 +393,213 @@ Le nombre exact varie avec la base de Trivy du jour : il passe de plusieurs cent
 
 ---
 
-## Exercice 3 : Durcir l'exécution
+## Exercice 3 : Durcir le Dockerfile du backend du Campus
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* Le durcissement corrige les failles du **système** de l'image ; celles des **bibliothèques** demandent une mise à jour du code.
+
+</div>
+
+**a) Objectif :** préparer un dossier de travail pour le backend du Campus. Il est **gardé** après cet atelier : l'Atelier 05 analysera puis publiera l'image que vous allez construire.
+
+**Terminal `lab`**
+
+```bash
+# Crée le dossier du backend durci (le nettoyage de cet atelier ne le supprime pas)
+mkdir -p ~/backend-durci
+
+# Copie le code du backend du Campus
+cp -r ~/formation/campus-app/backend ~/backend-durci/
+
+# Copie le Dockerfile durci à compléter, son .dockerignore et le script de comptage des failles
+cp ~/formation/ateliers/04-Durcir-Image-Execution-Docker/starter-backend/* ~/backend-durci/
+
+# Se place dans le dossier
+cd ~/backend-durci
+
+# Affiche le Dockerfile actuel du backend
+cat backend/Dockerfile
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimale.
+
+</div>
+
+**b) Objectif :** compléter le Dockerfile durci du backend, l'installer à la place de l'ancien, puis lancer la construction (3 à 5 minutes).
+
+Le Dockerfile durci est presque complet. Dans sa seconde étape, deux valeurs sont à écrire :
+
+**1. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre le fichier dans l'éditeur micro
+micro Dockerfile.durci
+```
+
+**2. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+| Ligne | Remplacez `???` par |
+| :--- | :--- |
+| `COPY --from=???` | le nom donné à l'étape de **construction** avec `AS`, en tête du fichier |
+| `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` juste au-dessus (numéros `UID:GID`) |
+
+<details class="tip" markdown>
+<summary><strong>Indice : le squelette du fichier</strong></summary>
+
+```dockerfile
+# --- Étape 2 : exécution (un JRE minimal, le JAR, rien d'autre) ---
+FROM eclipse-temurin:21-jre-alpine
+# Correctifs publiés depuis la sortie de l'image de base, puis un utilisateur dédié
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10001 campus && adduser -S -D -H -u 10001 -G campus campus
+WORKDIR /app
+# Le JAR appartient à root : l'application peut le lire, pas le modifier
+COPY --from=??? /workspace/target/campus-backend-0.0.1-SNAPSHOT.jar /app/app.jar
+USER ???
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD wget -q -O- http://127.0.0.1:8080/actuator/health/liveness || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+```
+
+</details>
+
+**3. Appliquer et vérifier**
+
+**Terminal `lab`**
+
+```bash
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' Dockerfile.durci
+
+# Renomme l'ancien Dockerfile, pour comparer
+mv backend/Dockerfile backend/Dockerfile.avant
+
+# Installe le Dockerfile durci
+cp Dockerfile.durci backend/Dockerfile
+
+# Installe le .dockerignore (ce qui n'entre pas dans l'image)
+cp dockerignore.durci backend/.dockerignore
+
+# Construit l'image durcie
+docker build -t campus/backend:1.1.0 backend
+```
+
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Multi-étapes : la première étape porte un nom (`FROM … AS nom`) ; la seconde y reprend le JAR avec `COPY --from=nom`.
+* `USER` attend `UID:GID` : lisez les options `-u` et `-g` de `addgroup` et `adduser`. Vous avez fait la même chose à l'exercice 2.
+
+</details>
+
+**c) Objectif :** pendant la construction, dans un **second** terminal (ouvrez-le avec `ssh lab`), mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
+
+**Terminal `lab`** (second terminal)
+
+```bash
+# Se place dans le dossier de l'atelier
+cd ~/backend-durci
+
+# Affiche les différences entre l'ancien et le nouveau Dockerfile
+diff backend/Dockerfile.avant backend/Dockerfile
+
+# Relit l'ancien Dockerfile (aucune sortie = aucune remarque)
+hadolint backend/Dockerfile.avant
+
+# Relit le nouveau
+hadolint backend/Dockerfile
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+le `diff` montre l'image d'exécution alpine, `apk upgrade`, l'utilisateur `10001` et `HEALTHCHECK`. Puis hadolint n'affiche **rien**, ni pour l'ancien ni pour le nouveau : l'ancien Dockerfile est **bien écrit**, mais pas sûr. hadolint relit l'**écriture** (versions, cache, forme des commandes) ; il ne signale ni l'absence de `USER`, ni une image d'exécution trop complète. Pour la sécurité, il faut aussi lire le Dockerfile, et scanner l'image.
+
+</div>
+
+**d) Objectif :** connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
+
+**Terminal `lab`** (second terminal)
+
+```bash
+# Affiche l'utilisateur de l'image actuelle
+docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
+
+# Affiche sa taille
+docker images regaieg/campus:backend-1.0.0
+```
+
+Notez l'utilisateur et la taille : vous les comparerez à la nouvelle image.
+
+**e) Objectif :** vérifier la nouvelle image : utilisateur non root, et JAR non modifiable.
+
+**Terminal `lab`**
+
+```bash
+# Affiche l'utilisateur de la nouvelle image
+docker run --rm --entrypoint id campus/backend:1.1.0
+
+# Essaie de modifier le JAR de l'application
+docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
+
+</div>
+
+**f) Objectif :** mesurer le gain en failles graves corrigeables, dans le **système** (`os`) puis dans les **bibliothèques** (`library`), avant puis après.
+
+**Terminal `lab`**
+
+```bash
+# Affiche le script (il est commenté)
+cat compter-failles.sh
+
+# Compte les failles de l'image actuelle
+bash compter-failles.sh regaieg/campus:backend-1.0.0
+
+# Compte les failles de la nouvelle image
+bash compter-failles.sh campus/backend:1.1.0
+```
+
+<details class="success" markdown>
+<summary><strong>Résultat attendu</strong></summary>
+
+```text
+regaieg/campus:backend-1.0.0 os : 9
+regaieg/campus:backend-1.0.0 library : 49
+campus/backend:1.1.0 os : 0
+campus/backend:1.1.0 library : 45
+```
+
+Les nombres changent avec la base de Trivy. Le système est propre ; les bibliothèques ne bougent presque pas.
+
+</details>
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Pourquoi le durcissement du Dockerfile ne change-t-il presque rien aux failles des bibliothèques ? Qui doit les corriger ?
+
+</div>
+
+---
+
+## Exercice 4 : Durcir l'exécution
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -564,7 +778,7 @@ Les variables ne contiennent que le **chemin** du fichier, pas la clé.
 * Image durcie : base minimale **épinglée**, multi-étapes, `COPY` précis, `.dockerignore`, **`USER` non-root**, secrets de build.
 * Exécution durcie : lecture seule, `--cap-drop ALL`, `no-new-privileges`, limites, port sur `127.0.0.1`, secret par **fichier**.
 
-L'Atelier 05 applique la même démarche au vrai backend du Campus, puis ajoute un registre privé et une politique d'analyse.
+L'Atelier 05 prend l'image durcie du backend (`campus/backend:1.1.0`) et la **valide** : registre privé, barrière d'analyse, inventaire, pipeline, puis déploiement dans k3s.
 
 ---
 
@@ -573,13 +787,14 @@ L'Atelier 05 applique la même démarche au vrai backend du Campus, puis ajoute 
 - [ ] Vous avez retrouvé la clé, le `.env` et le jeton « supprimé » dans l'image de départ.
 - [ ] `atelier04/app:apres` tourne en `10001`, ne contient pas le jeton, et `hadolint` ne dit rien.
 - [ ] `app-durcie` répond sur `127.0.0.1:8081` avec `CapEff: 0000000000000000`.
+- [ ] `campus/backend:1.1.0` tourne en `uid=10001`, avec 0 faille système grave corrigeable.
 - [ ] Le tableau avant / après est rempli.
 
 ---
 
 ## Nettoyage
 
-**Objectif :** remettre la machine propre : conteneur, images et dossiers de l'atelier supprimés.
+**Objectif :** remettre la machine propre : conteneur, images et dossiers de l'atelier supprimés. **Gardez** le dossier `~/backend-durci` et l'image `campus/backend:1.1.0` : l'Atelier 05 s'en sert.
 
 **Terminal `lab`**
 

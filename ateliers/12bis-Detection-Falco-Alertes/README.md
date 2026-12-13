@@ -352,6 +352,8 @@ des lignes `Critical` avec `Outil reseau lance dans le Campus | outil=nc …`.
 
 </div>
 
+![Terminal lab : une alerte Critical de Falco, Outil reseau lance dans le Campus, gardée dans Loki](images/atelier12-01-alerte-falco-loki.png)
+
 **b) Objectif :** router les alertes graves vers un récepteur de test (il joue le rôle de Discord ou Teams : il écrit tout ce qu'il reçoit).
 
 **Terminal `lab`**
@@ -464,6 +466,8 @@ kubectl -n falco logs deployment/recepteur-alertes | grep -c "Read sensitive fil
 `1` (ou plus), puis `0`. Seule l'alerte critique est arrivée. La lecture de `/etc/shadow` reste dans Loki, sans déranger personne.
 
 </div>
+
+![Terminal lab : le récepteur a reçu les alertes graves (2), pas les alertes de moindre priorité (0)](images/atelier12-02-alertes-routees.png)
 
 > **Chez vous :** `falcosidekick.config.discord.webhookurl` (ou `slack`, `teams`) envoie vers un vrai salon. Cette adresse est un **secret** : qui la connaît peut écrire dans votre salon. Ne l'écrivez dans aucun fichier du dépôt.
 

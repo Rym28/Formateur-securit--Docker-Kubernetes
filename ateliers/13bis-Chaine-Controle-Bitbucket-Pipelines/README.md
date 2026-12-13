@@ -18,7 +18,7 @@ Mêmes objectifs que l'Atelier 13, mais **vous trouvez vous-même** les commande
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). Gardez aussi **Bitbucket** ouvert dans votre navigateur.
-* **Créés à l'Atelier 05 (exercice 4) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
+* **Créés à l'Atelier 05 (exercice 3) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
 * **Pour l'exercice 2 :** votre identifiant et votre mot de passe SonarQube (ceux de l'Atelier 09).
 * Les commandes de préparation et de vérification sont données. Celles qui font le cœur du travail sont à **trouver** ou à **compléter** : enquêtes, missions validées par des tests, prédictions à écrire avant de vérifier.
 * Dans le pipeline (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
@@ -898,7 +898,7 @@ Puis à vous : renommez-la `127.0.0.1:5000/campus/backend:pirate`, poussez-la, e
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Renommer puis pousser : `docker tag …` puis `docker push -q …` (Atelier 05, exercice 2).
+* Renommer puis pousser : `docker tag …` puis `docker push -q …` (Atelier 05, exercice 1).
 * Vérifier : la commande de l'étape e), avec `127.0.0.1:5000/campus/backend:pirate` à la place de `"$REF"`, et sans `> /dev/null` pour voir le message.
 
 </details>

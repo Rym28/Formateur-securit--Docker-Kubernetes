@@ -116,6 +116,8 @@ kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s
 
 </div>
 
+![Terminal lab : depuis le pod privilégié, nsenter arrive sur le nœud lab, en root, et lit la clé d'administration de k3s](images/atelier07-01-evasion-pod-privilegie.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -370,6 +372,8 @@ kubectl delete deployment test-deploy -n campus
 
 </div>
 
+![Terminal lab : backend non root en lecture seule ; le namespace passe en restricted et refuse les pods non conformes](images/atelier07-02-namespace-restricted.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -579,6 +583,8 @@ bash scripts/tester.sh pirate campus-postgres 5432
 `200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
 
 </div>
+
+![Terminal lab : l'intrus de pirate atteint la base, puis est bloqué par les NetworkPolicies](images/atelier07-03-netpol-base-cloisonnee.png)
 
 <div class="admonition warning" markdown>
 <p class="admonition-title"><strong>Le piège des labels</strong></p>

@@ -315,6 +315,8 @@ bash scripts/verifier-modele.sh
 
 </div>
 
+![Terminal lab : trois vérifications auth can-i, puis le script de contrôle du modèle : 14 sur 14](images/atelier08-01-modele-rbac-14-sur-14.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -449,6 +451,8 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 
 </div>
 
+![Terminal lab : Gatekeeper refuse nginx:latest et nginx sans tag, accepte nginx:1.27-alpine](images/atelier08-02-gatekeeper-tag-latest.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -569,6 +573,8 @@ kubectl run t4 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (server dry run)`.
 
 </div>
+
+![Terminal lab : 24 violations relevées en dryrun, puis de simples avertissements en mode warn](images/atelier08-03-ressources-avertissement.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

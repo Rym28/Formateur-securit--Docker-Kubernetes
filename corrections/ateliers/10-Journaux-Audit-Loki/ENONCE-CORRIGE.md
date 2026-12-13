@@ -279,6 +279,8 @@ le second essai affiche le début de la liste des Secrets (`SecretList`).
 
 </div>
 
+![Terminal lab : le pod est refusé (403), puis lit la liste des secrets une fois le binding porte-derobee créé](images/atelier10-01-porte-derobee-secrets.png)
+
 **c) Objectif :** reconstituer l'attaque dans le journal d'audit (le script `scripts/enquete-audit.sh` affiche une ligne courte par action).
 
 **Terminal `lab`**
@@ -304,6 +306,8 @@ sudo bash scripts/enquete-audit.sh porte-derobee
 Heures en UTC. Le binding a disparu du cluster, **pas** du journal.
 
 </details>
+
+![Terminal lab : le journal d'audit montre qui a listé les secrets (403 puis 200) et qui a créé puis supprimé le binding](images/atelier10-02-enquete-audit.png)
 
 **d) Objectif :** utiliser la troisième source, après l'audit et les journaux des pods : les **événements** du cluster (Pod créé, image tirée, échec, redémarrage), puis seulement les alertes.
 
@@ -373,12 +377,15 @@ kubectl -n monitoring port-forward svc/loki 3100:3100 > /dev/null 2>&1 &
 
 # Attend que Loki réponde (jusqu'à une minute)
 bash scripts/attendre-loki.sh
+
+# Attend que promtail, qui envoie les journaux à Loki, soit prêt (jusqu'à 3 minutes)
+kubectl -n monitoring wait --for=condition=Ready pod -l app.kubernetes.io/name=promtail --timeout=180s
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`Loki est prêt.`
+`Loki est prêt.`, puis `pod/loki-promtail-… condition met`.
 
 </div>
 
@@ -404,7 +411,9 @@ bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`EVENEMENT 1 : tentative d acces suspecte…` à `EVENEMENT 5`, puis des lignes d'audit qui contiennent `porte-derobee`.
+des lignes `EVENEMENT 1 : tentative d acces suspecte…`, `EVENEMENT 2`…, puis des lignes d'audit (JSON) qui contiennent `porte-derobee`.
+
+**Aucune ligne ?** promtail envoie les journaux avec quelques secondes de retard : attendez 30 secondes et relancez. **Ne passez pas à d) tant que les lignes `porte-derobee` n'apparaissent pas** : d) vide le journal local, pour de bon.
 
 </div>
 
@@ -434,6 +443,8 @@ bash scripts/requete-loki.sh '{job="k3s-audit"} |= "porte-derobee"'
 `0` dans le fichier, mais Loki affiche toujours les lignes.
 
 </div>
+
+![Terminal lab : les journaux du pod supprimé et les lignes d'audit restent dans Loki, même après avoir vidé le fichier local](images/atelier10-03-loki-garde-la-preuve.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

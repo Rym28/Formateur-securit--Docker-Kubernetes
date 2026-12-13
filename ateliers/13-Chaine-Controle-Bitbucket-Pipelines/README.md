@@ -11,7 +11,7 @@
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). Gardez aussi **Bitbucket** ouvert dans votre navigateur.
-* **Créés à l'Atelier 05 (exercice 4) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
+* **Créés à l'Atelier 05 (exercice 3) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
 * **Pour l'exercice 2 :** votre identifiant et votre mot de passe SonarQube (ceux de l'Atelier 09).
 * Les commandes sont données, **sauf quelques trous `___`** à compléter. Le commentaire `#` au-dessus de la commande dit ce qu'elle doit faire.
 * Dans le pipeline (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.

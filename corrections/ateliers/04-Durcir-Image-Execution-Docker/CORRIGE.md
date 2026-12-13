@@ -1,8 +1,8 @@
-# Corrigé — Atelier 04 : Durcir l'image et l'exécution Docker
+# Corrigé — Atelier 04 : Durcir le Dockerfile et l'exécution Docker
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (65 min)** : Étape 0 : 2 · Ex. 1 : 20 (dont 2 min de build) · Ex. 2 : 20 · Ex. 3 : 20.
+**Timing (85 min)** : Étape 0 : 2 · Ex. 1 : 20 (dont 2 min de build) · Ex. 2 : 20 · Ex. 3 backend : 20 (build 3 à 5 min, en parallèle dans un second terminal) · Ex. 4 : 20.
 
 ---
 
@@ -68,7 +68,37 @@ Réponses :
 
 ---
 
-## Exercice 3 : Durcir l'exécution
+## Exercice 3 : Durcir le Dockerfile du backend du Campus
+
+Fichiers : `Dockerfile.durci` : `COPY --from=build …`, `USER 10001:10001`
+
+```bash
+mv backend/Dockerfile backend/Dockerfile.avant
+cp Dockerfile.durci backend/Dockerfile
+cp dockerignore.durci backend/.dockerignore
+docker build -t campus/backend:1.1.0 backend
+cd ~/backend-durci
+diff backend/Dockerfile.avant backend/Dockerfile
+hadolint backend/Dockerfile.avant
+hadolint backend/Dockerfile
+docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
+docker images regaieg/campus:backend-1.0.0
+docker run --rm --entrypoint id campus/backend:1.1.0
+docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
+cat compter-failles.sh
+bash compter-failles.sh regaieg/campus:backend-1.0.0
+bash compter-failles.sh campus/backend:1.1.0
+```
+
+Résultat : `uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
+
+Réponses :
+1. Les bibliothèques viennent du `pom.xml` (Spring Boot 3.2.4) : seule une montée de version de l'application les corrige. C'est le travail des développeurs.
+   > *À dire :* « Le Dockerfile, c'est l'emballage. Les failles des bibliothèques sont dans le produit lui-même : seule l'équipe de développement peut les changer. »
+
+---
+
+## Exercice 4 : Durcir l'exécution
 
 ```bash
 docker run -d --name app-avant -p 8081:8000 atelier04/app:avant

@@ -30,10 +30,10 @@
 | 01 | Rappels Docker par la pratique | Rappels | 50 min | — | — |
 | 02 | Rappels Kubernetes par la pratique sur k3s | Rappels | 50 min | — | — |
 | 03 | **Fil rouge M1** : analyser une architecture et lister ses risques | 1 | 45 min | `RISQUES.md` | — |
-| 04 | Durcir l'image et l'exécution Docker | 2 | 65 min | — | — |
-| 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 65 min | — | — |
-| 05 | **Fil rouge M2** : Dockerfile durci, registre, premier pipeline Bitbucket (scan d'image), politique d'analyse | 2 | 80 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
-| 05bis | *Au choix* : l'atelier 05 en **version mission** (missions avec tests, attaque du registre, prédictions) | 2 | 90 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
+| 04 | Durcir le Dockerfile (démo, puis backend du Campus) et l'exécution Docker | 2 | 85 min | — | — |
+| 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 85 min | — | — |
+| 05 | **Fil rouge M2** : valider l'image et la déployer : registre, barrière d'analyse, premier pipeline Bitbucket, politique d'analyse | 2 | 60 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
+| 05bis | *Au choix* : l'atelier 05 en **version mission** (missions avec tests, attaque du registre, prédictions) | 2 | 70 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
 | 06bis | *Au choix* : l'atelier 06 en **version mission** (enquêtes de l'auditeur, correction validée par des tests, droits prouvés) | 3 | 80 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
@@ -67,8 +67,8 @@
 | 12:30 | *Déjeuner* | | |
 | 14:00 | **Atelier 03, fil rouge M1** : analyser les risques du Campus | Pratique | 45 |
 | 14:45 | Cours, module 2 : images, exécution, registres, puis rappel Git et Bitbucket Pipelines | Cours | 20 |
-| 15:05 | **Atelier 04** : durcir l'image et l'exécution Docker | Pratique | 65 |
-| 16:10 | **Atelier 05, fil rouge M2** : Dockerfile durci, registre, **premier pipeline Bitbucket** (le scan d'image à chaque push), politique d'analyse | Pratique | 80 |
+| 15:05 | **Atelier 04** : durcir le Dockerfile (démo, puis backend du Campus) et l'exécution Docker | Pratique | 85 |
+| 16:30 | **Atelier 05, fil rouge M2** : valider l'image et la déployer : registre, barrière d'analyse, **premier pipeline Bitbucket** (le scan d'image à chaque push), politique d'analyse | Pratique | 60 |
 
 Pratique : 310 min · Cours, échanges : 110 min. Le QCM du jour 1 passe au début du jour 2.
 
@@ -93,7 +93,7 @@ Aucune tranche de cours ne dépasse 10 minutes : chaque slide « Pas » du suppo
 | Pas 10 (NodePort, LoadBalancer, Ingress), Ingress, réseau → exercice 4 | 3 | 10 |
 | Pas 11 (ConfigMap, Secret), ressources, kubeconfig, kubectl : le pont vers le module 3 | 5 | — |
 
-Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Git et Bitbucket juste avant le premier pipeline (atelier 05, exercice 4), Helm et Terraform au début du module 4 (atelier 09), supervision juste avant les ateliers 10 à 12.
+Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se présentent au moment où ils servent : Git et Bitbucket juste avant le premier pipeline (atelier 05, exercice 3), Helm et Terraform au début du module 4 (atelier 09), supervision juste avant les ateliers 10 à 12.
 
 ## Jour 2 : module 3 et début du module 4
 
