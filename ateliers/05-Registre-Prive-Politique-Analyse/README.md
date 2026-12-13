@@ -449,13 +449,13 @@ La commande, morceau par morceau :
 
 | Morceau | Ce qu'il fait |
 | :--- | :--- |
-| `trivy image … campus/backend:1.1.0` | scanne l'image du backend : son système et ses bibliothèques |
-| `-q` | mode silencieux : pas de barre de progression |
-| `--scanners vuln` | ne cherche que les failles connues (CVE), pas les secrets ni les réglages |
-| `--severity HIGH,CRITICAL` | seuls ces deux niveaux comptent, les deux plus graves du score CVSS (cours, « Analyse de vulnérabilités (CVE) ») ; en majuscules, séparés par une virgule sans espace |
-| `--ignore-unfixed` | ignore les failles qui n'ont pas encore de correctif : personne ne pourrait les corriger |
-| `--exit-code 1` | le code que Trivy rend s'il trouve une faille. Sans cette option, Trivy rend toujours `0` : ce ne serait qu'un rapport. C'est ce `1` qui fait la barrière |
-| `> rapport-trivy.txt` | range le rapport dans un fichier, au lieu de l'afficher (il fait près de 200 lignes) |
+| `trivy image … campus/backend:1.1.0` | scanne l'image du backend |
+| `-q` | sans barre de progression |
+| `--scanners vuln` | ne cherche que les failles connues |
+| `--severity HIGH,CRITICAL` | ne garde que les failles graves |
+| `--ignore-unfixed` | ignore les failles sans correctif |
+| `--exit-code 1` | rend `1` s'il trouve une faille : c'est la barrière |
+| `> rapport-trivy.txt` | écrit le rapport dans un fichier |
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
