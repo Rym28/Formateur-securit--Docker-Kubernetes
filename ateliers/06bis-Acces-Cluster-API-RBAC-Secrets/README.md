@@ -108,6 +108,26 @@ cd ~/atelier06
 
 `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401`.
 
+```text
+LISTEN 0      4096               *:6443             *:*
+LISTEN 0      4096               *:10250            *:*
+{
+  "kind": "Status",
+  "status": "Failure",
+  "message": "Unauthorized",
+  "reason": "Unauthorized",
+  "code": 401
+}
+```
+
+| Sortie | Ce qu'elle dit |
+| :--- | :--- |
+| `LISTEN … *:6443` | un programme attend des connexions sur le port 6443 ; `*` = sur **toutes** les adresses de la machine, pas seulement `127.0.0.1` |
+| `*:10250` | même chose pour le kubelet, l'agent qui lance les pods sur le nœud |
+| `"code": 401`, `"Unauthorized"` | l'API a bien répondu, mais refuse une requête **sans identité** : 401 veut dire « qui êtes-vous ? » (403 voudrait dire « je sais qui vous êtes, et c'est non ») |
+
+Un robot qui balaie Internet voit donc la même chose que vous : une API Kubernetes qui répond. Seul ce refus le sépare du cluster.
+
 </div>
 
 **b) Objectif :** savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
@@ -134,6 +154,14 @@ Ce que fait `voir-identite-admin.sh` :
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
+
+| Champ du certificat | Ce qu'il veut dire |
+| :--- | :--- |
+| `CN = system:admin` | votre **nom** d'utilisateur pour le cluster |
+| `O = system:masters` | votre **groupe** : `system:masters` a tous les droits, et l'API ne lui applique **aucune** règle RBAC |
+| `notAfter=…` | la date de fin : jusque-là, quiconque copie ce fichier est administrateur du cluster |
+
+C'est pourquoi un kubeconfig d'administration se garde comme un mot de passe : il n'a ni mot de passe, ni second facteur.
 
 </div>
 
@@ -236,7 +264,15 @@ la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé d
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`yes`, puis une ligne `debug-campus … campus/default`.
+`yes`, puis plusieurs lignes : toutes les liaisons qui donnent le rôle `cluster-admin`.
+
+| Liaison (`NAME`) | À qui (`GROUPS` ou `SERVICEACCOUNTS`) | Normal ? |
+| :--- | :--- | :--- |
+| `cluster-admin` | le groupe `system:masters` | oui : c'est votre kubeconfig d'administration (exercice 1 b) |
+| `helm-kube-system-traefik`, `…-traefik-crd`, `…-gateway-api-crd` | des comptes de `kube-system` | oui : k3s s'en sert pour installer Traefik |
+| `debug-campus` | `campus/default` | **non** : le compte d'une **application** a tous les droits du cluster |
+
+La colonne `ROLE` dit quel rôle est donné ; les colonnes `USERS`, `GROUPS` et `SERVICEACCOUNTS` disent à qui. Un auditeur repère la ligne suspecte : un compte qui n'appartient pas au système.
 
 </div>
 
@@ -322,6 +358,8 @@ kubectl set ___ deployment campus-backend campus-backend -n campus
 </details>
 
 **e) Objectif :** retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
+
+Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `campus`, et ceux qu'on créera demain, utilisent encore le compte `default`, qui, lui, reçoit toujours un jeton. On le lui retire aussi.
 
 **Terminal `lab`**
 
@@ -465,6 +503,13 @@ grep -c '???' starter/rbac-dev-lecteur.yaml
 kubectl apply -f starter/rbac-dev-lecteur.yaml
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`0`, puis trois lignes qui finissent par `created` : le compte `dev-lecteur`, le rôle `lecture-seule` et la liaison `dev-lecteur-lecture-seule`. Une erreur à la place : relisez l'indentation du fichier, et vos trois valeurs.
+
+</div>
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -571,6 +616,16 @@ Error from server (Forbidden): … cannot create resource "pods/exec" …
 sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 ```
 
+Ce que fait `lire-secret-brut.sh` :
+
+| Étape du script | Ce qu'elle fait | Pourquoi |
+| :--- | :--- | :--- |
+| 1. Ouvrir la base | lit le fichier `/var/lib/rancher/k3s/server/db/state.db` avec `sqlite3` (d'où `sudo`) | k3s y range tous les objets du cluster : c'est son « etcd » |
+| 2. Trouver le Secret | prend la ligne `/registry/secrets/campus/campus-postgres-secret`, dans sa version la plus récente | chaque objet a une ligne par modification |
+| 3. Afficher | le début de la valeur, puis les suites de caractères lisibles qu'elle contient | voir si la valeur est en clair, ou chiffrée |
+
+Le script ne passe **pas** par l'API : ni identité, ni RBAC. Il suffit d'être root sur la machine, ou d'avoir une copie du fichier (une sauvegarde, par exemple).
+
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
@@ -655,6 +710,8 @@ echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
+
+La valeur rendue par l'API est en **base64** : c'est un simple encodage, que `base64 -d` défait sans aucune clé. Ce n'est **pas** un chiffrement. Le chiffrement de l'étape b) protège le fichier de la base ; il ne change rien pour qui a le droit de lire le Secret par l'API : c'est le rôle du RBAC.
 
 </div>
 
