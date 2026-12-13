@@ -136,6 +136,11 @@ grep -B2 "^Total" rapport-trivy.txt
 #### b) Produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
 
 ```bash
+grep -E "Library|\(app\.jar\)" rapport-trivy.txt | cut -c1-150 | head -5
+grep -A1 "spring-boot-starter-parent" backend/pom.xml
+```
+
+```bash
 cat trivyignore.exemple
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 ```

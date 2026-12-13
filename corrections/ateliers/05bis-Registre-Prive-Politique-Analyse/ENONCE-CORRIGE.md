@@ -472,7 +472,38 @@ Corrigez la commande Trivy, relancez-la, puis relancez `sed` et `grep`.
 
 **b) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
 
-L'image est refusée. Trois réactions sont possibles : **corriger** (monter la bibliothèque), **baisser le seuil** (jamais : toutes les autres failles HIGH passeraient), ou **accepter une faille précise**, par écrit et pour un temps limité. C'est le rôle du fichier `.trivyignore`, dont `trivyignore.exemple` est le modèle :
+Avant de choisir, regardez **ce que le rapport propose de corriger** : pour chaque faille, il donne la version installée et la version qui la corrige.
+
+**Terminal `lab`**
+
+```bash
+# Affiche l'en-tête du tableau et les premières bibliothèques en faute (`-E "A|B"` : les lignes qui contiennent A ou B ; `cut -c1-150` : les 150 premiers caractères, car le tableau est très large)
+grep -E "Library|\(app\.jar\)" rapport-trivy.txt | cut -c1-150 | head -5
+
+# Affiche d'où viennent ces bibliothèques : la version de Spring Boot dans le fichier des dépendances du backend (`-A1` : et la ligne qui suit)
+grep -A1 "spring-boot-starter-parent" backend/pom.xml
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+![Terminal lab : le tableau du rapport montre jackson-core 2.15.4 corrigée en 2.18.8, micrometer-core 1.12.4 corrigée en 1.16.6, tomcat-embed-core 10.1.19 corrigée en 10.1.35 (CRITICAL) ; le pom.xml du backend indique Spring Boot 3.2.4](images/atelier05-24-que-corriger.png)
+
+| Colonne | Ce qu'elle dit |
+| :--- | :--- |
+| `Library` | la bibliothèque en faute, trouvée dans `app.jar` |
+| `Vulnerability` / `Severity` | le numéro de la faille et sa gravité |
+| `Status` : `fixed` | un correctif existe (c'est ce que garde `--ignore-unfixed`) |
+| `Installed Version` | la version présente dans l'image |
+| `Fixed Version` | la ou les versions qui corrigent la faille |
+
+Une case vide veut dire : « même valeur que la ligne du dessus » (la même bibliothèque, ou la même gravité). Vos lignes peuvent différer : la base de Trivy change chaque jour.
+
+</div>
+
+La correction est donc **connue** : monter chaque bibliothèque à sa `Fixed Version`. Mais ces bibliothèques ne sont **pas** dans le Dockerfile : elles sont dans `app.jar`, apportées par Spring Boot `3.2.4`, déclaré dans `pom.xml`. Les monter, c'est changer ce fichier, recompiler et retester l'application : le travail des **développeurs**, pas de celui qui écrit le Dockerfile.
+
+L'image est refusée. Trois réactions sont possibles : **corriger** (monter chaque bibliothèque à sa `Fixed Version`, dans `pom.xml`), **baisser le seuil** (jamais : toutes les autres failles HIGH passeraient), ou **accepter une faille précise**, par écrit et pour un temps limité. C'est le rôle du fichier `.trivyignore`, dont `trivyignore.exemple` est le modèle :
 
 | Ligne du modèle | Ce qu'elle dit |
 | :--- | :--- |

@@ -113,6 +113,11 @@ grep -B2 "^Total" rapport-trivy.txt
 #### b) Savoir que faire d'une image refusée : corriger, ou accepter une faille précise, par écrit et pour un temps limité.
 
 ```bash
+grep -E "Library|\(app\.jar\)" rapport-trivy.txt | cut -c1-150 | head -5
+grep -A1 "spring-boot-starter-parent" backend/pom.xml
+```
+
+```bash
 cat trivyignore.exemple
 ```
 
