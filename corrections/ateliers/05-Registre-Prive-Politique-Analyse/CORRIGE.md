@@ -11,6 +11,7 @@
 Fichiers : `registries.yaml` : endpoint `"http://127.0.0.1:5000"`, `username: campus-ci`
 
 ```bash
+# Crée un registre SANS mot de passe (volontairement non sécurisé, démonstration)
 docker run -d --name registre-ouvert -p 127.0.0.1:5000:5000 registry:2.8.3
 docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0

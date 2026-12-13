@@ -123,7 +123,8 @@ la construction se termine par `naming to docker.io/campus/backend:1.1.0`, puis 
 **Terminal `lab`**
 
 ```bash
-# VOLONTAIREMENT NON SÉCURISÉ — démonstration : un registre sans mot de passe
+# Crée un registre d'images SANS mot de passe : n'importe qui peut y pousser une image
+# (VOLONTAIREMENT NON SÉCURISÉ, pour la démonstration ; il écoute sur 127.0.0.1, port 5000)
 docker run -d --name registre-ouvert -p 127.0.0.1:5000:5000 registry:2.8.3
 
 # Donne au backend son nom dans ce registre
