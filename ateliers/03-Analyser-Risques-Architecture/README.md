@@ -181,6 +181,8 @@ kube-system   traefik           LoadBalancer   10.43.164.240   172.31.33.123   8
 
 </div>
 
+![Terminal lab : services du cluster (base en NodePort 30432) et API server qui répond 401](images/atelier03-01-services-exposes.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À noter dans le registre</strong></p>
 
@@ -231,6 +233,8 @@ kubectl get deploy campus-backend -n campus -o yaml | grep resources
 `uid=0(root)`, puis `ca.crt  namespace  token`, aucune erreur pour `touch`, et `resources: {}` (aucune limite).
 
 </div>
+
+![Terminal lab : l'API tourne en root, a un jeton de compte de service, un disque modifiable et aucune limite de ressources](images/atelier03-02-conteneur-api-root.png)
 
 **b) Objectif :** savoir si, depuis le frontend, un attaquant peut joindre directement la base de données.
 
@@ -363,6 +367,8 @@ grep -n "password" ~/formation/campus-app/campus-chart/values.yaml
 `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password` trois fois : décodé, dans `env`, dans `values.yaml`.
 
 </div>
+
+![Terminal lab : le pod espion ouvre le port de la base, aucune NetworkPolicy, le mot de passe se décode en base64](images/atelier03-03-espion-base-secret.png)
 
 **b) Objectif :** évaluer la chaîne d'approvisionnement et l'hôte : comment les images sont désignées, combien de failles elles portent, qui peut piloter Docker.
 

@@ -168,6 +168,8 @@ API_KEY=FAUX-cle-api-demo-0000
 
 </details>
 
+![Terminal lab : image de départ de 1,72 Go, 488 failles graves, clé d'API visible, root, fichier .env dans l'image](images/atelier04-01-image-depart.png)
+
 **c) Objectif :** prouver qu'un fichier « supprimé » reste lisible dans une couche de l'image.
 
 **Terminal `lab`**
@@ -371,6 +373,8 @@ Le nombre exact varie avec la base de Trivy du jour : il passe de plusieurs cent
 
 </details>
 
+![Terminal lab : image durcie de 111 Mo, utilisateur 10001, aucun jeton, aucune faille grave](images/atelier04-02-image-durcie.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -542,6 +546,8 @@ sh: can't create /app/app.py: Permission denied
 Les variables ne contiennent que le **chemin** du fichier, pas la clé.
 
 </details>
+
+![Terminal lab : port limité à 127.0.0.1, aucune capacité, NoNewPrivs, code en lecture seule, clé passée par fichier](images/atelier04-03-execution-durcie.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

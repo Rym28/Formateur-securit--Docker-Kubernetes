@@ -205,6 +205,8 @@ kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 
 </div>
 
+![Terminal lab : le jeton volé est refusé, puis lit les secrets de kube-system une fois le binding cluster-admin créé](images/atelier06-01-jeton-vole-cluster-admin.png)
+
 **d) Objectif :** corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
 **Terminal `lab`**
@@ -473,6 +475,8 @@ Error from server (Forbidden): … cannot create resource "pods/exec" …
 
 </details>
 
+![Terminal lab : dev-lecteur peut lister les pods du Campus, mais pas lire les secrets, supprimer ni sortir du namespace](images/atelier06-02-role-dev-lecteur.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -576,6 +580,8 @@ echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
 `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
 
 </div>
+
+![Terminal lab : dans la base de k3s, le secret est lisible en clair, puis illisible (k8s:enc:aescbc) après chiffrement](images/atelier06-03-etcd-avant-apres-chiffrement.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

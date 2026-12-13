@@ -173,6 +173,8 @@ Bonus : `docker run --rm atelier04/app:avant whoami` répond `root`.
 
 </details>
 
+![Terminal lab : image de départ de 1,72 Go, 488 failles graves, clé d'API visible, root, fichier .env dans l'image](images/atelier04-01-image-depart.png)
+
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
@@ -329,6 +331,8 @@ Total: 1 (HIGH: 1, CRITICAL: 0)                     ← test 6 (ou aucune ligne 
 Le nombre exact de failles varie avec la base de Trivy du jour.
 
 </details>
+
+![Terminal lab : image durcie de 111 Mo, utilisateur 10001, aucun jeton, aucune faille grave](images/atelier04-02-image-durcie.png)
 
 | Dans `Dockerfile.durci` | Ce que ça protège |
 | :--- | :--- |
@@ -529,6 +533,8 @@ sh: can't create /app/app.py: Permission denied
 Les variables ne contiennent que le **chemin** du fichier, pas la clé.
 
 </details>
+
+![Terminal lab : port limité à 127.0.0.1, aucune capacité, NoNewPrivs, code en lecture seule, clé passée par fichier](images/atelier04-03-execution-durcie.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

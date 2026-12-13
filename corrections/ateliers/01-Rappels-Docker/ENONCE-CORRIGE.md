@@ -157,6 +157,8 @@ La seconde ligne de `ps aux` (`ubuntu … grep ping 127`) est la commande `grep`
 
 </details>
 
+![Terminal lab : docker exec, docker top et ps aux montrent le même processus ping, lancé en root](images/atelier01-01-conteneur-processus.png)
+
 **c) Objectif :** arrêter et supprimer le conteneur.
 
 **Terminal `lab`**
@@ -442,6 +444,8 @@ root:*:20798:0:99999:7:::
 
 </div>
 
+![Terminal lab : /etc/shadow refusé à l'utilisateur, lu par un conteneur qui monte /etc](images/atelier01-02-montage-etc-shadow.png)
+
 **c) Objectif :** limiter un conteneur à 64 Mo de mémoire, et constater que le noyau l'arrête quand il en demande plus, sans que la machine en souffre.
 
 **Terminal `lab`**
@@ -467,6 +471,8 @@ docker inspect gourmand | grep OOMKilled
 `"OOMKilled": true` : le noyau a tué le conteneur (OOM = *out of memory*).
 
 </div>
+
+![Terminal lab : le conteneur limité à 64 Mo est arrêté par le noyau, OOMKilled true](images/atelier01-03-limite-memoire-oom.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>

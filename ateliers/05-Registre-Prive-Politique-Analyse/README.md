@@ -18,14 +18,7 @@
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
 * Le livrable `~/livrables/POLITIQUE-ANALYSE-IMAGES.md` est rédigé par vous.
 * Le registre écoute sur `127.0.0.1` seulement, sans TLS : acceptable pour un lab. **En production, TLS est obligatoire.**
-* **À créer avant l'atelier, pour l'exercice 4 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel, **et la vérification en deux étapes activée** (avatar → *Personal Bitbucket settings* → *Two-step verification*). Sans elle, Bitbucket refuse d'activer Pipelines. Le même compte servira jusqu'à la fin de la formation.
-    1. Choisissez **Authenticator app**, puis scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy et saisissez le code à 6 chiffres.
-
-        ![Page Two-step verification methods : les choix Authenticator app et Security key](images/atelier05-01-2fa-choix-methode.png)
-
-    2. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
-
-        ![Méthodes de validation en deux étapes : App d'authentification marquée Activé, clé de récupération disponible](images/atelier05-02-2fa-activee.png)
+* **À créer avant l'atelier, pour l'exercice 4 :** un compte **Bitbucket Cloud** gratuit, avec un espace de travail (*workspace*) personnel. Le même compte servira jusqu'à la fin de la formation.
 
 </div>
 
@@ -602,6 +595,18 @@ des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est 
 ```
 
 ### Étape 1 : Créer le dépôt et relier `lab` à Bitbucket
+
+**Avant le dépôt : protéger votre compte Bitbucket.** Ce compte va bientôt déclencher des pipelines qui construisent et publient des images : celui qui vole son mot de passe peut pousser du code qui part en production. Bitbucket l'exige d'ailleurs : sans **vérification en deux étapes**, il refuse d'activer Pipelines.
+
+**Navigateur (Bitbucket)**
+
+1. Avatar → **Personal Bitbucket settings** → **Two-step verification**. Choisissez **Authenticator app**, scannez le QR code avec Google Authenticator, Microsoft Authenticator ou Authy, et saisissez le code à 6 chiffres.
+
+    ![Page Two-step verification methods : les choix Authenticator app et Security key](images/atelier05-01-2fa-choix-methode.png)
+
+2. Vérifiez que la page **Méthodes de validation en deux étapes** affiche **App d'authentification : Activé**. Conservez la **clé de récupération** donnée à l'activation, hors de la machine `lab` (ne versionnez jamais cette clé).
+
+    ![Méthodes de validation en deux étapes : App d'authentification marquée Activé, clé de récupération disponible](images/atelier05-02-2fa-activee.png)
 
 **a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
 
