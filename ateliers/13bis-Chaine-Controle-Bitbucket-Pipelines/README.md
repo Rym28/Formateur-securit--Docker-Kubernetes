@@ -18,8 +18,8 @@ Mêmes objectifs que l'Atelier 13, mais **vous trouvez vous-même** les commande
 <p class="admonition-title"><strong>Comment travailler</strong></p>
 
 * Ouvrez un terminal sur votre machine : `ssh lab` (Atelier 00). Gardez aussi **Bitbucket** ouvert dans votre navigateur.
-* **Créés à l'Atelier 05 (exercice 3) :** votre compte **Bitbucket Cloud**, avec la vérification en deux étapes, et la clé SSH `~/.ssh/bitbucket` de `lab`. Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
-* **Pour l'exercice 2 :** votre identifiant et votre mot de passe SonarQube (ceux de l'Atelier 09).
+* **Prérequis :** un compte **Bitbucket Cloud** avec un espace de travail et la vérification en deux étapes. Vous partez d'un compte vide ? Suivez d'abord l'Atelier 05, exercice 3 a) (environ 10 minutes). La clé SSH `~/.ssh/bitbucket` de `lab` est recréée ici si elle manque (exercice 1). Vous connaissez déjà le principe : un push, un pipeline, rouge ou vert. Ici, il devient une chaîne complète, jusqu'à la production.
+* **Pour l'exercice 2 :** votre identifiant et votre mot de passe SonarQube, remis par le formateur en message privé.
 * Les commandes de préparation et de vérification sont données. Celles qui font le cœur du travail sont à **trouver** ou à **compléter** : enquêtes, missions validées par des tests, prédictions à écrire avant de vérifier.
 * Dans le pipeline (YAML), remplacez chaque **`???`** : le tableau au-dessus du squelette dit ce qu'il faut écrire.
 * Sous chaque bloc à compléter, un **Indice** replié vous met sur la piste. La réponse est dans le cours.

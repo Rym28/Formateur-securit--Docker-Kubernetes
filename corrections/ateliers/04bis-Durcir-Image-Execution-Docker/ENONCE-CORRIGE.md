@@ -5,7 +5,7 @@
 ### Objectifs Pédagogiques :
 * **Retrouver**, comme un attaquant, les secrets laissés dans une image : variable `ENV`, fichier copié, fichier « supprimé ».
 * **Durcir un Dockerfile**, puis construire l'image : base minimale, build multi-étapes, utilisateur non-root, secret de build, `.dockerignore`.
-* **Appliquer** la même démarche au Dockerfile du vrai backend du Campus, et **mesurer** le gain (l'image servira à l'Atelier 05).
+* **Appliquer** la même démarche au Dockerfile du vrai backend du Campus, et **mesurer** le gain.
 * **Lancer** le conteneur avec les bonnes options : lecture seule, sans capabilities, limites, port sur la boucle locale.
 
 <div class="admonition note" markdown>
@@ -373,12 +373,12 @@ Le nombre exact de failles varie avec la base de Trivy du jour.
 
 **Mission :** durcir le Dockerfile du vrai backend. La nouvelle image `campus/backend:1.1.0` est **acceptée** quand elle passe les tests de l'étape d).
 
-**a) Objectif :** préparer un dossier de travail pour le backend du Campus. Il est **gardé** après cet atelier : l'Atelier 05 analysera puis publiera l'image que vous allez construire.
+**a) Objectif :** préparer un dossier de travail pour le backend du Campus.
 
 **Terminal `lab`**
 
 ```bash
-# Crée le dossier du backend durci (le nettoyage de cet atelier ne le supprime pas)
+# Crée le dossier du backend durci
 mkdir -p ~/backend-durci
 
 # Copie le code du backend du Campus
@@ -747,7 +747,7 @@ Les variables ne contiennent que le **chemin** du fichier, pas la clé.
 * Image durcie : base minimale **épinglée**, multi-étapes, `COPY` précis, `.dockerignore`, **`USER` non-root**, secrets de build.
 * Exécution durcie : lecture seule, `--cap-drop ALL`, `no-new-privileges`, limites, port sur `127.0.0.1`, secret par **fichier**.
 
-L'Atelier 05 prend l'image durcie du backend (`campus/backend:1.1.0`) et la **valide** : registre privé, barrière d'analyse, inventaire, pipeline, puis déploiement dans k3s.
+L'Atelier 05 reprend ce Dockerfile durci et **valide** l'image : registre privé, barrière d'analyse, inventaire, pipeline, puis déploiement dans k3s.
 
 ---
 
@@ -763,7 +763,7 @@ L'Atelier 05 prend l'image durcie du backend (`campus/backend:1.1.0`) et la **va
 
 ## Nettoyage
 
-**Objectif :** remettre la machine propre : conteneur, images et dossiers de l'atelier supprimés. **Gardez** le dossier `~/backend-durci` et l'image `campus/backend:1.1.0` : l'Atelier 05 s'en sert.
+**Objectif :** remettre la machine propre : conteneur, images et dossiers de l'atelier supprimés.
 
 **Terminal `lab`**
 
@@ -771,12 +771,12 @@ L'Atelier 05 prend l'image durcie du backend (`campus/backend:1.1.0`) et la **va
 # Supprime le conteneur durci
 docker rm -f app-durcie
 
-# Supprime les deux images
-docker rmi atelier04/app:avant atelier04/app:apres
+# Supprime les images de l'atelier
+docker rmi atelier04/app:avant atelier04/app:apres campus/backend:1.1.0
 
 # Revient au dossier personnel
 cd ~
 
 # Supprime les dossiers (sudo : le secret appartient à l'utilisateur 10001)
-sudo rm -rf ~/atelier04 ~/fouille04
+sudo rm -rf ~/atelier04 ~/fouille04 ~/backend-durci
 ```

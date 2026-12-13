@@ -26,7 +26,7 @@ Mêmes objectifs que l'Atelier 09, mais **vous trouvez vous-même** les commande
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **Terraform n'est pas installé, et c'est voulu :** rien n'est créé sur AWS. Les scanners **lisent** les fichiers.
 * **Pour l'exercice 4 :** votre identifiant et votre mot de passe SonarQube, remis par le formateur en message privé.
-* **Pour l'exercice 5 :** votre compte **Bitbucket Cloud** et la clé SSH `~/.ssh/bitbucket`, créés à l'Atelier 05.
+* **Pour l'exercice 5 :** un compte **Bitbucket Cloud** avec un espace de travail et la vérification en deux étapes. Vous partez d'un compte vide ? Suivez d'abord l'Atelier 05, exercice 3 a) (environ 10 minutes). La clé SSH `~/.ssh/bitbucket` de `lab` est recréée ici si elle manque (étape 1 b).
 
 </div>
 
@@ -401,7 +401,7 @@ Jusqu'ici, vous avez lancé ces scans **à la main**. À l'Atelier 05, votre pip
 
 **Navigateur (Bitbucket)**
 
-1. **+ Create** (en haut) → **Repository**. Project : choisissez `campus` dans la liste (créé à l'Atelier 05).
+1. **+ Create** (en haut) → **Repository**. Project : choisissez `campus` dans la liste ; s'il n'existe pas, tapez `campus` pour le créer.
 2. Repository name : `campus-iac`. Laissez **Private repository** coché.
 3. Include a README : **No** ; Include .gitignore : **No** ; Default branch name : `main`. Attention : Bitbucket propose **Yes** par défaut pour les deux. Cliquez sur **Create repository**.
 
@@ -644,7 +644,7 @@ dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commande
 
 ## Nettoyage
 
-**Objectif :** remettre la machine propre, en gardant la clé SSH `~/.ssh/bitbucket` et le dépôt `campus-iac` : l'Atelier 13 les réutilise.
+**Objectif :** remettre la machine propre, en gardant la clé SSH `~/.ssh/bitbucket` (elle peut resservir ; l'Atelier 13 la recrée si elle manque).
 
 **Terminal `lab`**
 

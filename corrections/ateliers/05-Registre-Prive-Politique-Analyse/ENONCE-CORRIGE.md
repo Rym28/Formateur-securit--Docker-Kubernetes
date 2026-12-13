@@ -34,7 +34,7 @@ Vous êtes perdu, ou un fichier est trop abîmé ? Lancez les commandes de la se
 
 ## Contexte Métier
 
-À l'Atelier 04, vous avez durci le Dockerfile du backend Spring Boot du Campus et construit l'image `campus/backend:1.1.0`. Reste à la **valider** avant de la **déployer**. Un collègue propose « un petit registre interne, sans mot de passe, c'est plus simple ». La direction demande une règle écrite : **quelle image a le droit d'aller en production ?**
+À l'Atelier 04, vous avez durci le Dockerfile du backend Spring Boot du Campus. Ce Dockerfile durci vous est fourni : vous reconstruisez l'image `campus/backend:1.1.0` à l'étape 0, et l'atelier se suffit à lui-même. Reste à la **valider** avant de la **déployer**. Un collègue propose « un petit registre interne, sans mot de passe, c'est plus simple ». La direction demande une règle écrite : **quelle image a le droit d'aller en production ?**
 
 ```text
  Atelier 04 : Dockerfile durci ──► build ──► image campus/backend:1.1.0
@@ -66,7 +66,7 @@ kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 mkdir -p ~/atelier05 ~/livrables
 ```
 
-**b) Objectif :** récupérer les fichiers de l'atelier et le modèle du livrable (sans écraser une version déjà commencée), et vérifier que l'image durcie du backend, construite à l'Atelier 04, est là.
+**b) Objectif :** récupérer les fichiers de l'atelier et le modèle du livrable (sans écraser une version déjà commencée), puis construire l'image durcie du backend à partir du Dockerfile durci fourni (3 à 5 minutes).
 
 **Terminal `lab`**
 
@@ -80,14 +80,24 @@ cp --update=none ~/atelier05/POLITIQUE-ANALYSE-IMAGES.md ~/livrables/
 # Se place dans le dossier de l'atelier
 cd ~/atelier05
 
-# Vérifie que l'image durcie du backend (Atelier 04, exercice 3) est bien là
+# Copie le code du backend du Campus
+cp -r ~/formation/campus-app/backend ~/atelier05/backend
+
+# Installe le Dockerfile durci fourni (celui de l'Atelier 04) et sa liste d'exclusions
+cp ~/atelier05/Dockerfile.durci ~/atelier05/backend/Dockerfile
+cp ~/atelier05/dockerignore.durci ~/atelier05/backend/.dockerignore
+
+# Construit l'image durcie du backend (3 à 5 minutes ; quelques secondes si elle existe déjà)
+docker build -t campus/backend:1.1.0 ~/atelier05/backend
+
+# Vérifie que l'image est là
 docker images campus/backend:1.1.0
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-une ligne `campus/backend   1.1.0   …`. Aucune ligne ? Reconstruisez l'image à partir du dossier gardé à l'Atelier 04 (3 à 5 minutes) : `docker build -t campus/backend:1.1.0 ~/backend-durci/backend`.
+la construction se termine par `naming to docker.io/campus/backend:1.1.0`, puis une ligne `campus/backend   1.1.0   …`.
 
 </div>
 
@@ -615,7 +625,7 @@ git commit -m "Backend et pipeline : scan de l'image"
 <summary><strong>Indice</strong></summary>
 
 * Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 2.
-* Le script `compter-failles.sh` de l'Atelier 04, exercice 3 f) compte les failles par type de paquets : relisez-le.
+* Le script `compter-failles.sh` de l'Atelier 04, exercice 3 f) compte les failles par type de paquets : relisez-le (`cat ~/formation/ateliers/04-Durcir-Image-Execution-Docker/starter-backend/compter-failles.sh`).
 * Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
 
 </details>
@@ -680,14 +690,14 @@ Les nombres changent avec la base de Trivy.
 
 ### Étape 3 : Pousser le Dockerfile durci : la barrière 1 passe
 
-**f) Objectif :** remplacer le Dockerfile par votre version durcie de l'Atelier 04, exercice 3, pousser, et voir jusqu'où va le pipeline **#2**.
+**f) Objectif :** remplacer le Dockerfile par le Dockerfile durci (celui de l'étape 0), pousser, et voir jusqu'où va le pipeline **#2**.
 
 **Terminal `lab`**
 
 ```bash
-# Remplace le Dockerfile et le .dockerignore par vos versions durcies
-cp ~/backend-durci/backend/Dockerfile backend/Dockerfile
-cp ~/backend-durci/backend/.dockerignore backend/.dockerignore
+# Remplace le Dockerfile et le .dockerignore par les versions durcies
+cp ~/atelier05/Dockerfile.durci backend/Dockerfile
+cp ~/atelier05/dockerignore.durci backend/.dockerignore
 
 # Affiche ce qui va être enregistré
 git status --short

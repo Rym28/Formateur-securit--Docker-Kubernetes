@@ -109,8 +109,8 @@ git add .
 git commit -m "Backend et pipeline : scan de l'image"
 git remote add origin git@ssh.bitbucket.org:<espace>/campus-backend.git
 git push -u origin main
-cp ~/backend-durci/backend/Dockerfile backend/Dockerfile
-cp ~/backend-durci/backend/.dockerignore backend/.dockerignore
+cp ~/atelier05/Dockerfile.durci backend/Dockerfile
+cp ~/atelier05/dockerignore.durci backend/.dockerignore
 git status --short
 git add backend/
 git commit -m "fix: Dockerfile durci (non-root, JRE Alpine)"
