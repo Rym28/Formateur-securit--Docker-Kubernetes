@@ -590,6 +590,9 @@ pipelines:
 **Terminal `lab`**
 
 ```bash
+# Affiche les deux lignes trivy : relisez vos trois valeurs
+grep -n "trivy image" bitbucket-pipelines.yml
+
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' bitbucket-pipelines.yml
 
@@ -602,6 +605,8 @@ git config user.email "<prenom>@example.com"
 git add .
 git commit -m "Backend et pipeline : scan de l'image"
 ```
+
+![Terminal lab : les deux lignes trivy complétées (HIGH,CRITICAL, exit-code 1, library), grep -c '???' affiche 0, puis git init et le premier commit](images/atelier05-21-pipeline-complete.png)
 
 
 <details class="tip" markdown>
@@ -643,6 +648,18 @@ git push -u origin main
     Si la page affiche **Exécutez votre premier pipeline**, patientez quelques secondes et rechargez-la. Ne cliquez pas sur **Exécuter** : vous lanceriez un second pipeline.
 
 2. Attendez 1 à 3 minutes : il compile le backend, puis devient **Failed** (rouge). Cliquez dessus : à droite, chaque commande du pipeline a sa ligne, avec une coche verte ou une croix rouge. Dépliez la ligne rouge et lisez le journal.
+
+    ![Page d'un pipeline, sept repères numérotés : en-tête du pipeline, step, commandes réussies, commande en échec, rapport de Trivy, téléchargement du journal, bouton Réexécuter](images/atelier05-22-lire-un-pipeline.png)
+
+    Comment lire cette page, la première fois :
+
+    * **1** : le pipeline : son numéro, son état (rouge = *Failed*), le commit et la branche qui l'ont déclenché, sa durée.
+    * **2** : le step : un bloc de commandes qui tourne sur une même machine. Ici, il n'y en a qu'un.
+    * **3** : chaque commande du `script:` a sa ligne, dans l'ordre du fichier : une coche verte = code retour `0`.
+    * **4** : la première commande en échec (croix rouge) : son code retour n'est pas `0`, le pipeline s'arrête là. Cliquez sur la ligne pour la déplier.
+    * **5** : son journal : le même rapport que Trivy affiche sur `lab`.
+    * **6** : télécharge le journal complet, pour le lire à tête reposée ou le joindre à un ticket.
+    * **7** : relance le même pipeline, sans nouveau commit (il consomme des minutes).
 
 Le plan gratuit de Bitbucket offre **50 minutes** de pipeline par mois : ne relancez pas un pipeline sans raison (bouton **Réexécuter**).
 
