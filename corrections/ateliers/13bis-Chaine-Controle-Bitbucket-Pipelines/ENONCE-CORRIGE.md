@@ -445,9 +445,14 @@ cp ~/atelier13/bitbucket-pipelines.yml .
 # Ouvre le pipeline : remplacez les cinq ???, puis Ctrl+S et Ctrl+Q
 micro bitbucket-pipelines.yml
 
+# Affiche les cinq lignes complétées : relisez vos valeurs
+grep -n -e "--exit-code 1 \. " -e "qualitygate.wait=" -e "cosign sign" -e "cosign verify" -e "trigger:" bitbucket-pipelines.yml
+
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' bitbucket-pipelines.yml
 ```
+
+![Terminal lab : branche dev créée, les cinq valeurs complétées (exit-code 1, qualitygate.wait=true, cosign sign, trigger: manual, cosign verify), grep -c '???' affiche 0, puis le commit du pipeline et de cosign.pub](images/atelier13-22-pipeline-complete.png)
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -555,6 +560,8 @@ Le reste du pipeline, déjà écrit :
 | `rollout status … \|\| rollout undo` | en cas d'échec, retour automatique à la version précédente |
 | `mkdir -p rapports; set -o pipefail`, `\| tee rapports/…`, `artifacts: rapports/**` | chaque step range son rapport dans l'onglet **Artefacts**, téléchargeable, même quand il est rouge ; `pipefail` garde le code de retour de l'outil malgré `tee` |
 
+</details>
+
 **b) Prédire, puis vérifier :** vous allez pousser le pipeline et la clé publique, **sans rien corriger** du Campus. **Avant** de pousser, prédisez : quels steps passeront au vert, et quel step sera le premier rouge ? Pourquoi ?
 
 | Step | Vert ou rouge ? |
@@ -563,8 +570,6 @@ Le reste du pipeline, déjà écrit :
 | 2. Dockerfiles (hadolint) | … |
 | 3. Configurations (trivy config) | … |
 | 4. Image (trivy image, SBOM) | … |
-
-</details>
 
 **Terminal `lab`**
 
@@ -610,6 +615,17 @@ Aucun step 6 ni 7 : `dev` ne publie pas. Votre projet `campus-backend-<espace>` 
 ![Step 3 en échec : trivy config signale des erreurs de configuration dans les Dockerfiles et le chart](images/atelier13-08-pipeline-rouge-step3.png)
 
 ![Step 4 en échec : trivy image trouve 4 failles dans Ubuntu et 45 dans app.jar](images/atelier13-09-pipeline-rouge-step4.png)
+
+![Page du pipeline #1, six repères : en-tête, les cinq steps en parallèle, ligne Runner, commande en échec du step 3, tableau Report Summary, menu Exécutions](images/atelier13-23-lire-le-pipeline.png)
+
+Ce pipeline est plus riche que ceux des Ateliers 05 et 09 :
+
+* **1** : le pipeline **#1**, déclenché par votre commit sur `dev`.
+* **2** : cinq steps au lieu d'un. Déclarés en `parallel`, ils ne dépendent pas les uns des autres : un step rouge n'arrête pas les autres, et vous voyez **tous** les problèmes en une fois. Cliquez sur un step pour afficher son journal à droite.
+* **3** : la ligne `Runner` : le step a tourné sur **votre** runner `lab`, pas sur les machines de Bitbucket. Avec un seul runner, les steps passent l'un après l'autre.
+* **4** : dans le step 3 sélectionné, la commande en échec (code retour `1`).
+* **5** : son rapport : quels fichiers, combien de problèmes. Ce sont eux que vous corrigerez à l'exercice 4.
+* **6** : **Exécutions** : l'historique du pipeline quand on le relance (bouton **Rerun**).
 
 Chaque step laisse aussi son **rapport** : cliquez sur le step, puis sur l'onglet **Artefacts**, et téléchargez `rapports/**` (une archive avec `gitleaks.json`, `hadolint.txt`, `trivy-config.txt`, `trivy-image.txt`, `sonarqube.txt`). Le rapport est gardé même quand le step est rouge : c'est la preuve à joindre à un ticket ou au livrable.
 
