@@ -96,6 +96,13 @@ kubectl apply -f manifests/pod-evasion.yaml
 kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`pod/evasion created`, puis `pod/evasion condition met` : le cluster a accepté ce pod sans rien demander. Aucune règle ne l'en empêche encore.
+
+</div>
+
 **b) Objectif :** prouver qu'avec ce pod, on sort du conteneur : entrer dans le nœud, voir qui l'on est, et trouver la clé d'administration du cluster.
 
 **Terminal `lab`**
@@ -115,6 +122,8 @@ kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
 `lab`, `root`, `1`. Depuis un pod, vous êtes root sur le nœud.
+
+D'où vient `/noeud` ? Le manifest monte **le disque entier du nœud** (`hostPath`, `path: /`) dans le pod, au chemin `/noeud`. Le fichier `/noeud/etc/rancher/k3s/k3s.yaml` est donc le kubeconfig d'administration du nœud, et `client-key-data` sa clé privée : `1` veut dire qu'elle est là, lisible depuis le pod.
 
 </div>
 
@@ -172,9 +181,20 @@ kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted
 
 la simulation affiche `Warning: existing pods in namespace "campus" violate…` avec la liste des pods non conformes ; le passage en `baseline` signale le pod `evasion`.
 
+Pod Security se règle par **une étiquette sur le namespace**, de la forme `pod-security.kubernetes.io/<mode>=<profil>` :
+
+| Morceau | Valeurs | Ce qu'il dit |
+| :--- | :--- | :--- |
+| `<mode>` | `enforce`, `warn`, `audit` | **bloquer** les pods non conformes, **avertir** celui qui les crée, ou seulement les **noter** dans le journal d'audit |
+| `<profil>` | `privileged`, `baseline`, `restricted` | le niveau d'exigence : aucun, le minimum (pas de pod privilégié ni d'accès au nœud), le strict |
+
+Les pods **déjà lancés** ne sont pas arrêtés : la règle s'applique à la **création** d'un pod. D'où le `Warning`, qui liste les pods qui seraient refusés s'ils étaient recréés.
+
 </div>
 
 **b) Objectif :** vérifier que le pod d'évasion ne peut plus être créé.
+
+Le pod `evasion` tourne encore : la règle ne touche pas aux pods existants. Pour la mettre à l'épreuve, on le supprime, puis on essaie de le recréer, comme le ferait un attaquant.
 
 **Terminal `lab`**
 
@@ -280,6 +300,13 @@ kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
 kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`0`, puis une ligne par objet (`created` pour les nouveaux comptes, `configured` pour les Deployments modifiés), puis `deployment "campus-postgres" successfully rolled out`. Aucun `Warning` : la base et le frontend respectent maintenant `restricted`.
+
+</div>
+
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -316,7 +343,7 @@ kubectl exec -n campus deploy/campus-backend -- id -u
 # Essaie d'écrire un fichier dans le code : refusé
 kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
 
-# Affiche le code HTTP du Campus
+# Affiche le code HTTP du Campus (`-o /dev/null` : jette la page ; `-w '%{http_code}\n'` : n'affiche que le code de la réponse, 200 = OK)
 curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
 ```
 
@@ -328,6 +355,8 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
 </div>
 
 **c) Objectif :** verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+Les trois composants du Campus respectent maintenant `restricted`. On peut donc passer d'**avertir** à **bloquer**, sans rien casser : c'était le but de l'avertissement.
 
 **Terminal `lab`**
 
@@ -411,6 +440,13 @@ kubectl wait --for=condition=Ready pod/intrus -n campus --timeout=60s
 kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
 ```
 
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`namespace/pirate created`, deux lignes `pod/intrus created`, puis deux lignes `condition met`. Le pod intrus de `campus` respecte `restricted` : il est accepté. Il joue l'application piratée, déjà dans le namespace.
+
+</div>
+
 **b) Objectif :** mesurer si chaque intrus joint la base. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
 
 **Terminal `lab`**
@@ -443,6 +479,8 @@ Ce que fait `tester.sh` :
 
 **c) Objectif :** tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
 
+Les deux intrus joignent la base. Plutôt que de chercher quoi interdire, on fait l'inverse : **tout interdire**, puis rouvrir un par un les seuls flux nécessaires (*default-deny*, cours « Isoler le trafic »). Un flux oublié se voit tout de suite : quelque chose ne marche plus.
+
 **Terminal `lab`**
 
 ```bash
@@ -465,7 +503,7 @@ curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`fermé`, puis `000` ou `50x` : tout est coupé, Campus compris.
+`fermé`, puis `000` ou `50x` : tout est coupé, Campus compris. `000` veut dire que `curl` n'a reçu **aucune** réponse dans les 10 secondes (`-m 10`) ; un code `50x` veut dire que Traefik a répondu, mais n'a pas pu joindre le Campus derrière lui.
 
 </div>
 
@@ -556,6 +594,13 @@ grep -c '???' manifests/netpol-03-base.yaml
 # Ouvre backend → base
 kubectl apply -f manifests/netpol-03-base.yaml
 ```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+pour le premier fichier, deux règles `created` : `frontend` et `backend-entree` ; puis `0`, et deux autres règles : `backend-sortie` et `postgres`. Chaque ligne `networkpolicy.networking.k8s.io/… created` ouvre un flux.
+
+</div>
 
 
 <details class="tip" markdown>

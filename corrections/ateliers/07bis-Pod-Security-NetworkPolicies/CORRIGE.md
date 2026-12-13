@@ -501,6 +501,107 @@ kubectl get events -n campus | grep FailedCreate
 kubectl delete deployment test-deploy -n campus
 ```
 
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-backend
+  namespace: campus
+  labels:
+    app.kubernetes.io/name: campus-backend
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: campus-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: campus-backend
+        tier: backend
+    spec:
+      serviceAccountName: campus-backend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: regaieg/campus:backend-1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: campus-backend-config
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: campus-postgres-secret
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp          # seul dossier inscriptible
+      volumes:
+        - name: tmp
+          emptyDir: {}
+```
+
+```bash
+grep -c '???' manifests/backend-durci.yaml
+kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
+kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
+```
+
+#### b) Déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
+
+```bash
+kubectl apply -f manifests/backend-durci.yaml
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+kubectl exec -n campus deploy/campus-backend -- id -u
+kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
+curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+```
+
+#### c) Verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+```bash
+kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
+kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
+```
+
+#### d) Comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
+
+```bash
+kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
+kubectl get deployment test-deploy -n campus
+kubectl get events -n campus | grep FailedCreate
+kubectl delete deployment test-deploy -n campus
+```
+
 
 Résultat : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `200` ; `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…` ; `test-deploy 0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`.
 
@@ -566,6 +667,46 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: campus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: campus-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: campus-backend
+      ports:
+        - protocol: TCP
+          port: 5432
+```
+
+```bash
+kubectl apply -f manifests/netpol-02-web.yaml
+```
+
+```bash
+grep -c '???' manifests/netpol-03-base.yaml
+kubectl apply -f manifests/netpol-03-base.yaml
+```
+
+#### e) Passer les tests d'acceptation. Votre cloisonnement est accepté si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
+
+```bash
+kubectl rollout restart deployment/campus-backend -n campus
+kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+bash scripts/tester.sh campus campus-postgres 5432
+bash scripts/tester.sh pirate campus-postgres 5432
+```
+
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
