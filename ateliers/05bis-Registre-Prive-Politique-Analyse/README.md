@@ -519,8 +519,8 @@ Le rapport dit ce qui est vulnérable **aujourd'hui**. Demain, une nouvelle fail
 # Affiche le modèle d'exception (justifiée et datée)
 cat trivyignore.exemple
 
-# À compléter : produit l'inventaire de l'image (SBOM), au format CycloneDX (`--format` : le format du résultat ; `--output` : écrit le résultat dans ce fichier)
-trivy image -q --format ___ --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+# Produit l'inventaire de l'image (SBOM) (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
+trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 ```
 
 Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.

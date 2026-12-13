@@ -126,8 +126,6 @@ trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.js
 grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
 
-Trous complétés : `trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0`
-
 Résultat : `1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13 ; des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
 
 Réponses :

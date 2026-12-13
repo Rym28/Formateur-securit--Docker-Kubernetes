@@ -509,19 +509,12 @@ Le rapport dit ce qui est vulnérable **aujourd'hui**. Mais demain, une nouvelle
 **Terminal `lab`**
 
 ```bash
-# À compléter : produit l'inventaire de l'image (SBOM), au format CycloneDX (`--format` : le format du résultat ; `--output` : écrit le résultat dans ce fichier)
+# Produit l'inventaire de l'image (SBOM) (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
 trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 
 # « Utilisons-nous le pilote PostgreSQL, en quelle version ? »
 grep "postgresql@" ~/livrables/sbom-backend-1.1.0.cdx.json
 ```
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Le format s'écrit en minuscules, en un seul mot : c'est le nom du standard d'inventaire cité dans le commentaire.
-
-</details>
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
