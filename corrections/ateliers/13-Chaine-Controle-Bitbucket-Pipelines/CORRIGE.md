@@ -157,6 +157,7 @@ Réponses :
 * `cosign sign --yes --tlog-upload=false --key …` sur `127.0.0.1:5000/campus/backend@sha256:…` : `Pushing signature to: 127.0.0.1:5000/campus/backend`.
 * `cosign verify --key cosign.pub --insecure-ignore-tlog=true` : validé ; sur une image non signée (`:pirate`) : `Error: no signatures found`, code de retour 10.
 * Step 5 : compilation Maven (19 fichiers) puis `sonar-maven-plugin:5.9.0.7382` ; sans jeton, `HTTP 401 Unauthorized` (comportement attendu). Le verdict de la Quality Gate avec un vrai jeton n'a pas été vu : à rejouer avant la session.
+* Rejoué en stagiaire le 13/12/2026 (dépôt `campus-portal`, branche `dev`) : pipeline #1 rouge aux steps 3 et 4 comme prévu (captures 08 et 09 toujours exactes : 4 failles Ubuntu, 45 dans `app.jar`) ; exercice 4 joué tel quel (`diff`, `git apply`, `.trivyignore` daté) : pipeline #2, steps 1 à 4 **verts** (step 4 : 1 min 7 s), step 5 en échec `Failed to query server version` faute de `SONAR_TOKEN`. Prévoir le jeton avant l'exercice 3.
 
 ### Avant la session
 
@@ -165,6 +166,34 @@ Réponses :
 * **Vérification en deux étapes obligatoire** sur chaque compte : sans elle, Bitbucket refuse d'activer Pipelines (`account-service.user.2fa-required`, constaté le 12/12/2026).
 * **SSH :** l'hôte est `ssh.bitbucket.org` ; `bitbucket.org` refuse désormais les connexions SSH (message « We have moved our SSH host »).
 * Rejouer les deux pipelines : une CVE publiée la veille peut rendre le #2 rouge.
+
+### Les trois secrets : à saisir par vous (démo) ou par chaque stagiaire
+
+Ces trois gestes manipulent un secret. Personne d'autre ne les fait à la place du titulaire du compte, et un secret ne se colle jamais dans un chat, un ticket ou un dépôt. Comptez 5 minutes en tout.
+
+**1. Démarrer le runner (exercice 1, h).**
+
+1. Bitbucket, dépôt `campus-portal` : **Repository settings** → **Pipelines** → **Runners** → **Ajouter un runner** : **Linux Shell**, nom `lab` (étiquettes `self.hosted` et `linux.shell` remplies seules) → **Next**.
+2. La page affiche quatre commandes : `curl …`, `mkdir … && tar …`, `cd …/bin`, puis `./start.sh --accountUuid … --OAuthClientSecret … --runtime linux-shell --workingDirectory ../temp`. Le secret n'est montré **qu'une fois**.
+3. Terminal `lab` : `tmux new -s runner`, puis `sudo -iu bbrunner`, puis `whoami` (doit répondre `bbrunner`). Collez les commandes **une par une**, la dernière précédée d'une **espace** (hors de l'historique).
+4. Attendez `ONLINE` dans le journal, puis `Ctrl+B`, `D`. Dans Bitbucket, le runner passe de **UNREGISTERED** à **ONLINE**, version `V8`.
+5. Le secret a fuité (collé dans un chat, une capture, un ticket) : **supprimez** le runner (`…` → **Delete**) et recréez-le ; le téléchargement déjà fait sur `lab` reste valable, seule la ligne `./start.sh …` change.
+
+**2. Le jeton SonarQube (exercice 2, a et b).**
+
+1. SonarQube de la session (même adresse qu'à l'Atelier 09), connecté avec le compte du stagiaire : avatar → **My Account** → **Security** → **Generate Tokens** : nom `bitbucket-campus`, type **Global Analysis Token**, expiration **30 days** → **Generate**. Copiez le `sqa_…` : il ne sera plus affiché.
+2. Bitbucket, **Repository settings** → **Pipelines** → **Repository variables** :
+    * `SONAR_HOST_URL` = l'adresse de SonarQube. **Décochez Sécurisées** : Bitbucket la coche par défaut, et une adresse n'est pas un secret.
+    * `SONAR_TOKEN` = le jeton, **Sécurisées cochée** → **Ajouter**. La valeur devient illisible, y compris pour vous.
+
+**3. La clé Cosign (exercice 2, c et d).**
+
+1. Terminal `lab`, en `ubuntu` (hors de la session tmux du runner) : `sudo -iu bbrunner`, puis `install -d -m 700 ~/.cosign && cd ~/.cosign`.
+2. `read -rs COSIGN_PASSWORD` : tapez le mot de passe (rien ne s'affiche), Entrée ; puis `export COSIGN_PASSWORD`, `cosign generate-key-pair`, `unset COSIGN_PASSWORD`, `exit`.
+3. Bitbucket, **Repository variables** : `COSIGN_PASSWORD` = le même mot de passe, **Sécurisées cochée** → **Ajouter**.
+4. La clé publique, elle, se copie sans risque : `sudo cat /home/bbrunner/.cosign/cosign.pub > ~/campus-portal/cosign.pub`.
+
+Contrôle final : la page **Repository variables** montre `SONAR_HOST_URL` en clair, `SONAR_TOKEN` et `COSIGN_PASSWORD` masqués (cadenas fermé).
 
 ### Grille du livrable (16 critères)
 
@@ -175,6 +204,9 @@ Réponses :
 | Symptôme | Cause | Action |
 | :--- | :--- | :--- |
 | runner OFFLINE | Java absent ou trop ancien, fenêtre Bitbucket fermée | `java -version` ; recréer le runner |
+| runner UNREGISTERED | `./start.sh …` jamais lancé sur `lab`, ou lancé hors de la session `bbrunner` (ex. dans PowerShell sur le PC) | `whoami` doit répondre `bbrunner` ; relancer la ligne `./start.sh …` |
+| step 5 `401 Unauthorized` | `SONAR_TOKEN` absente, mal copiée ou expirée | recréer le jeton et la variable |
+| `SONAR_HOST_URL` masquée dans les journaux | variable laissée en *Sécurisées* (coché par défaut) | la supprimer et la recréer décochée |
 | `permission denied` socket Docker | runner démarré avant l'ajout au groupe | redémarrer le runner dans une nouvelle session `bbrunner` |
 | step 6 `Unauthorized` | jeton expiré (8 h) | relancer `preparer-atelier.sh` |
 | push sur `main` accepté | restriction de branche non enregistrée | refaire l'étape 1 de l'exercice 4 |
