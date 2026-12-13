@@ -464,14 +464,13 @@ La commande, morceau par morceau :
 
 Comment lire le rapport :
 
-| Partie du rapport | Ce qu'elle dit |
+| Partie | Ce qu'elle dit |
 | :--- | :--- |
-| `Report Summary` | une ligne par **cible** analysée : le système de l'image (`alpine`), puis chaque programme trouvé (`app/app.jar`), avec son nombre de failles |
-| `Java (jar)` puis `=====` | le début de la partie détaillée d'une cible ; il y en a une par cible qui a des failles |
-| `Total: 45 (HIGH: 35, CRITICAL: 10)` | la première ligne de chaque partie : son nombre de failles, puis le détail par gravité |
-| le grand tableau qui suit | une ligne par faille : la bibliothèque (`Library`), le numéro (`Vulnerability`), la gravité (`Severity`), la version présente (`Installed Version`) et la version qui corrige (`Fixed Version`) |
+| `Report Summary` | une ligne par cible : le système (`alpine`) et l'application (`app/app.jar`), avec leur nombre de failles |
+| `Total: 45 (HIGH: 35, CRITICAL: 10)` | le nombre de failles d'une cible, par gravité |
+| le tableau qui suit | une ligne par faille : bibliothèque, numéro, gravité, version présente, version qui corrige |
 
-`grep -B2 "^Total"` ne garde que les lignes qui **commencent** par `Total` (le `^` veut dire « début de ligne »), avec les deux lignes au-dessus, qui donnent le nom de la partie : un total par partie, sans les 200 lignes du détail. Ici, un seul total, celui de `Java (jar)` : le système Alpine n'a aucune faille, il n'a donc pas de partie détaillée. **Vos nombres peuvent différer de la capture** : la base de failles de Trivy change chaque jour, mais la forme du rapport reste la même.
+`grep -B2 "^Total"` n'affiche que les totaux, avec le nom de leur partie. Ici, un seul : `Java (jar)`, car le système Alpine n'a aucune faille. Vos nombres peuvent différer : la base de Trivy change chaque jour.
 
 </div>
 
