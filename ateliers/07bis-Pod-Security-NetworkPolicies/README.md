@@ -86,7 +86,9 @@ kubectl wait --for=condition=Available deployment --all -n campus --timeout=240s
 
 </div>
 
-**a) Enquête :** un collègue propose ce pod « de dépannage ». **Avant de le créer**, lisez `manifests/pod-evasion.yaml` et trouvez les **trois réglages** qui le rendent dangereux. Pour chacun, écrivez ce qu'il permet à un attaquant. Puis créez-le.
+**a) Objectif :** repérer les réglages dangereux d'un pod, puis le créer.
+
+**Enquête :** un collègue propose ce pod « de dépannage ». **Avant de le créer**, lisez `manifests/pod-evasion.yaml` et trouvez les **trois réglages** qui le rendent dangereux. Pour chacun, écrivez ce qu'il permet à un attaquant. Puis créez-le.
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -108,7 +110,9 @@ kubectl apply -f manifests/pod-evasion.yaml
 kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
 ```
 
-**b) Mission :** prouvez qu'avec ce pod, vous êtes sorti du conteneur. Il vous faut **trois preuves** : le nom de la machine, votre utilisateur **sur le nœud**, et la présence de la clé d'administration du cluster sur son disque.
+**b) Objectif :** prouver qu'avec ce pod, on sort du conteneur.
+
+**Mission :** prouvez qu'avec ce pod, vous êtes sorti du conteneur. Il vous faut **trois preuves** : le nom de la machine, votre utilisateur **sur le nœud**, et la présence de la clé d'administration du cluster sur son disque.
 
 La première commande est donnée : elle entre dans le processus 1 du **nœud** (`nsenter`) et y lance `hostname`. Écrivez les deux autres.
 
@@ -166,7 +170,9 @@ kubectl exec -n campus evasion -- ___ -c client-key-data /noeud/etc/rancher/k3s/
 | `baseline` | `privileged`, `hostPID` / `hostNetwork`, `hostPath`, capabilities dangereuses |
 | `restricted` | en plus : root, élévation de privilèges, capabilities non retirées, pas de profil seccomp |
 
-**a) Prédire, puis vérifier :** vous allez poser une barrière sur le namespace : simuler le profil strict, bloquer au niveau de base, avertir au niveau strict. **Avant** de lancer la simulation, prédisez : quels pods du Campus le profil `restricted` refuserait-il ? Pourquoi ?
+**a) Objectif :** poser une première barrière sur le namespace : simuler le profil strict, bloquer au niveau de base, avertir au niveau strict.
+
+**Prédire, puis vérifier :** vous allez poser une barrière sur le namespace : simuler le profil strict, bloquer au niveau de base, avertir au niveau strict. **Avant** de lancer la simulation, prédisez : quels pods du Campus le profil `restricted` refuserait-il ? Pourquoi ?
 
 **Terminal `lab`**
 
@@ -196,7 +202,9 @@ la simulation affiche `Warning: existing pods in namespace "campus" violate…` 
 
 </div>
 
-**b) Prédire, puis vérifier :** le namespace est maintenant en `baseline` (bloquant). **Avant** de recréer le pod d'évasion, prédisez : sera-t-il accepté ? Si non, quel réglage le message citera-t-il ?
+**b) Objectif :** vérifier que le pod d'évasion ne peut plus être créé.
+
+**Prédire, puis vérifier :** le namespace est maintenant en `baseline` (bloquant). **Avant** de recréer le pod d'évasion, prédisez : sera-t-il accepté ? Si non, quel réglage le message citera-t-il ?
 
 **Terminal `lab`**
 
@@ -349,7 +357,9 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
 
 </div>
 
-**c) Prédire, puis vérifier :** vous allez verrouiller le namespace au profil strict. **Avant** de lancer `kubectl run test-nu …` (un pod tout simple, sans `securityContext`), prédisez : sera-t-il accepté ? Pourquoi ?
+**c) Objectif :** verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
+
+**Prédire, puis vérifier :** vous allez verrouiller le namespace au profil strict. **Avant** de lancer `kubectl run test-nu …` (un pod tout simple, sans `securityContext`), prédisez : sera-t-il accepté ? Pourquoi ?
 
 **Terminal `lab`**
 
@@ -433,7 +443,9 @@ kubectl wait --for=condition=Ready pod/intrus -n campus --timeout=60s
 kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
 ```
 
-**b) Prédire, puis vérifier :** les deux intrus joignent-ils la base ? L'intrus de `pirate` est dans **un autre namespace** : cela change-t-il quelque chose ? Écrivez vos deux prédictions, puis mesurez. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
+**b) Objectif :** mesurer si chaque intrus joint la base.
+
+**Prédire, puis vérifier :** les deux intrus joignent-ils la base ? L'intrus de `pirate` est dans **un autre namespace** : cela change-t-il quelque chose ? Écrivez vos deux prédictions, puis mesurez. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
 
 **Terminal `lab`**
 
@@ -455,7 +467,9 @@ bash scripts/tester.sh pirate campus-postgres 5432
 
 </div>
 
-**c) Prédire, puis vérifier :** vous allez tout fermer, sauf le DNS. **Avant** d'appliquer le socle, prédisez : le Campus répondra-t-il encore ? Pourquoi ?
+**c) Objectif :** tout fermer (sauf le DNS), et constater l'effet sur les intrus et sur le Campus.
+
+**Prédire, puis vérifier :** vous allez tout fermer, sauf le DNS. **Avant** d'appliquer le socle, prédisez : le Campus répondra-t-il encore ? Pourquoi ?
 
 **Terminal `lab`**
 
@@ -580,7 +594,7 @@ kubectl apply -f manifests/netpol-03-base.yaml
 
 </details>
 
-**e) Passer les tests d'acceptation.** Votre cloisonnement est **accepté** si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
+**e) Objectif :** passer les tests d'acceptation. Votre cloisonnement est **accepté** si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
 
 | N° | Exigence | Ce qui est attendu |
 | :---: | :--- | :--- |

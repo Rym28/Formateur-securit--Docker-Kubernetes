@@ -88,7 +88,9 @@ ls
 
 ## Exercice 1 : Scanner les manifests
 
-**a) Prédire, puis vérifier :** vous allez comparer trois scanners sur le Campus de départ : une note (kubesec), des règles (Checkov), des gravités (Trivy). **Avant** de lancer, prédisez : quelle note sur 10 kubesec donnera-t-il au backend de départ ? Et quel réglage Checkov signalera-t-il à coup sûr ?
+**a) Objectif :** comparer trois scanners sur le Campus de départ : une note, des règles, des gravités.
+
+**Prédire, puis vérifier :** vous allez comparer trois scanners sur le Campus de départ : une note (kubesec), des règles (Checkov), des gravités (Trivy). **Avant** de lancer, prédisez : quelle note sur 10 kubesec donnera-t-il au backend de départ ? Et quel réglage Checkov signalera-t-il à coup sûr ?
 
 **Terminal `lab`**
 
@@ -124,7 +126,9 @@ Failures: 9 (HIGH: 9, CRITICAL: 0)
 
 </details>
 
-**b) Mission :** prouvez que le manifest durci `manifests/campus-backend-durci.yaml` obtient une **meilleure note** que le départ. Il vous faut deux preuves : le **bloc de sécurité** de son conteneur, et sa **note kubesec**.
+**b) Objectif :** vérifier qu'un manifest durci obtient une meilleure note.
+
+**Mission :** prouvez que le manifest durci `manifests/campus-backend-durci.yaml` obtient une **meilleure note** que le départ. Il vous faut deux preuves : le **bloc de sécurité** de son conteneur, et sa **note kubesec**.
 
 **Terminal `lab`** : à vous d'écrire les deux commandes.
 
@@ -216,7 +220,9 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 
 </div>
 
-**b) Enquête :** le chart Helm du Campus cache un **mot de passe en clair**. Trivy sait chercher des secrets : le trouvera-t-il ? **Prédisez**, puis lancez Trivy. Ensuite, trouvez le mot de passe **vous-même**.
+**b) Objectif :** prouver que « aucune alerte » ne veut pas dire « aucun problème » : chercher un secret dans le chart.
+
+**Enquête :** le chart Helm du Campus cache un **mot de passe en clair**. Trivy sait chercher des secrets : le trouvera-t-il ? **Prédisez**, puis lancez Trivy. Ensuite, trouvez le mot de passe **vous-même**.
 
 **Terminal `lab`**
 
@@ -276,7 +282,9 @@ trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
 
 </div>
 
-**b) Prédire, puis vérifier :** **avant** de faire passer la version corrigée par la barrière, prédisez : rendra-t-elle `0` ou `1` ? Une règle reste-t-elle en faute ? Puis comparez-la avec la version d'origine et faites-la passer par la barrière.
+**b) Objectif :** comparer le Terraform corrigé avec l'original, puis le faire passer par la barrière.
+
+**Prédire, puis vérifier :** **avant** de faire passer la version corrigée par la barrière, prédisez : rendra-t-elle `0` ou `1` ? Une règle reste-t-elle en faute ? Puis comparez-la avec la version d'origine et faites-la passer par la barrière.
 
 **Terminal `lab`**
 

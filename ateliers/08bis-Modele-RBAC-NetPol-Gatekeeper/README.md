@@ -274,7 +274,9 @@ kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
 kubectl apply -f manifests/netpol-monitoring.yaml
 ```
 
-**c) Mission :** prouvez trois interdictions de votre modèle, **en vous faisant passer pour chaque compte** (`--as`). Écrivez vous-même les trois commandes :
+**c) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte.
+
+**Mission :** prouvez trois interdictions de votre modèle, **en vous faisant passer pour chaque compte** (`--as`). Écrivez vous-même les trois commandes :
 
 | N° | Compte | Ce qu'il ne doit **pas** pouvoir faire | Réponse attendue |
 | :---: | :--- | :--- | :--- |
@@ -299,7 +301,9 @@ kubectl apply -f manifests/netpol-monitoring.yaml
 
 </div>
 
-**d) Prédire, puis vérifier :** **avant** de lancer les 14 contrôles, prédisez votre score, et lequel risque d'échouer. Puis mesurez : droits, flux réseau et profils.
+**d) Objectif :** mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
+
+**Prédire, puis vérifier :** **avant** de lancer les 14 contrôles, prédisez votre score, et lequel risque d'échouer. Puis mesurez : droits, flux réseau et profils.
 
 **Terminal `lab`**
 
@@ -421,7 +425,9 @@ kubectl apply -f manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 
 Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et relancez-la.
 
-**c) Prédire, puis vérifier :** la règle « tag obligatoire » est active. **Avant** de tester, prédisez pour chaque image : **acceptée** ou **refusée** ?
+**c) Objectif :** tester la règle « tag obligatoire » sur trois images, en simulation.
+
+**Prédire, puis vérifier :** la règle « tag obligatoire » est active. **Avant** de tester, prédisez pour chaque image : **acceptée** ou **refusée** ?
 
 | Image | Votre prédiction |
 | :--- | :--- |
@@ -530,7 +536,9 @@ kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 
 </details>
 
-**b) Prédire, puis vérifier :** la règle « ressources obligatoires » est en `dryrun`. **Avant** de lire l'audit, prédisez : le Campus de production a-t-il des objets en faute ? Combien, à peu près ? Puis lisez le nombre d'objets en faute, après un passage de l'audit.
+**b) Objectif :** lire, après un passage de l'audit, le nombre d'objets en faute.
+
+**Prédire, puis vérifier :** la règle « ressources obligatoires » est en `dryrun`. **Avant** de lire l'audit, prédisez : le Campus de production a-t-il des objets en faute ? Combien, à peu près ? Puis lisez le nombre d'objets en faute, après un passage de l'audit.
 
 **Terminal `lab`**
 
@@ -549,7 +557,9 @@ kubectl get campusressourcesobligatoires
 
 </div>
 
-**c) Prédire, puis vérifier :** vous passez la règle en `warn`. **Avant** de tester un pod sans `requests` ni `limits`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
+**c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
+
+**Prédire, puis vérifier :** vous passez la règle en `warn`. **Avant** de tester un pod sans `requests` ni `limits`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
 
 **Terminal `lab`**
 

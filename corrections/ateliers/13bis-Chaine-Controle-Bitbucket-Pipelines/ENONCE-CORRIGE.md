@@ -296,7 +296,9 @@ dans **Bitbucket**, page **Runners**, le runner `lab` est **ONLINE**, avec les �
 
 ### Étape 3 : Vérifier les droits du pipeline
 
-**i) Prédire, puis vérifier :** le pipeline déploie avec un compte limité. **Avant** de vérifier ses droits, prédisez : peut-il modifier `campus-backend` ? Lire les Secrets ? Puis vérifiez (depuis votre session `ubuntu`, hors tmux).
+**i) Objectif :** vérifier les droits du compte limité qui déploie.
+
+**Prédire, puis vérifier :** le pipeline déploie avec un compte limité. **Avant** de vérifier ses droits, prédisez : peut-il modifier `campus-backend` ? Lire les Secrets ? Puis vérifiez (depuis votre session `ubuntu`, hors tmux).
 
 **Terminal `lab`**
 
@@ -565,7 +567,9 @@ Le reste du pipeline, déjà écrit :
 
 </details>
 
-**b) Prédire, puis vérifier :** vous allez pousser le pipeline et la clé publique, **sans rien corriger** du Campus. **Avant** de pousser, prédisez : quels steps passeront au vert, et quel step sera le premier rouge ? Pourquoi ?
+**b) Objectif :** pousser le pipeline et la clé publique, sans rien corriger du Campus.
+
+**Prédire, puis vérifier :** vous allez pousser le pipeline et la clé publique, **sans rien corriger** du Campus. **Avant** de pousser, prédisez : quels steps passeront au vert, et quel step sera le premier rouge ? Pourquoi ?
 
 | Step | Vert ou rouge ? |
 | :--- | :--- |
@@ -769,7 +773,9 @@ C'est la vie normale d'une chaîne de contrôle. Prévenez le formateur, puis : 
 3. Décochez **Allow rewriting branch history** et **Allow deleting this branch**.
 4. Onglet **Merge settings** (ou *Merge checks*) : au moins **1 successful build**. Enregistrez.
 
-**b) Prédire, puis vérifier :** `main` est protégée. **Avant** de tenter un push direct, prédisez le message de Bitbucket. Puis prouvez que le push est refusé, et annulez ce commit d'essai.
+**b) Objectif :** prouver qu'un push direct sur `main` est refusé, puis annuler ce commit d'essai.
+
+**Prédire, puis vérifier :** `main` est protégée. **Avant** de tenter un push direct, prédisez le message de Bitbucket. Puis prouvez que le push est refusé, et annulez ce commit d'essai.
 
 **Terminal `lab`**
 
@@ -891,7 +897,9 @@ Le digest de la colonne `IMAGES` est le même que celui de `docker images` (et q
 
 ### Étape 3 : Prouver l'origine de l'image, et refuser une image pirate
 
-**e) Mission :** vérifiez **vous-même** la signature de l'image en production, avec la clé publique du dépôt : la même vérification que le step 7.
+**e) Objectif :** vérifier vous-même la signature de l'image en production, avec la clé publique du dépôt.
+
+**Mission :** vérifiez **vous-même** la signature de l'image en production, avec la clé publique du dépôt : la même vérification que le step 7.
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -924,7 +932,9 @@ The following checks were performed on each of these signatures:
 
 </details>
 
-**f) Attaque :** vous êtes l'attaquant. Poussez **votre** image (`alpine:3.20`) dans le registre, sous le nom du backend, avec le tag `pirate`. Puis passez-la à la même vérification que le step 7. **Avant**, prédisez : sera-t-elle acceptée ?
+**f) Objectif :** jouer l'attaquant qui pousse sa propre image sous le nom du backend, et la voir refusée.
+
+**Attaque :** vous êtes l'attaquant. Poussez **votre** image (`alpine:3.20`) dans le registre, sous le nom du backend, avec le tag `pirate`. Puis passez-la à la même vérification que le step 7. **Avant**, prédisez : sera-t-elle acceptée ?
 
 **Terminal `lab`**
 

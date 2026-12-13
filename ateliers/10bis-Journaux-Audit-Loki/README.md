@@ -262,7 +262,9 @@ bash scripts/lire-secrets-depuis-pod.sh
 
 </div>
 
-**b) Prédire, puis vérifier :** vous jouez l'attaquant qui a volé un accès administrateur : il ouvre une porte dérobée, lit les Secrets, puis la referme pour effacer sa trace. **Avant** de jouer l'attaque, prédisez : une fois la porte refermée, restera-t-il une trace quelque part ? Où ?
+**b) Objectif :** jouer l'attaque : ouvrir une porte dérobée, lire les Secrets, puis effacer sa trace.
+
+**Prédire, puis vérifier :** vous jouez l'attaquant qui a volé un accès administrateur : il ouvre une porte dérobée, lit les Secrets, puis la referme pour effacer sa trace. **Avant** de jouer l'attaque, prédisez : une fois la porte refermée, restera-t-il une trace quelque part ? Où ?
 
 **Terminal `lab`**
 
@@ -286,7 +288,9 @@ le second essai affiche le début de la liste des Secrets (`SecretList`).
 
 ![Terminal lab : le pod est refusé (403), puis lit la liste des secrets une fois le binding porte-derobee créé](images/atelier10-01-porte-derobee-secrets.png)
 
-**c) Enquête :** reconstituez l'attaque dans le journal d'audit. Répondez à **quatre** questions :
+**c) Objectif :** reconstituer l'attaque dans le journal d'audit.
+
+**Enquête :** reconstituez l'attaque dans le journal d'audit. Répondez à **quatre** questions :
 
 1. **Qui** a lu les Secrets du Campus, et a-t-il réussi du premier coup ?
 2. **Depuis où** (quelle adresse) ?
@@ -365,7 +369,9 @@ des lignes `Normal` (`Scheduled`, `Pulled`, `Started`…), puis quelques `Warnin
 
 Promtail collecte les journaux de **tous** les pods, et ici le fichier d'audit. Loki les range par **étiquettes** (namespace, pod, job). On l'interroge en **LogQL**.
 
-**a) Prédire, puis vérifier :** un pod écrit 10 messages suspects, s'arrête, puis il est supprimé. **Avant**, prédisez : après la suppression, `kubectl logs` pourra-t-il encore afficher ces messages ? Et Loki ?
+**a) Objectif :** voir des journaux disparaître du cluster quand un pod est supprimé, et les retrouver ailleurs.
+
+**Prédire, puis vérifier :** un pod écrit 10 messages suspects, s'arrête, puis il est supprimé. **Avant**, prédisez : après la suppression, `kubectl logs` pourra-t-il encore afficher ces messages ? Et Loki ?
 
 **Terminal `lab`**
 
@@ -438,7 +444,9 @@ des lignes `EVENEMENT 1 : tentative d acces suspecte…`, `EVENEMENT 2`…, puis
 | `{namespace="campus", pod="…"}` | choisit une source par ses étiquettes |
 | `\|= "suspecte"` | garde les lignes qui contiennent ce texte |
 
-**d) Prédire, puis vérifier :** l'attaquant, root sur la machine, vide le journal d'audit local. **Avant** de le faire, prédisez : que restera-t-il dans le fichier ? Et dans Loki ?
+**d) Objectif :** vérifier ce qu'il reste quand l'attaquant vide le journal d'audit local.
+
+**Prédire, puis vérifier :** l'attaquant, root sur la machine, vide le journal d'audit local. **Avant** de le faire, prédisez : que restera-t-il dans le fichier ? Et dans Loki ?
 
 **Terminal `lab`**
 

@@ -111,7 +111,9 @@ bash scanner-images.sh
 
 </div>
 
-**a) Enquête, puis mesure :** on vous donne un script d'audit, `etat-securite.sh`. **Avant de le lancer**, prouvez qu'il ne fait que **lire** : quelles commandes `kubectl` contient-il ? Y en a-t-il une qui modifie le cluster (`apply`, `delete`, `patch`, `create`…) ? Puis lancez-le.
+**a) Objectif :** mesurer l'état de sécurité du cluster avec un script dont vous vérifiez d'abord qu'il ne fait que lire.
+
+**Enquête, puis mesure :** on vous donne un script d'audit, `etat-securite.sh`. **Avant de le lancer**, prouvez qu'il ne fait que **lire** : quelles commandes `kubectl` contient-il ? Y en a-t-il une qui modifie le cluster (`apply`, `delete`, `patch`, `create`…) ? Puis lancez-le.
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -449,7 +451,9 @@ curl -sI http://localhost/ | head -n 1
 
 </div>
 
-**e) Mission :** prouvez vous-même vos trois quick wins. Chaque preuve est un **refus**. Écrivez les trois commandes :
+**e) Objectif :** prouver les trois quick wins : trois refus attendus.
+
+**Mission :** prouvez vous-même vos trois quick wins. Chaque preuve est un **refus**. Écrivez les trois commandes :
 
 | Quick win | Ce que vous devez prouver | Refus attendu |
 | :--- | :--- | :--- |
@@ -479,7 +483,9 @@ ls: cannot access '/var/run/secrets/kubernetes.io/serviceaccount': No such file 
 
 </details>
 
-**f) Prédire, puis vérifier :** **avant** de remesurer, prédisez : combien de `FAIL` kube-bench restera-t-il ? Le `SCORE` montera-t-il de combien ? Puis remesurez avec **exactement** les mêmes commandes qu'à l'exercice 1.
+**f) Objectif :** remesurer avec exactement les mêmes commandes qu'à l'exercice 1.
+
+**Prédire, puis vérifier :** **avant** de remesurer, prédisez : combien de `FAIL` kube-bench restera-t-il ? Le `SCORE` montera-t-il de combien ? Puis remesurez avec **exactement** les mêmes commandes qu'à l'exercice 1.
 
 **Terminal `lab`**
 

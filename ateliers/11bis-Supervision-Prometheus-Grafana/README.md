@@ -348,7 +348,9 @@ bash alertes.sh
 
 ## Exercice 3 : Rejouer deux attaques et voir les alertes
 
-**a) Attaque, puis mesure :** jouez un essai de jetons (30 faux jetons envoyés à l'API server, un premier, puis 30 autres après 35 secondes). Puis **mesurez-le vous-même** en PromQL.
+**a) Objectif :** jouer un essai de jetons volés, et le mesurer en PromQL.
+
+**Attaque, puis mesure :** jouez un essai de jetons (30 faux jetons envoyés à l'API server, un premier, puis 30 autres après 35 secondes). Puis **mesurez-le vous-même** en PromQL.
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
@@ -377,7 +379,9 @@ bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver"
 
 </div>
 
-**b) Attaque, puis mesure :** jouez un balayage (depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus : `/admin`, `/.env`, `/backup.sql`…). Puis mesurez-le en PromQL : quel code HTTP répond l'API à une adresse qui n'existe pas ?
+**b) Objectif :** jouer un balayage de l'API du Campus, et le mesurer en PromQL.
+
+**Attaque, puis mesure :** jouez un balayage (depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus : `/admin`, `/.env`, `/backup.sql`…). Puis mesurez-le en PromQL : quel code HTTP répond l'API à une adresse qui n'existe pas ?
 
 **Terminal `lab`**
 
@@ -399,7 +403,9 @@ bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{stat
 
 </div>
 
-**c) Prédire, puis vérifier :** vos deux mesures dépassent-elles les seuils de vos règles ? **Avant** de lire l'état des alertes, prédisez : lesquelles seront `firing` ? Puis vérifiez.
+**c) Objectif :** voir les deux alertes se déclencher.
+
+**Prédire, puis vérifier :** vos deux mesures dépassent-elles les seuils de vos règles ? **Avant** de lire l'état des alertes, prédisez : lesquelles seront `firing` ? Puis vérifiez.
 
 **Terminal `lab`**
 

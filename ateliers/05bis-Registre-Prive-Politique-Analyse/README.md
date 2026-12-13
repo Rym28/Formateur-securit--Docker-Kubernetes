@@ -134,7 +134,9 @@ docker tag campus/backend:1.1.0 127.0.0.1:5000/campus/backend:1.1.0
 docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 ```
 
-**b) Attaque :** vous êtes un attaquant qui a accès au registre ouvert. **Remplacez le backend de l'équipe** par l'image `alpine:3.20`, sous **le même nom et le même tag**. Personne ne vous demandera qui vous êtes.
+**b) Objectif :** remplacer le backend de l'équipe par une autre image, sans que le registre demande qui vous êtes.
+
+**Attaque :** vous êtes un attaquant qui a accès au registre ouvert. **Remplacez le backend de l'équipe** par l'image `alpine:3.20`, sous **le même nom et le même tag**. Personne ne vous demandera qui vous êtes.
 
 **Avant d'attaquer**, prédisez : quand l'équipe retéléchargera « son » backend, que recevra-t-elle ?
 
@@ -149,7 +151,7 @@ docker push -q 127.0.0.1:5000/campus/backend:1.1.0
 
 </details>
 
-**c) Vérifier l'attaque, du côté de l'équipe**, puis arrêter la démonstration.
+**c) Objectif :** vérifier l'attaque, du côté de l'équipe, puis arrêter la démonstration.
 
 **Terminal `lab`**
 
@@ -296,7 +298,9 @@ bash declarer-registre-k3s.sh
 
 </div>
 
-**g) Mission :** faire tourner le backend du Campus avec **votre** image, tirée du registre privé. C'est réussi quand la mise à jour se termine et que le pod tourne en `uid=10001`.
+**g) Objectif :** faire tirer le backend du Campus depuis le registre privé, et vérifier qu'il tourne en non-root.
+
+**Mission :** faire tourner le backend du Campus avec **votre** image, tirée du registre privé. C'est réussi quand la mise à jour se termine et que le pod tourne en `uid=10001`.
 
 **Terminal `lab`**
 
@@ -359,7 +363,9 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 
 </div>
 
-**a) Prédire, puis vérifier :** votre image durcie va passer la barrière : toute faille grave corrigeable doit la refuser, par un code retour. **Avant** de lancer, prédisez : sera-t-elle **acceptée** ou **refusée** ? Pourquoi ? (Regardez les nombres du test 4 de l'Atelier 04, exercice 3.)
+**a) Objectif :** faire passer l'image par une barrière : toute faille grave corrigeable doit la refuser, par un code retour.
+
+**Prédire, puis vérifier :** votre image durcie va passer la barrière : toute faille grave corrigeable doit la refuser, par un code retour. **Avant** de lancer, prédisez : sera-t-elle **acceptée** ou **refusée** ? Pourquoi ? (Regardez les nombres du test 4 de l'Atelier 04, exercice 3.)
 
 **Terminal `lab`**
 
@@ -389,7 +395,9 @@ grep "^Total" rapport-trivy.txt
 
 </div>
 
-**b) Enquête :** la direction demande : « **Utilisons-nous le pilote PostgreSQL, et en quelle version ?** ». Répondez avec l'inventaire de l'image (SBOM).
+**b) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+
+**Enquête :** la direction demande : « **Utilisons-nous le pilote PostgreSQL, et en quelle version ?** ». Répondez avec l'inventaire de l'image (SBOM).
 
 **Terminal `lab`**
 

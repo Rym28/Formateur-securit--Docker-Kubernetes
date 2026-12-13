@@ -212,7 +212,9 @@ bash ~/atelier12/suivre-alertes.sh
 kubectl -n campus exec -it deploy/campus-postgres -- sh
 ```
 
-**c) Mission :** vous êtes l'intrus qui a pris le pod `campus-postgres`. Réalisez les **quatre** actions ci-dessous, une à la fois, **depuis l'extérieur du pod** (`kubectl -n campus exec deploy/campus-postgres -- <commande>`). **Avant chacune**, prédisez si Falco sonnera, et avec quelle gravité. Regardez le second terminal après chaque action.
+**c) Objectif :** déclencher les alertes d'une intrusion : chercher des mots de passe, installer des outils, sonder un voisin, déposer un fichier.
+
+**Mission :** vous êtes l'intrus qui a pris le pod `campus-postgres`. Réalisez les **quatre** actions ci-dessous, une à la fois, **depuis l'extérieur du pod** (`kubectl -n campus exec deploy/campus-postgres -- <commande>`). **Avant chacune**, prédisez si Falco sonnera, et avec quelle gravité. Regardez le second terminal après chaque action.
 
 | N° | Action de l'intrus | Votre prédiction (alerte ? gravité ?) |
 | :---: | :--- | :--- |
@@ -437,7 +439,7 @@ kubectl -n falco rollout status deployment/falco-falcosidekick --timeout=90s
 
 </details>
 
-**d) Passer les tests d'acceptation :** votre routage est **accepté** si seul le grave arrive au récepteur.
+**d) Objectif :** passer les tests d'acceptation : votre routage est **accepté** si seul le grave arrive au récepteur.
 
 | N° | Exigence | Ce qui est attendu |
 | :---: | :--- | :--- |

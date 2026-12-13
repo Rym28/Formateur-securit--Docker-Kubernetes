@@ -139,7 +139,9 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 
 </details>
 
-**b) Enquête :** vous êtes le prestataire qui a reçu l'image. Le Dockerfile cache **trois secrets**. Retrouvez-les tous, **dans l'image** (pas dans les fichiers du dossier).
+**b) Objectif :** retrouver les secrets de l'image comme le ferait le prestataire : dans les métadonnées, dans l'historique, puis dans les fichiers.
+
+**Enquête :** vous êtes le prestataire qui a reçu l'image. Le Dockerfile cache **trois secrets**. Retrouvez-les tous, **dans l'image** (pas dans les fichiers du dossier).
 
 **Avant de chercher**, relisez le Dockerfile et notez, pour chaque secret, **où** vous pensez le trouver.
 
@@ -205,7 +207,7 @@ Bonus : `docker run --rm atelier04/app:avant whoami` répond `root`.
 
 **Mission :** écrire l'image durcie `atelier04/app:apres`. Elle est **acceptée** quand elle passe les six tests de l'étape c).
 
-**a) Compléter le Dockerfile durci et la liste des fichiers à exclure.**
+**a) Objectif :** compléter le Dockerfile durci et la liste des fichiers à exclure.
 
 Chaque `???` répond à une **exigence de sécurité**. À vous de trouver quoi écrire.
 
@@ -274,7 +276,7 @@ ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-lo
 
 </details>
 
-**b) Construire l'image, en prêtant le jeton comme secret de build.**
+**b) Objectif :** construire l'image, en prêtant le jeton comme secret de build.
 
 **Terminal `lab`**
 
@@ -290,7 +292,7 @@ docker build -f Dockerfile.durci --secret id=jeton,src=jeton-prive.txt -t atelie
 
 </details>
 
-**c) Passer les six tests d'acceptation.** Ces commandes sont données : ce sont les critères. Si un test échoue, revenez à votre Dockerfile, corrigez, reconstruisez (étape b), puis relancez les tests.
+**c) Objectif :** passer les six tests d'acceptation. Ces commandes sont données : ce sont les critères. Si un test échoue, revenez à votre Dockerfile, corrigez, reconstruisez (étape b), puis relancez les tests.
 
 | N° | Exigence | Ce qui est attendu |
 | :---: | :--- | :--- |
@@ -401,7 +403,7 @@ un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimal
 
 </div>
 
-**b) Compléter le Dockerfile durci, l'installer, puis lancer la construction (3 à 5 minutes).**
+**b) Objectif :** compléter le Dockerfile durci, l'installer, puis lancer la construction (3 à 5 minutes).
 
 Dans la seconde étape du Dockerfile durci, trois `???` répondent chacun à une **exigence de sécurité** :
 
@@ -458,7 +460,9 @@ ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
 
 </details>
 
-**c) Prédire, puis vérifier :** pendant la construction, dans un **second** terminal (ouvrez-le avec `ssh lab`). **Avant** de comparer les deux Dockerfiles, notez trois différences que vous vous attendez à voir. Puis vérifiez.
+**c) Objectif :** mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
+
+**Prédire, puis vérifier :** pendant la construction, dans un **second** terminal (ouvrez-le avec `ssh lab`). **Avant** de comparer les deux Dockerfiles, notez trois différences que vous vous attendez à voir. Puis vérifiez.
 
 **Terminal `lab`** (second terminal)
 
@@ -497,7 +501,7 @@ docker images regaieg/campus:backend-1.0.0
 
 Notez l'utilisateur et la taille : vous les comparerez à la nouvelle image.
 
-**e) Passer les tests d'acceptation.** Ces commandes sont données : ce sont les critères. Un test échoue ? Corrigez le Dockerfile, reconstruisez, relancez.
+**e) Objectif :** passer les tests d'acceptation. Ces commandes sont données : ce sont les critères. Un test échoue ? Corrigez le Dockerfile, reconstruisez, relancez.
 
 | N° | Exigence | Ce qui est attendu |
 | :---: | :--- | :--- |
@@ -579,7 +583,9 @@ ss -tln | grep 8081
 
 </div>
 
-**b) Prédire, puis vérifier :** un attaquant a pris ce conteneur. **Avant de lancer les commandes**, écrivez votre prédiction pour chaque question. Puis vérifiez.
+**b) Objectif :** mesurer ce qu'un attaquant aurait dans ce conteneur : son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
+
+**Prédire, puis vérifier :** un attaquant a pris ce conteneur. **Avant de lancer les commandes**, écrivez votre prédiction pour chaque question. Puis vérifiez.
 
 | Question | Votre prédiction |
 | :--- | :--- |
@@ -628,7 +634,9 @@ sudo chown 10001:10001 secrets/cle_api
 sudo chmod 400 secrets/cle_api
 ```
 
-**d) Mission :** écrire la commande `docker run` qui lance l'image durcie avec **toutes** les protections ci-dessous. C'est **une seule** commande, sur plusieurs lignes : complétez les sept `___`, puis copiez-la en entier.
+**d) Objectif :** lancer l'image durcie avec toutes les protections.
+
+**Mission :** écrire la commande `docker run` qui lance l'image durcie avec **toutes** les protections ci-dessous. C'est **une seule** commande, sur plusieurs lignes : complétez les sept `___`, puis copiez-la en entier.
 
 | Ligne | Protection exigée |
 | :---: | :--- |

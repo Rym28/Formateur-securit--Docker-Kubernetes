@@ -85,7 +85,9 @@ cd ~/atelier06
 
 </div>
 
-**a) Enquête :** voyez l'API server comme un robot qui balaie Internet. Trouvez **trois** choses :
+**a) Objectif :** voir l'API server comme un robot : où écoutent l'API et le kubelet, et que répond l'API à une requête anonyme ?
+
+**Enquête :** voyez l'API server comme un robot qui balaie Internet. Trouvez **trois** choses :
 
 1. Sur quelles adresses écoute l'**API server** (port `6443`) ?
 2. Sur quelles adresses écoute le **kubelet** (port `10250`) ?
@@ -171,7 +173,9 @@ bash scripts/voler-jeton.sh
 
 </div>
 
-**b) Prédire, puis vérifier :** un collègue crée un binding « de dépannage » qui donne `cluster-admin` au compte `default` de `campus`. **Avant** de rejouer l'attaque, écrivez ce que l'attaquant va obtenir cette fois. Puis vérifiez.
+**b) Objectif :** comprendre l'effet d'un seul binding trop large, en rejouant l'attaque.
+
+**Prédire, puis vérifier :** un collègue crée un binding « de dépannage » qui donne `cluster-admin` au compte `default` de `campus`. **Avant** de rejouer l'attaque, écrivez ce que l'attaquant va obtenir cette fois. Puis vérifiez.
 
 **Terminal `lab`**
 
@@ -190,7 +194,9 @@ la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé d
 
 </div>
 
-**c) Enquête :** vous êtes l'auditeur. **Sans passer par le pod**, prouvez :
+**c) Objectif :** détecter le problème comme un auditeur, sans passer par le pod.
+
+**Enquête :** vous êtes l'auditeur. **Sans passer par le pod**, prouvez :
 
 1. que le compte de service `default` du namespace `campus` peut lire les Secrets de `kube-system` ;
 2. quel binding lui donne ce droit, et vers quel rôle.
@@ -230,7 +236,7 @@ la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé d
 | 3 | Le binding de dépannage n'existe plus | aucune ligne `debug-campus` |
 | 4 | Le Campus fonctionne toujours | `HTTP/1.1 200` |
 
-**d) Supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.**
+**d) Objectif :** supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
 **Terminal `lab`**
 
@@ -300,7 +306,7 @@ kubectl set serviceaccount deployment campus-backend campus-backend -n campus
 
 </details>
 
-**e) Retirer aussi le jeton du compte `default`**, puis attendre la fin de la mise à jour du backend.
+**e) Objectif :** retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
 
 **Terminal `lab`**
 
@@ -319,7 +325,7 @@ kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 
 </details>
 
-**f) Passer les quatre tests d'acceptation.** Ces commandes sont données : ce sont les critères.
+**f) Objectif :** passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
 
 **Terminal `lab`**
 
@@ -454,7 +460,9 @@ kubectl apply -f starter/rbac-dev-lecteur.yaml
 
 </details>
 
-**b) Mission :** prouvez, **sans vous connecter avec son compte**, que le développeur `dev-lecteur` a exactement les droits voulus. Écrivez vous-même les **quatre** vérifications :
+**b) Objectif :** vérifier les droits du développeur sans se connecter avec son compte.
+
+**Mission :** prouvez, **sans vous connecter avec son compte**, que le développeur `dev-lecteur` a exactement les droits voulus. Écrivez vous-même les **quatre** vérifications :
 
 | N° | Question | Réponse attendue |
 | :---: | :--- | :--- |
@@ -566,7 +574,9 @@ bash scripts/activer-chiffrement.sh
 
 </div>
 
-**c) Prédire, puis vérifier :** le chiffrement est activé. **Avant** de réécrire les Secrets, relancez `sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret` : le mot de passe est-il encore lisible ? Pourquoi ? Puis chiffrez les Secrets déjà créés en les réécrivant, et relisez la base.
+**c) Objectif :** chiffrer aussi les Secrets déjà créés, et le prouver en relisant la base.
+
+**Prédire, puis vérifier :** le chiffrement est activé. **Avant** de réécrire les Secrets, relancez `sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret` : le mot de passe est-il encore lisible ? Pourquoi ? Puis chiffrez les Secrets déjà créés en les réécrivant, et relisez la base.
 
 **Terminal `lab`**
 
