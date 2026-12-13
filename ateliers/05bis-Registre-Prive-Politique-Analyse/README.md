@@ -2,7 +2,7 @@
 
 ### Objectifs Pédagogiques :
 * **Montrer** pourquoi un registre sans mot de passe est dangereux, puis **monter** un registre privé, déclaré à k3s.
-* **Poser** une barrière d'analyse qui bloque une image vulnérable, et **produire** son inventaire (SBOM).
+* **Inventorier** une image (SBOM), puis **poser** une barrière d'analyse qui bloque une image vulnérable.
 * **Intégrer** ce scan d'image dans un vrai pipeline Bitbucket : il tourne seul à chaque push, et refuse l'image.
 * **Rédiger** la politique d'analyse d'images de votre équipe.
 
@@ -388,17 +388,59 @@ Votre registre **authentifie** (il demande qui vous êtes), mais n'**autorise** 
 
 ---
 
-## Exercice 2 : Une barrière d'analyse et un inventaire
+## Exercice 2 : Un inventaire, puis une barrière d'analyse
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
 
+* L'inventaire (SBOM) dit **ce que contient** l'image ; le scan dit lesquels de ces composants ont une faille connue.
 * Une barrière n'arrête rien si elle ne renvoie pas un **code d'erreur** (`--exit-code 1`).
 * Une exception est **écrite, justifiée et datée** ; on ne baisse jamais le seuil.
 
 </div>
 
-**a) Objectif :** faire passer l'image par une barrière : toute faille grave corrigeable doit la refuser, par un code retour.
+**a) Objectif :** produire l'inventaire de l'image (SBOM), la liste de ses composants, et y retrouver une bibliothèque précise.
+
+Avant de chercher des failles, il faut savoir **ce que contient** l'image. Son **inventaire** (SBOM) est la liste de tous ses composants, avec leur version exacte (cours, « On ne peut pas sécuriser ce que l'on ne voit pas »). C'est aussi lui qui répondra, le jour où une nouvelle faille sera publiée, à la question « sommes-nous touchés ? », sans rescanner chaque image.
+
+**Enquête :** la direction demande : « **Utilisons-nous le pilote PostgreSQL, et en quelle version ?** ». Répondez avec l'inventaire de l'image (SBOM).
+
+**Terminal `lab`**
+
+```bash
+# Produit l'inventaire de l'image (SBOM) (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
+trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+```
+
+Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le format : `cyclonedx` (cours, « Registre privé, barrière et exceptions datées »).
+* Dans la SBOM, chaque bibliothèque Java a un identifiant de la forme `pkg:maven/groupe/nom@version`. Cherchez-y `postgresql` avec `grep`.
+
+</details>
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
+
+Chaque composant de la SBOM a un identifiant standard, le `purl`, de la forme `pkg:type/groupe/nom@version` : ici `maven` (une bibliothèque Java), le groupe `org.postgresql`, le nom `postgresql`, puis sa version. Chercher `postgresql@` avec `grep` répond donc à la question « l'utilisons-nous, et en quelle version ? » en une commande.
+
+</div>
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Une CVE critique est publiée demain sur `postgresql`. Comment l'inventaire vous dit-il quelles images sont touchées ?
+
+</div>
+
+**b) Objectif :** faire passer l'image par une barrière (toute faille grave corrigeable doit la refuser, par un code retour), lire le rapport, puis décider quoi faire de l'image refusée.
+
+L'inventaire dit **ce que contient** l'image. Trivy fait maintenant le pas suivant : il compare chacun de ces composants à la liste des failles connues (les CVE), et la barrière **refuse** l'image si l'une d'elles est grave et corrigeable.
 
 **Prédire, puis vérifier :** votre image durcie va passer la barrière : toute faille grave corrigeable doit la refuser, par un code retour. **Avant** de lancer, prédisez : sera-t-elle **acceptée** ou **refusée** ? Pourquoi ? (Regardez les nombres du test 4 de l'Atelier 04, exercice 3.)
 
@@ -468,7 +510,7 @@ Corrigez la commande Trivy, relancez-la, puis relancez `sed` et `grep`.
 
 </details>
 
-**b) Objectif :** produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
+**Que faire de l'image refusée ?**
 
 Avant de choisir, regardez **ce que le rapport propose de corriger** : pour chaque faille, il donne la version installée et la version qui la corrige.
 
@@ -509,45 +551,12 @@ L'image est refusée. Trois réactions sont possibles : **corriger** (monter cha
 | `# CVE-2024-38816 (spring-webmvc) : …` | **pourquoi** : la faille touche une fonction que le backend n'utilise pas, et sa correction est prévue |
 | `CVE-2024-38816 exp:AAAA-MM-JJ` | la faille ignorée, et sa **date de fin** : à cette date, Trivy la signale de nouveau |
 
-Le rapport dit ce qui est vulnérable **aujourd'hui**. Demain, une nouvelle faille sera publiée : pour savoir vite si l'image est touchée, sans la rescanner, on garde son **inventaire** (SBOM), la liste de ses composants avec leur version exacte (cours, « On ne peut pas sécuriser ce que l'on ne voit pas »).
-
-**Enquête :** la direction demande : « **Utilisons-nous le pilote PostgreSQL, et en quelle version ?** ». Répondez avec l'inventaire de l'image (SBOM).
-
 **Terminal `lab`**
 
 ```bash
 # Affiche le modèle d'exception (justifiée et datée)
 cat trivyignore.exemple
-
-# Produit l'inventaire de l'image (SBOM) (`--format cyclonedx` : le format standard d'inventaire CycloneDX, un fichier JSON que les autres outils savent lire ; `--output` : écrit le résultat dans ce fichier)
-trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 ```
-
-Puis trouvez vous-même, dans le fichier `~/livrables/sbom-backend-1.1.0.cdx.json`, la ligne qui répond à la direction.
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Le format : `cyclonedx` (cours, « Registre privé, barrière et exceptions datées »).
-* Dans la SBOM, chaque bibliothèque Java a un identifiant de la forme `pkg:maven/groupe/nom@version`. Cherchez-y `postgresql` avec `grep`.
-
-</details>
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
-
-Chaque composant de la SBOM a un identifiant standard, le `purl`, de la forme `pkg:type/groupe/nom@version` : ici `maven` (une bibliothèque Java), le groupe `org.postgresql`, le nom `postgresql`, puis sa version. Chercher `postgresql@` avec `grep` répond donc à la question « l'utilisons-nous, et en quelle version ? » en une commande.
-
-</div>
-
-<div class="admonition question" markdown>
-<p class="admonition-title"><strong>À vous de répondre</strong></p>
-
-1. Une CVE critique est publiée demain sur `postgresql`. Comment l'inventaire vous dit-il quelles images sont touchées ?
-
-</div>
 
 ---
 
@@ -879,7 +888,7 @@ C'est le même refus qu'à l'exercice 2, mais il est maintenant **automatique** 
 <details class="tip" markdown>
 <summary><strong>Indice pour répondre</strong></summary>
 
-* Question 1 : relisez l'exercice 2 a) : sans `--exit-code`, que renvoie Trivy, même avec des failles ? (cours, « Barrière de sécurité CI/CD »).
+* Question 1 : relisez l'exercice 2 b) : sans `--exit-code`, que renvoie Trivy, même avec des failles ? (cours, « Barrière de sécurité CI/CD »).
 * Question 2 : relisez la partie « Exceptions » de votre politique (`trivyignore.exemple`) : comment accepte-t-on une faille sans baisser le seuil ? Et qui corrige les bibliothèques (question de l'Atelier 04, exercice 3 e) ?
 * Question 3 : regardez le journal du pipeline #1, puis du #2 : la barrière qui échoue n'est pas la même. Qui doit agir dans chaque cas ?
 

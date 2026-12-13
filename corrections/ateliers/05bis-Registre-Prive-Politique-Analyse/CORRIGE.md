@@ -124,7 +124,13 @@ Réponses :
 
 ### Corrigé étape par étape
 
-#### a) Faire passer l'image par une barrière : toute faille grave corrigeable doit la refuser, par un code retour.
+#### a) Produire l'inventaire de l'image (SBOM), la liste de ses composants, et y retrouver une bibliothèque précise.
+
+```bash
+trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
+```
+
+#### b) Faire passer l'image par une barrière (toute faille grave corrigeable doit la refuser, par un code retour), lire le rapport, puis décider quoi faire de l'image refusée.
 
 ```bash
 trivy image -q --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 campus/backend:1.1.0 > rapport-trivy.txt
@@ -133,8 +139,6 @@ sed -n '/Report Summary/,/Legend/p' rapport-trivy.txt
 grep -B2 "^Total" rapport-trivy.txt
 ```
 
-#### b) Produire l'inventaire de l'image (SBOM) et y retrouver une bibliothèque précise.
-
 ```bash
 grep -E "Library|\(app\.jar\)" rapport-trivy.txt | cut -c1-150 | head -5
 grep -A1 "spring-boot-starter-parent" backend/pom.xml
@@ -142,7 +146,6 @@ grep -A1 "spring-boot-starter-parent" backend/pom.xml
 
 ```bash
 cat trivyignore.exemple
-trivy image -q --format cyclonedx --output ~/livrables/sbom-backend-1.1.0.cdx.json campus/backend:1.1.0
 ```
 
 Résultat : `1`, puis des totaux non nuls. **L'image est refusée, et c'est voulu** : ses bibliothèques datent de Spring Boot 3.2.4. La correction (montée de version) se fait à l'Atelier 13 ; des lignes `pkg:maven/org.postgresql/postgresql@…` : la version du pilote est après le `@`.
