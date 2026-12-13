@@ -19,19 +19,28 @@ definitions:
           - self.hosted
           - linux.shell
         script:
-          - gitleaks git --no-banner --redact --verbose --exit-code 1 .
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
+          - gitleaks git --no-banner --redact --verbose --exit-code 1 --report-format json --report-path rapports/gitleaks.json .
+        artifacts:
+          - rapports/**
 
     - step: &dockerfiles
         name: "2. Dockerfiles (hadolint)"
         runs-on: *runner
         script:
-          - hadolint --failure-threshold warning backend/Dockerfile frontend/Dockerfile
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
+          - hadolint --failure-threshold warning backend/Dockerfile frontend/Dockerfile | tee rapports/hadolint.txt
+        artifacts:
+          - rapports/**
 
     - step: &configurations
         name: "3. Configurations (trivy config)"
         runs-on: *runner
         script:
-          - trivy config --severity HIGH,CRITICAL --exit-code ??? .
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
+          - trivy config --severity HIGH,CRITICAL --exit-code ??? . | tee rapports/trivy-config.txt
+        artifacts:
+          - rapports/**
 
     - step: &image
         name: "4. Image backend : build, scan, SBOM"
@@ -40,16 +49,19 @@ definitions:
           - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
           - export IMAGE="127.0.0.1:5000/campus/backend:${BITBUCKET_COMMIT:0:7}"
           - docker build -t "$IMAGE" backend/
-          - trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
+          - trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE" | tee rapports/trivy-image.txt
           - trivy image --format cyclonedx --output sbom-backend.cdx.json "$IMAGE"
         artifacts:
           - sbom-backend.cdx.json
+          - rapports/**
 
     - step: &code
         name: "5. Code (SonarQube, Quality Gate)"
         runs-on: *runner
         script:
           - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
           # Compile l'API dans un conteneur Maven, puis l'envoie à SonarQube et attend son verdict :
           # Quality Gate « Failed » = code de retour 1 = step rouge.
           - >-
@@ -60,6 +72,9 @@ definitions:
             org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
             -Dsonar.host.url="$0" -Dsonar.projectKey="$1" -Dsonar.qualitygate.wait=???'
             "$SONAR_HOST_URL" "campus-backend-${BITBUCKET_WORKSPACE}"
+            | tee rapports/sonarqube.txt
+        artifacts:
+          - rapports/**
 
     - step: &publier
         name: "6. Publier et signer l'image"
@@ -95,6 +110,10 @@ definitions:
           # Vérification après déploiement : la bonne image, et une application qui répond
           - kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -F "$REF"
           - curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null http://127.0.0.1:30080/api/dashboard || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
+          # Rapport de mise en production : image déployée (par son digest) et état des pods
+          - mkdir -p rapports && { echo "Image : $REF"; kubectl -n campus get deployment,pods -o wide; } | tee rapports/production.txt
+        artifacts:
+          - rapports/**
 
 pipelines:
   default:                     # toutes les branches sauf main : contrôles seuls

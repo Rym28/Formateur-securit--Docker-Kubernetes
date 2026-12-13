@@ -157,6 +157,8 @@ Réponses :
 * `cosign verify --key cosign.pub --insecure-ignore-tlog=true` : validé ; sur une image non signée (`:pirate`) : `Error: no signatures found`, code de retour 10.
 * Step 5 : compilation Maven (19 fichiers) puis `sonar-maven-plugin:5.9.0.7382` ; sans jeton, `HTTP 401 Unauthorized` (comportement attendu). Le verdict de la Quality Gate avec un vrai jeton n'a pas été vu : à rejouer avant la session.
 * Rejoué en stagiaire le 13/12/2026 (dépôt `campus-portal`, branche `dev`) : pipeline #1 rouge aux steps 3 et 4 comme prévu (captures 08 et 09 toujours exactes : 4 failles Ubuntu, 45 dans `app.jar`) ; exercice 4 joué tel quel (`diff`, `git apply`, `.trivyignore` daté) : pipeline #2, steps 1 à 4 **verts** (step 4 : 1 min 7 s), step 5 en échec `Failed to query server version` faute de `SONAR_TOKEN`. Prévoir le jeton avant l'exercice 3.
+* Suite, même jour, avec `SONAR_TOKEN` : #3 (dev) vert, `QUALITY GATE STATUS: PASSED` (step 5 : 54 s) ; push direct sur `main` refusé (`pre-receive hook declined`) ; pull request #1 mergée → #4 (main) : 5 contrôles verts, step 6 signe avec le mot de passe lu dans `~/.cosign/mot-de-passe` (journal : la commande seule), clic **Deploy**, step 7 vert (`cosign verify` puis rollout, 32 s). Production : `@sha256:…` du commit, `id -u` = `10001` ; image `:pirate` : `no signatures found`, code 10.
+* Rapports téléchargeables (`rapports/**`, onglet Artefacts) : vérifiés sur #5 (vert) et sur une branche de test au Dockerfile sans `USER` (#6, step 3 rouge, archive de 804 octets bien publiée). Branche de test supprimée.
 
 ### Avant la session
 

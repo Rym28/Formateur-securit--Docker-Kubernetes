@@ -338,6 +338,8 @@ Le pipeline a besoin de deux secrets : un **jeton SonarQube**, pour envoyer le c
 2. Votre avatar → **My Account** → onglet **Security**.
 3. **Generate Tokens** : nom `bitbucket-campus`, type **Global Analysis Token**, expiration **30 days** → **Generate**. Copiez le jeton (`sqa_…`).
 
+![SonarQube, My Account, Security : le jeton bitbucket-campus vient d'être créé ; sa valeur (floutée ici) ne s'affiche qu'une fois, puis le jeton apparaît dans la liste avec son expiration à 30 jours](images/atelier13-17-sonar-jeton.png)
+
 **b) Objectif :** ranger l'adresse et le jeton dans les **variables du dépôt** Bitbucket ; le jeton en *Secured* : masqué dans les journaux, illisible après enregistrement.
 
 **Navigateur (Bitbucket, dépôt `campus-portal`)**
@@ -345,6 +347,8 @@ Le pipeline a besoin de deux secrets : un **jeton SonarQube**, pour envoyer le c
 1. **Repository settings** → **Pipelines** → **Repository variables**.
 2. Name `SONAR_HOST_URL`, Value : l'adresse de SonarQube (`https://…`), **Secured décoché** → **Add**.
 3. Name `SONAR_TOKEN`, Value : le jeton, **Secured coché** → **Add**.
+
+![Repository variables : SONAR_HOST_URL en clair (cadenas ouvert), SONAR_TOKEN masqué (cadenas fermé)](images/atelier13-18-variable-sonar-token.png)
 
 ### Étape 2 : La clé de signature Cosign
 
@@ -468,7 +472,10 @@ Le pipeline est presque complet. Cinq valeurs sont à écrire :
         name: "3. Configurations (trivy config)"
         runs-on: *runner
         script:
-          - trivy config --severity HIGH,CRITICAL --exit-code 1 .
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
+          - trivy config --severity HIGH,CRITICAL --exit-code 1 . | tee rapports/trivy-config.txt
+        artifacts:
+          - rapports/**
 
     …
 
@@ -477,6 +484,7 @@ Le pipeline est presque complet. Cinq valeurs sont à écrire :
         runs-on: *runner
         script:
           - unset DOCKER_HOST          # le runner vise un Docker « dind » absent : on prend celui de lab
+          - mkdir -p rapports; set -o pipefail   # rapports à télécharger (onglet Artefacts) ; pipefail : « | tee » garde le code de retour de l'outil
           # Compile l'API dans un conteneur Maven, puis l'envoie à SonarQube et attend son verdict :
           # Quality Gate « Failed » = code de retour 1 = step rouge.
           - >-
@@ -487,6 +495,9 @@ Le pipeline est presque complet. Cinq valeurs sont à écrire :
             org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
             -Dsonar.host.url="$0" -Dsonar.projectKey="$1" -Dsonar.qualitygate.wait=true'
             "$SONAR_HOST_URL" "campus-backend-${BITBUCKET_WORKSPACE}"
+            | tee rapports/sonarqube.txt
+        artifacts:
+          - rapports/**
 
     - step: &publier
         name: "6. Publier et signer l'image"
@@ -522,6 +533,10 @@ Le pipeline est presque complet. Cinq valeurs sont à écrire :
           # Vérification après déploiement : la bonne image, et une application qui répond
           - kubectl -n campus get deployment campus-backend -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -F "$REF"
           - curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null http://127.0.0.1:30080/api/dashboard || { kubectl -n campus rollout undo deployment/campus-backend; exit 1; }
+          # Rapport de mise en production : image déployée (par son digest) et état des pods
+          - mkdir -p rapports && { echo "Image : $REF"; kubectl -n campus get deployment,pods -o wide; } | tee rapports/production.txt
+        artifacts:
+          - rapports/**
 ```
 
 Le reste du pipeline, déjà écrit :
@@ -531,6 +546,7 @@ Le reste du pipeline, déjà écrit :
 | `--severity HIGH,CRITICAL --ignore-unfixed` | seules les failles graves **et corrigeables** bloquent |
 | `docker inspect … RepoDigests` | l'empreinte exacte (digest) de l'image publiée, transmise au déploiement |
 | `rollout status … \|\| rollout undo` | en cas d'échec, retour automatique à la version précédente |
+| `mkdir -p rapports; set -o pipefail`, `\| tee rapports/…`, `artifacts: rapports/**` | chaque step range son rapport dans l'onglet **Artefacts**, téléchargeable, même quand il est rouge ; `pipefail` garde le code de retour de l'outil malgré `tee` |
 
 **b) Objectif :** pousser le pipeline et la clé publique, **sans rien corriger** du Campus.
 
@@ -580,6 +596,10 @@ Aucun step 6 ni 7 : `dev` ne publie pas. Votre projet `campus-backend-<espace>` 
 ![Step 3 en échec : trivy config signale des erreurs de configuration dans les Dockerfiles et le chart](images/atelier13-08-pipeline-rouge-step3.png)
 
 ![Step 4 en échec : trivy image trouve 4 failles dans Ubuntu et 45 dans app.jar](images/atelier13-09-pipeline-rouge-step4.png)
+
+Chaque step laisse aussi son **rapport** : cliquez sur le step, puis sur l'onglet **Artefacts**, et téléchargez `rapports/**` (une archive avec `gitleaks.json`, `hadolint.txt`, `trivy-config.txt`, `trivy-image.txt`, `sonarqube.txt`). Le rapport est gardé même quand le step est rouge : c'est la preuve à joindre à un ticket ou au livrable.
+
+![Step 3 en échec, onglet Artefacts : rapports/** téléchargeable](images/atelier13-21-rapport-step-rouge.png)
 
 </details>
 
@@ -688,6 +708,8 @@ Les cinq steps sont verts. Le scan du step 4 n'affiche plus que le tableau `Repo
 
 ![Pipeline vert : le scan du step 4 affiche 0 faille pour Ubuntu et pour app.jar](images/atelier13-10-pipeline-vert-scan.png)
 
+![Step 5 vert : QUALITY GATE STATUS: PASSED, le code est accepté par SonarQube](images/atelier13-19-quality-gate-passed.png)
+
 ![Onglet Artefacts du step 4 : le fichier sbom-backend.cdx.json](images/atelier13-11-pipeline-vert-sbom.png)
 
 </details>
@@ -761,7 +783,9 @@ En plan gratuit, les *merge checks* ne font qu'**avertir** : la vraie barrière 
 
     ![Pipeline de main : step de publication vert avec le digest sha256 de l'image, step de déploiement en attente du bouton Deploy](images/atelier13-13-main-digest-attente.png)
 
-    *Captures prises avant l'ajout de SonarQube et de Cosign : les steps s'y appellent « 5. Publier » et « 6. Déployer ».*
+    ![Pipeline de main après le clic sur Deploy : les sept steps verts, contrôles, publication signée, vérification de la signature et déploiement](images/atelier13-20-main-sept-steps-verts.png)
+
+    *Les deux captures suivantes datent d'avant l'ajout de SonarQube et de Cosign : les steps s'y appellent « 5. Publier » et « 6. Déployer ».*
 
     La fenêtre de confirmation liste les commits et les différences qui partent en production : c'est ce que vous approuvez.
 
@@ -934,6 +958,7 @@ La chaîne ne voit que ce qui passe **par elle** : ni un `kubectl` lancé à la 
 - [ ] Les variables `SONAR_HOST_URL` et `SONAR_TOKEN` existent, la seconde en *Secured* ; `/home/bbrunner/.cosign` contient `cosign.key` et `mot-de-passe`, lisibles par `bbrunner` seul.
 - [ ] Le pipeline **#1** (`dev`) est rouge aux steps 3 et 4 ; le **#2** est vert, Quality Gate comprise.
 - [ ] `.trivyignore` contient deux exceptions commentées et datées.
+- [ ] Dans l'onglet **Artefacts**, chaque step propose `rapports/**`, y compris un step rouge.
 - [ ] Un push direct sur `main` est refusé.
 - [ ] Le step 7 a attendu un clic, et `campus-backend` utilise une image `127.0.0.1:5000/campus/backend@sha256:…`.
 - [ ] `cosign verify` valide l'image en production et refuse l'image `pirate`.
