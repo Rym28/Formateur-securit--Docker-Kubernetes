@@ -115,11 +115,7 @@ PolicyRule:
                   [*]                []              [*]
 ```
 
-| Colonne | Ce qu'elle dit |
-| :--- | :--- |
-| `Resources` | la ressource visée (`pods`, `configmaps`…) ; `*.*` : toutes |
-| `Non-Resource URLs` | des adresses de l'API qui ne sont pas des objets (comme `/healthz`) ; `[*]` : toutes |
-| `Verbs` | ce qu'on a le droit d'en faire : `get` (lire un objet), `list` (les lister), `watch` (suivre les changements) ; `[*]` : tout, y compris `create` et `delete` |
+Lecture : `Resources` est la ressource visée, `Verbs` ce qu'on a le droit d'en faire (`get`, `list`, `watch` : lire ; `*` : tout, y compris `create` et `delete`).
 
 `view` : une ligne par ressource, toujours `[get list watch]` : lecture seule. Le `grep` n'affiche rien : `view` ne lit **pas** les Secrets, volontairement. `cluster-admin` tient en deux lignes de `*` : tout, sur tout.
 
@@ -143,7 +139,7 @@ kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:default
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`yes`, puis `no`. Vous avez tous les droits : votre groupe, `system:masters`, reçoit le rôle `cluster-admin` (exercice 2 b). Le compte `default` n'en a aucun : aucune liaison ne le cite, donc tout lui est refusé. Retenez ce `no` : à l'exercice 3, une seule liaison va le changer.
+`yes`, puis `no`. Vous avez tous les droits : votre groupe, `system:masters`, reçoit le rôle `cluster-admin` (exercice 2 c). Le compte `default` n'en a aucun : aucune liaison ne le cite, donc tout lui est refusé. Retenez ce `no` : à l'exercice 3, une seule liaison va le changer.
 
 </div>
 
@@ -204,19 +200,13 @@ LISTEN 0      4096               *:10250            *:*
 }
 ```
 
-| Sortie | Ce qu'elle dit |
-| :--- | :--- |
-| `LISTEN … *:6443` | un programme attend des connexions sur le port 6443 ; `*` = sur **toutes** les adresses de la machine, pas seulement `127.0.0.1` |
-| `*:10250` | même chose pour le kubelet, l'agent qui lance les pods sur le nœud |
-| `"code": 401`, `"Unauthorized"` | l'API a bien répondu, mais refuse une requête **sans identité** : 401 veut dire « qui êtes-vous ? » (403 voudrait dire « je sais qui vous êtes, et c'est non ») |
+`*` : l'API écoute sur **toutes** les adresses de la machine (le kubelet aussi, sur `10250`) ; `401` : elle refuse une requête **sans identité** (« qui êtes-vous ? » ; `403` voudrait dire « je sais qui vous êtes, et c'est non »).
 
 Un robot qui balaie Internet voit donc la même chose que vous : une API Kubernetes qui répond. Seul ce refus le sépare du cluster.
 
 </div>
 
-**b) Objectif :** savoir qui vous êtes pour le cluster : lire votre kubeconfig d'administration, demander à l'API qui vous êtes, puis jusqu'à quand.
-
-**1. Lire le kubeconfig**
+**b) Objectif :** lire votre kubeconfig d'administration : où est l'API, et avec quelle identité vous vous y présentez.
 
 Le kubeconfig est le fichier que `kubectl` lit pour parler au cluster : **où** est l'API, et **avec quelle identité** s'y présenter. Sur `lab`, c'est `~/.kube/config`, une copie du fichier que k3s crée à l'installation.
 
@@ -251,19 +241,13 @@ users:
     client-key-data: DATA+OMITTED
 ```
 
-| Partie | Ce qu'elle dit |
-| :--- | :--- |
-| `clusters` → `server` | **où** est l'API : le port 6443 de l'exercice 2 a) |
-| `clusters` → `certificate-authority-data` | le certificat qui permet à `kubectl` de reconnaître le **vrai** cluster |
-| `users` → `client-certificate-data` et `client-key-data` | **votre identité** : un certificat et sa clé privée. Celui qui a ces deux lignes est vous |
-| `contexts`, `current-context` | le lien entre les deux : ce cluster, avec cet utilisateur |
-| `DATA+OMITTED` | `kubectl` masque les secrets à l'écran ; ils sont bien **en clair** dans le fichier (`--raw` les affiche) |
+`server` dit **où** est l'API (le port 6443) ; `client-certificate-data` et `client-key-data` sont **votre identité**, un certificat et sa clé : `DATA+OMITTED` les masque à l'écran, mais ils sont **en clair** dans le fichier.
 
 Le nom `default` ne dit rien de vos droits : ils sont écrits **dans** le certificat. Demandons-les à l'API.
 
 </div>
 
-**2. Demander à l'API qui vous êtes**
+**c) Objectif :** demander à l'API qui vous êtes.
 
 **Terminal `lab`**
 
@@ -282,16 +266,11 @@ Groups                                              [system:masters system:authe
 Extra: authentication.kubernetes.io/credential-id   [X509SHA256=…]
 ```
 
-| Ligne | Ce qu'elle veut dire |
-| :--- | :--- |
-| `Username  system:admin` | votre **nom** d'utilisateur pour le cluster (le `CN` du certificat) |
-| `Groups  system:masters` | votre **groupe** (le `O` du certificat) : `system:masters` a tous les droits, et l'API ne lui applique **aucune** règle RBAC |
-| `system:authenticated` | ajouté à toute personne identifiée |
-| `X509SHA256=…` | l'empreinte du certificat : l'API vous a reconnu **par ce certificat**, sans mot de passe |
+Vous êtes `system:admin`, du groupe `system:masters` : il a tous les droits, et l'API ne lui applique **aucune** règle RBAC. Elle vous a reconnu par votre certificat (`X509SHA256`), sans mot de passe.
 
 </div>
 
-**3. Jusqu'à quand ?**
+**d) Objectif :** savoir jusqu'à quand votre kubeconfig d'administration reste valable.
 
 Un certificat a une date de fin. Le script ci-dessous la lit dans votre kubeconfig.
 
@@ -423,11 +402,7 @@ la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé d
 
 `yes`, puis plusieurs lignes : toutes les liaisons qui donnent le rôle `cluster-admin`.
 
-| Liaison (`NAME`) | À qui (`GROUPS` ou `SERVICEACCOUNTS`) | Normal ? |
-| :--- | :--- | :--- |
-| `cluster-admin` | le groupe `system:masters` | oui : c'est votre kubeconfig d'administration (exercice 2 b) |
-| `helm-kube-system-traefik`, `…-traefik-crd`, `…-gateway-api-crd` | des comptes de `kube-system` | oui : k3s s'en sert pour installer Traefik |
-| `debug-campus` | `campus/default` | **non** : le compte d'une **application** a tous les droits du cluster |
+`cluster-admin` (groupe `system:masters` : votre kubeconfig, exercice 2 c) et `helm-kube-system-…` (k3s, pour installer Traefik) sont normales. `debug-campus` ne l'est **pas** : elle donne tous les droits du cluster au compte `campus/default`, celui d'une **application**.
 
 La colonne `ROLE` dit quel rôle est donné ; les colonnes `USERS`, `GROUPS` et `SERVICEACCOUNTS` disent à qui. Un auditeur repère la ligne suspecte : un compte qui n'appartient pas au système.
 
@@ -444,11 +419,9 @@ La colonne `ROLE` dit quel rôle est donné ; les colonnes `USERS`, `GROUPS` et 
 | 3 | Le binding de dépannage n'existe plus | aucune ligne `debug-campus` |
 | 4 | Le Campus fonctionne toujours | `HTTP/1.1 200` |
 
-**d) Objectif :** supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
+**d) Objectif :** supprimer le binding de dépannage.
 
 Le coupable est trouvé : la liaison `debug-campus`. On la supprime d'abord. Puis on traite la cause : le backend utilise le compte `default`, partagé par tous les pods du namespace, et reçoit un jeton dont il n'a pas besoin. On lui donne un compte à lui, sans droit et sans jeton.
-
-**1. Supprimer le binding de dépannage**
 
 **Terminal `lab`**
 
@@ -464,7 +437,7 @@ kubectl delete ___ debug-campus
 
 </details>
 
-**2. Ouvrir le fichier**
+**e) Objectif :** donner au backend un compte dédié, sans droit et sans jeton : compléter son fichier.
 
 **Terminal `lab`**
 
@@ -472,8 +445,6 @@ kubectl delete ___ debug-campus
 # Ouvre le fichier dans l'éditeur micro
 micro manifests/sa-campus-backend.yaml
 ```
-
-**3. Compléter le fichier**
 
 **À faire :** dans `micro`, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
@@ -507,7 +478,7 @@ automountServiceAccountToken: ???
 
 </details>
 
-**4. Appliquer et vérifier**
+**f) Objectif :** créer le compte et le donner au backend.
 
 **Terminal `lab`**
 
@@ -532,7 +503,7 @@ kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 
 </details>
 
-**e) Objectif :** retirer aussi le jeton du compte `default`.
+**g) Objectif :** retirer aussi le jeton du compte `default`.
 
 Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `campus`, et ceux qu'on créera demain, utilisent encore le compte `default`, qui, lui, reçoit toujours un jeton. On le lui retire aussi.
 
@@ -550,7 +521,7 @@ kubectl ___ serviceaccount default -n campus -p '{"automountServiceAccountToken"
 
 </details>
 
-**f) Objectif :** passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
+**h) Objectif :** passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
 
 Le binding est supprimé, le backend a son propre compte, et le compte `default` n'a plus de jeton. Reste à le prouver, et à vérifier qu'on n'a rien cassé.
 

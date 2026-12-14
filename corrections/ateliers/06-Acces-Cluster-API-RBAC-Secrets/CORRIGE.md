@@ -50,7 +50,7 @@ ss -tln | grep 6443
 curl -sk https://127.0.0.1:6443/api
 ```
 
-#### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration.
+#### b) et c) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration.
 
 > **En bref :** `kubectl config view` montre où est l'API et le certificat qui vous identifie ; `kubectl auth whoami` confirme `system:admin`, groupe `system:masters` (tous les droits) . Le certificat vaut un an.
 
@@ -103,7 +103,7 @@ kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 
 Trous complétés : `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default`
 
-#### d) Corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
+#### d) à f) Corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
 > **En bref :** On supprime le binding, puis le backend reçoit son propre compte `campus-backend` : aucun droit, et `automountServiceAccountToken: false`. `rollout status` attend que ses nouveaux pods remplacent les anciens.
 
@@ -136,7 +136,7 @@ kubectl set serviceaccount deployment campus-backend campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
-#### e) Retirer aussi le jeton du compte `default`.
+#### g) Retirer aussi le jeton du compte `default`.
 
 > **En bref :** Le compte `default` ne monte plus de jeton non plus : les pods lancés désormais avec lui n'en recevront plus.
 
@@ -144,7 +144,7 @@ kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
 ```
 
-#### f) Prouver que la correction tient, et que le Campus fonctionne toujours.
+#### h) Prouver que la correction tient, et que le Campus fonctionne toujours.
 
 > **En bref :** Plus de dossier de jeton dans le pod (`No such file or directory`), `can-i` répond `no`, et le Campus répond toujours `200`.
 

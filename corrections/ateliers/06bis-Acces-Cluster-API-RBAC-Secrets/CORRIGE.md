@@ -12,8 +12,8 @@
 | 2 a) prédiction | la réponse anonyme | `401 Unauthorized` : k3s refuse l'anonyme |
 | 3 b) prédiction | ce que l'attaquant obtient | la liste des Secrets du système, dont `k3s-serving` |
 | 3 c) enquête | les deux commandes | `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default` puis `kubectl get clusterrolebindings -o wide \| grep -w cluster-admin` |
-| 3 d) | `kubectl set ___` | `serviceaccount` |
-| 3 e) | `kubectl ___ serviceaccount` | `patch` |
+| 3 f) | `kubectl set ___` | `serviceaccount` |
+| 3 g) | `kubectl ___ serviceaccount` | `patch` |
 | 4 c) prédiction | le mot de passe est-il lisible avant réécriture ? | **oui** : seuls les Secrets **écrits après** l'activation sont chiffrés |
 
 > *À dire (prédiction 4 c) :* « Activer le chiffrement ne touche pas le passé : tant qu'on ne réécrit pas les Secrets, ils restent lisibles dans la base. »
@@ -67,7 +67,7 @@ Réponses :
 
 Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
-#### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
+#### b) à d) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
 
 > **En bref :** `kubectl config view` montre où est l'API et le certificat qui vous identifie ; `kubectl auth whoami` confirme `system:admin`, groupe `system:masters` (tous les droits) ; le script donne la date de fin (un an).
 
@@ -117,7 +117,7 @@ bash scripts/voler-jeton.sh
 
 Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
-#### d) Supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
+#### d) à f) Supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
 > **En bref :** On supprime le binding, puis le backend reçoit son propre compte `campus-backend` : aucun droit, et `automountServiceAccountToken: false`. `rollout status` attend que ses nouveaux pods remplacent les anciens.
 
@@ -152,7 +152,7 @@ kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 
 Trous complétés : `kubectl set serviceaccount deployment campus-backend campus-backend -n campus`
 
-#### e) Retirer aussi le jeton du compte `default`.
+#### g) Retirer aussi le jeton du compte `default`.
 
 > **En bref :** Le compte `default` ne monte plus de jeton non plus : les pods lancés désormais avec lui n'en recevront plus.
 
@@ -162,7 +162,7 @@ kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToke
 
 Trous complétés : `kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'`
 
-#### f) Passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
+#### h) Passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
 
 > **En bref :** Les quatre tests passent : `No such file or directory` (plus de jeton), `no` (plus de droit), aucune ligne (plus de binding de dépannage), puis `200` (le Campus répond).
 
