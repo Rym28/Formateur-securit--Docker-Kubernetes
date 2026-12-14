@@ -105,7 +105,8 @@ Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se p
 | 09:40 | **Atelier 06** : rappel RBAC, accès au cluster, comptes de service, Secrets | Pratique | 40 |
 | 10:20 | *Pause* (et marge) | | 30 |
 | 10:50 | Cours : sécurité des pods et réseau | Cours | 10 |
-| 11:00 | **Atelier 07** : pods durcis et NetworkPolicies | Pratique | 80 |
+| 11:00 | **Atelier 07** : pods durcis et NetworkPolicies | Pratique | 45 |
+| 11:45 | *Marge* : retours sur les ateliers 06 et 07, questions | | 35 |
 | 12:20 | Cours : contrôle d'admission (Gatekeeper) | Cours | 10 |
 | 12:30 | *Déjeuner* | | |
 | 14:00 | Cours : le modèle d'entreprise (RBAC et réseau d'un cluster partagé) | Cours | 10 |
@@ -115,7 +116,7 @@ Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se p
 | 16:40 | Cours : centraliser les journaux | Cours | 5 |
 | 16:45 | **Atelier 10** : audit de l'API server, événements et Loki | Pratique | 45 |
 
-Pratique : 330 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au début du jour 3.
+Pratique : 265 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au début du jour 3.
 
 ## Jour 3 : fin du module 4 et module 5
 

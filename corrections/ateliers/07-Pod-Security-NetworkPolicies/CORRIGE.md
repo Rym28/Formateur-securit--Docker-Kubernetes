@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (80 min)** : Étape 0 : 3 · Ex. 1 évasion : 10 · Ex. 2 PSA baseline : 12 · Ex. 3 Campus restricted : 20 · Ex. 4 NetworkPolicies : 30 · marge : 5.
+**Timing (45 min)** : Étape 0 : 3 · Ex. 1 évasion : 7 · Ex. 2 PSA baseline : 8 · Ex. 3 Campus restricted : 12 · Ex. 4 NetworkPolicies : 15.
 
 ---
 
@@ -95,7 +95,7 @@ Le droit « créer un pod » n'est plus un droit d'administrateur : une seule é
 
 ### Corrigé étape par étape
 
-#### a) Écrire le bloc de sécurité que le profil strict exige, puis déployer la base et le frontend durcis.
+#### a) Écrire le bloc de sécurité que le profil strict exige, dans le fichier du backend.
 
 Fichier complet (`solutions/backend-durci.yaml`) :
 
@@ -175,20 +175,12 @@ spec:
           emptyDir: {}
 ```
 
+#### b) Déployer le Campus durci, puis prouver que le backend ne tourne pas en root, ne peut pas écrire, et que le Campus répond.
+
 ```bash
 grep -c '???' manifests/backend-durci.yaml
 kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
 kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
-```
-
-> *À dire, commande par commande :*
-> * `grep -c '???' manifests/backend-durci.yaml` : « On compte les trous qui restent. `0` : le fichier est complet, on peut avancer. »
-> * `kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml` : « Deux fichiers en une commande : la base et le frontend, déjà durcis pour vous. Ils servent de modèle au backend que vous venez d'écrire. »
-> * `kubectl rollout status deployment/campus-postgres …` : « On attend que la nouvelle base soit prête. Le backend en a besoin : à son démarrage, il y recrée ses tables. »
-
-#### b) Déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
-
-```bash
 kubectl apply -f manifests/backend-durci.yaml
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 kubectl exec -n campus deploy/campus-backend -- id -u
@@ -197,42 +189,26 @@ curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
 > *À dire, commande par commande :*
-> * `kubectl apply -f manifests/backend-durci.yaml` : « On remplace le backend par votre version durcie. Kubernetes recrée ses pods avec le nouveau bloc `securityContext`. »
-> * `kubectl rollout status deployment/campus-backend …` : « On attend la fin du remplacement. S'il bloque, c'est souvent un réglage du bloc : le pod ne démarre pas. »
-> * `kubectl exec … -- id -u` : « Preuve 1 : on demande au backend qui il est. `10001` : pas root. Un attaquant qui entre par l'application n'a que les droits de ce compte. »
-> * `kubectl exec … -- touch /app/pirate` : « Preuve 2 : on essaie d'écrire dans le code. `Read-only file system` : impossible de modifier l'application ou d'y déposer un outil. »
-> * `curl -s -i localhost:30080/api/dashboard | head -1` : « Preuve 3, la plus importante : le Campus répond toujours, `200`. La sécurité n'a rien cassé. »
+> * `grep -c '???' manifests/backend-durci.yaml` : « On compte les trous qui restent. `0` : le fichier est complet. »
+> * `kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml` puis `rollout status … campus-postgres` : « La base et le frontend, déjà durcis pour vous, servent de modèle. On attend la base : à son démarrage, le backend y recrée ses tables. »
+> * `kubectl apply -f manifests/backend-durci.yaml` puis `rollout status … campus-backend` : « Votre version du backend remplace l'ancienne. Si l'attente bloque, c'est souvent un réglage du bloc : le pod ne démarre pas. »
+> * `kubectl exec … -- id -u` : « Preuve 1 : `10001`, pas root. Un attaquant qui entre par l'application n'a que les droits de ce compte. »
+> * `kubectl exec … -- touch /app/pirate` : « Preuve 2 : `Read-only file system`. Impossible de modifier le code ou d'y déposer un outil. »
+> * `curl -s -i localhost:30080/api/dashboard | head -1` : « Preuve 3, la plus importante : `200`. La sécurité n'a rien cassé. »
 
 #### c) Verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
 
 ```bash
-kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
 ```
 
 > *À dire, commande par commande :*
-> * `kubectl label --dry-run=server … enforce=restricted` : « La même simulation qu'à l'exercice 2. Cette fois, plus aucun avertissement : tous les pods du Campus sont conformes. On peut verrouiller sans risque. »
-> * `kubectl label --overwrite … enforce=restricted` : « On verrouille pour de vrai : le namespace passe du profil de base au profil strict. »
-> * `kubectl run test-nu …` : « On essaie un pod ordinaire, sans bloc de sécurité. Refusé : dans `campus`, seul un pod durci peut maintenant entrer. »
+> * `kubectl label --overwrite … enforce=restricted` : « Tous les pods du Campus sont conformes : on verrouille pour de vrai, le namespace passe du profil de base au profil strict. »
+> * `kubectl run test-nu …` : « Un pod ordinaire, sans bloc de sécurité : refusé. Dans `campus`, seul un pod durci peut maintenant entrer. »
+> * Le piège, à dire sans le faire taper : « Le même pod dans un Deployment serait accepté : Pod Security contrôle les **pods**. Le Deployment resterait à `0/1`, et l'erreur ne serait visible que dans les événements, `FailedCreate`. »
 
-#### d) Comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
-
-```bash
-kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
-kubectl get deployment test-deploy -n campus
-kubectl get events -n campus | grep FailedCreate
-kubectl delete deployment test-deploy -n campus
-```
-
-> *À dire, commande par commande :*
-> * `kubectl create deployment test-deploy …` : « Même pod non conforme, mais dans un Deployment. Surprise : il est accepté. Pod Security contrôle les **pods**, pas les Deployments. »
-> * `kubectl get deployment test-deploy -n campus` : « `0/1` : le Deployment existe, mais aucun pod ne tourne. »
-> * `kubectl get events -n campus | grep FailedCreate` : « L'explication est dans les événements : chaque création de pod est refusée. C'est là qu'il faut regarder, pas dans le message de `kubectl apply`. »
-> * `kubectl delete deployment test-deploy -n campus` : « On fait le ménage. »
-
-
-Résultat : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `HTTP/1.1 200` ; `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…` ; `test-deploy 0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`.
+Résultat : `0`, les objets `created` ou `configured`, deux `successfully rolled out` sans `Warning`, puis `10001`, `touch: /app/pirate: Read-only file system`, `HTTP/1.1 200` ; `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…`.
 
 Réponses :
 1. Dans les événements (`FailedCreate`) et le statut du ReplicaSet, pas dans `kubectl apply`. Dans le pipeline : `kubectl rollout status --timeout` échoue, ou l'analyse statique (atelier 09) l'aurait vu avant.
@@ -248,7 +224,7 @@ Réponses :
 | 2. Pas d'écriture | `readOnlyRootFilesystem: true` | modifier le code ou déposer un outil dans l'image | `touch /app/pirate` : `Read-only file system` |
 | 3. Pas de privilège en plus | `allowPrivilegeEscalation: false`, `capabilities: drop: ["ALL"]`, `seccompProfile: RuntimeDefault` | regagner des droits (`sudo`, binaire setuid), appeler les fonctions noyau dangereuses | le profil `restricted` accepte le pod |
 | 4. Le service tient | (les trois maillons ensemble) | rien : l'application fonctionne | `HTTP/1.1 200` |
-| 5. Le verrou | étiquette `enforce=restricted` | tout pod sans ce bloc est refusé ; un Deployment est accepté, mais ses pods non | `test-nu` refusé, `test-deploy 0/1` et `FailedCreate` |
+| 5. Le verrou | étiquette `enforce=restricted` | tout pod sans ce bloc est refusé ; un Deployment non conforme serait accepté, mais ses pods non | `test-nu` refusé |
 
 Durcir le pod d'abord, verrouiller le namespace ensuite : dans l'autre ordre, le Campus s'arrêtait à son prochain redémarrage.
 
@@ -260,35 +236,25 @@ Durcir le pod d'abord, verrouiller le namespace ensuite : dans l'autre ordre, le
 
 ### Corrigé étape par étape
 
-#### a) Placer deux pods « intrus », un dans `campus`, un dans un autre namespace (`pirate`).
+#### a) Placer deux pods « intrus », un dans `campus`, un dans un autre namespace (`pirate`), puis mesurer s'ils joignent la base.
 
 ```bash
 kubectl apply -f manifests/intrus.yaml
 kubectl wait --for=condition=Ready pod/intrus -n campus --timeout=60s
 kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
-```
-
-> *À dire, commande par commande :*
-> * `kubectl apply -f manifests/intrus.yaml` : « Un seul fichier crée le namespace `pirate` et deux pods intrus : l'un dans `campus`, l'autre dans `pirate`. Ils jouent l'attaquant qui a déjà un pied dans le cluster. »
-> * `kubectl wait … pod/intrus -n campus` puis `-n pirate` : « On attend que les deux intrus soient prêts, sinon le test dirait `fermé` pour une mauvaise raison. »
-
-#### b) Mesurer si chaque intrus joint la base. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
-
-```bash
-cat scripts/tester.sh
 bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
 > *À dire, commande par commande :*
-> * `cat scripts/tester.sh` : « On lit le script avant de le lancer : il tente une connexion depuis l'intrus vers un service et un port, et affiche `OUVERT` ou `fermé`. »
-> * `bash scripts/tester.sh campus campus-postgres 5432` : « L'intrus du namespace `campus` joint-il la base ? `OUVERT`. »
-> * `bash scripts/tester.sh pirate campus-postgres 5432` : « Et depuis un autre namespace ? `OUVERT` aussi : sans NetworkPolicy, le réseau du cluster est plat. Les namespaces ne cloisonnent rien. »
+> * `kubectl apply -f manifests/intrus.yaml` : « Un seul fichier crée le namespace `pirate` et deux intrus : l'un dans `campus`, l'autre dans `pirate`. Ils jouent l'attaquant qui a déjà un pied dans le cluster. »
+> * les deux `kubectl wait` : « On attend que les intrus soient prêts, sinon le test dirait `fermé` pour une mauvaise raison. »
+> * `bash scripts/tester.sh campus campus-postgres 5432` : « Le script tente une connexion depuis l'intrus vers la base, port 5432. L'intrus de `campus` : `OUVERT`. »
+> * `bash scripts/tester.sh pirate campus-postgres 5432` : « Et depuis un autre namespace ? `OUVERT` aussi : sans NetworkPolicy, le réseau est plat. Les namespaces ne cloisonnent rien. »
 
-#### c) Tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
+#### b) Tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
 
 ```bash
-cat manifests/netpol-01-socle.yaml
 kubectl apply -f manifests/netpol-01-socle.yaml
 sleep 5
 bash scripts/tester.sh pirate campus-postgres 5432
@@ -296,13 +262,12 @@ curl -s -m 10 -i http://localhost/api/dashboard | head -1
 ```
 
 > *À dire, commande par commande :*
-> * `cat manifests/netpol-01-socle.yaml` : « Le socle : `podSelector: {}` vise tous les pods de `campus`. Plus rien n'entre, plus rien ne sort, sauf les questions au DNS. »
-> * `kubectl apply -f manifests/netpol-01-socle.yaml` : « On applique : à partir de maintenant, tout est interdit par défaut. »
+> * `kubectl apply -f manifests/netpol-01-socle.yaml` : « Le socle : `podSelector: {}` vise tous les pods de `campus`. Plus rien n'entre, plus rien ne sort, sauf les questions au DNS. »
 > * `sleep 5` : « On laisse cinq secondes au contrôleur réseau pour poser la règle. »
 > * `bash scripts/tester.sh pirate …` : « L'intrus est coupé : `fermé`. »
-> * `curl -s -m 10 -i http://localhost/api/dashboard | head -1` : « Mais le Campus aussi est coupé : rien, ou une erreur `50x`. C'est normal : on a tout fermé. Maintenant, on rouvre seulement ce qui est nécessaire. `-m 10` : on n'attend pas plus de 10 secondes. »
+> * `curl -s -m 10 -i http://localhost/api/dashboard | head -1` : « Mais le Campus aussi : rien, ou une erreur `50x`. C'est normal, on a tout fermé. Maintenant, on rouvre seulement le nécessaire. »
 
-#### d) Rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
+#### c) Écrire le flux backend → base.
 
 Fichier complet (`solutions/netpol-03-base.yaml`) :
 
@@ -347,25 +312,11 @@ spec:
           port: 5432
 ```
 
-```bash
-kubectl apply -f manifests/netpol-02-web.yaml
-```
-
-> *À dire, commande par commande :*
-> * `kubectl apply -f manifests/netpol-02-web.yaml` : « Premier flux rouvert : Traefik vers le frontend, puis le frontend vers le backend, sur le port 8080. Rien d'autre. »
+#### d) Rouvrir les trois flux, puis prouver le résultat : le Campus répond, les intrus restent bloqués.
 
 ```bash
 grep -c '???' manifests/netpol-03-base.yaml
-kubectl apply -f manifests/netpol-03-base.yaml
-```
-
-> *À dire, commande par commande :*
-> * `grep -c '???' manifests/netpol-03-base.yaml` : « `0` : votre fichier est complet. »
-> * `kubectl apply -f manifests/netpol-03-base.yaml` : « Deuxième flux : le backend vers la base, port 5432. Deux règles pour un seul flux : la sortie du backend, et l'entrée de la base. »
-
-#### e) Prouver le résultat : le Campus répond, les intrus restent bloqués (le backend redémarre d'abord, pour des connexions neuves).
-
-```bash
+kubectl apply -f manifests/netpol-02-web.yaml -f manifests/netpol-03-base.yaml
 kubectl rollout restart deployment/campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 curl -s -i http://localhost/api/dashboard | head -1
@@ -374,13 +325,13 @@ bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
 > *À dire, commande par commande :*
-> * `kubectl rollout restart deployment/campus-backend …` : « On redémarre le backend : ses anciennes connexions à la base dataient d'avant les règles. Il en ouvre des neuves, qui passent par les nouvelles portes. »
-> * `kubectl rollout status …` : « On attend la fin du redémarrage. »
+> * `grep -c '???' manifests/netpol-03-base.yaml` : « `0` : votre fichier est complet. »
+> * `kubectl apply -f manifests/netpol-02-web.yaml -f manifests/netpol-03-base.yaml` : « Les trois flux du Campus, en une commande : Traefik vers le frontend et le frontend vers le backend, donnés ; le backend vers la base, le vôtre. Deux règles pour ce dernier flux : la sortie du backend, et l'entrée de la base. »
+> * `kubectl rollout restart …` puis `rollout status …` : « On redémarre le backend : ses anciennes connexions à la base dataient d'avant les règles. Il en ouvre des neuves, qui passent par les nouvelles portes. »
 > * `curl -s -i http://localhost/api/dashboard | head -1` : « `200` : le Campus fonctionne, avec seulement les flux autorisés. »
-> * `bash scripts/tester.sh campus …` puis `pirate …` : « Les deux intrus restent `fermé`. Même dans le namespace `campus`, un pod que personne n'a autorisé ne joint pas la base. »
+> * les deux `tester.sh` : « Les deux intrus restent `fermé`. Même dans le namespace `campus`, un pod que personne n'a autorisé ne joint pas la base. »
 
-
-Résultat : `OUVERT` deux fois ; `fermé`, puis rien ou `HTTP/1.1 50x` : tout est coupé, Campus compris ; `HTTP/1.1 200`, puis `fermé` deux fois.
+Résultat : `OUVERT` deux fois ; `fermé`, puis rien ou `HTTP/1.1 50x` : tout est coupé, Campus compris ; `0`, quatre règles `created`, `HTTP/1.1 200`, puis `fermé` deux fois.
 
 Réponses :
 1. Une NetworkPolicy ne s'applique qu'aux pods qu'elle **sélectionne** : la sortie du backend et l'entrée de la base sont deux décisions sur deux pods ; en default-deny, il faut ouvrir les deux.
@@ -394,7 +345,7 @@ Réponses :
 | :--- | :--- | :--- | :--- |
 | 1. Le réseau plat | (rien) | sans NetworkPolicy, tout pod joint la base, **même depuis un autre namespace** | `OUVERT` deux fois |
 | 2. Tout fermer | `netpol-01-socle.yaml` (`podSelector: {}`) | plus rien n'entre ni ne sort des pods de `campus`, sauf le DNS | `fermé`, et le Campus est coupé aussi |
-| 3. Rouvrir le web | `netpol-02-web.yaml` | Traefik → frontend → backend, sur le port 8080 | (le Campus répond, mais sans sa base) |
+| 3. Rouvrir le web | `netpol-02-web.yaml` | Traefik → frontend → backend, sur le port 8080 | (appliqué avec le fichier suivant) |
 | 4. Rouvrir la base | `netpol-03-base.yaml` | sortie du backend **et** entrée de la base, port 5432 : deux règles pour un flux | `HTTP/1.1 200` |
 | 5. Les intrus restent dehors | (aucune règle ne les cite) | ce qui n'est pas autorisé est refusé | `fermé` deux fois |
 

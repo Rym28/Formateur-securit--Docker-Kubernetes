@@ -224,15 +224,13 @@ kubectl apply -f manifests/pod-evasion.yaml
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
 
 * Un pod `restricted` porte un bloc `securityContext` complet : non-root, `drop ALL`, lecture seule, seccomp.
-* Un Deployment non conforme est **accepté**, mais ses pods sont refusés : l'erreur est cachée.
+* Une fois le namespace verrouillé, tout pod sans ce bloc est refusé.
 
 </div>
 
-**a) Objectif :** écrire le bloc de sécurité que le profil strict exige, puis déployer la base et le frontend durcis.
+**a) Objectif :** écrire le bloc de sécurité que le profil strict exige, dans le fichier du backend.
 
-Le profil `restricted` exige quatre réglages. Dans `manifests/backend-durci.yaml`, ils sont à écrire :
-
-**1. Ouvrir le fichier**
+Le profil `restricted` exige quatre réglages. La base et le frontend sont déjà durcis (`postgres-durci.yaml`, `frontend-durci.yaml`) ; dans `manifests/backend-durci.yaml`, les réglages sont à écrire.
 
 **Terminal `lab`**
 
@@ -240,8 +238,6 @@ Le profil `restricted` exige quatre réglages. Dans `manifests/backend-durci.yam
 # Ouvre le fichier dans l'éditeur micro
 micro manifests/backend-durci.yaml
 ```
-
-**2. Compléter le fichier**
 
 **À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
@@ -297,7 +293,7 @@ micro manifests/backend-durci.yaml
 
 </details>
 
-**3. Appliquer et vérifier**
+**b) Objectif :** déployer le Campus durci, puis prouver que le backend ne tourne pas en root, ne peut pas écrire, et que le Campus répond.
 
 **Terminal `lab`**
 
@@ -305,40 +301,12 @@ micro manifests/backend-durci.yaml
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/backend-durci.yaml
 
-# Déploie la base et le frontend durcis
+# Déploie la base et le frontend durcis, puis attend la base (le backend y recrée ses tables)
 kubectl apply -f manifests/postgres-durci.yaml -f manifests/frontend-durci.yaml
-
-# Attend que la base soit prête (le backend y recrée ses tables)
 kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
-```
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`0`, puis une ligne par objet (`created` pour les nouveaux comptes, `configured` pour les Deployments modifiés), puis `deployment "campus-postgres" successfully rolled out`. Aucun `Warning` : la base et le frontend respectent maintenant `restricted`.
-
-</div>
-
-| Réglage du `securityContext` | Ce qu'il empêche |
-| :--- | :--- |
-| `runAsNonRoot: true`, `runAsUser: 10001` | tourner en root |
-| `allowPrivilegeEscalation: false` | regagner des droits par un programme `setuid` |
-| `capabilities.drop: ["ALL"]` | utiliser les pouvoirs de root |
-| `readOnlyRootFilesystem: true` + `emptyDir` sur `/tmp` | modifier le code, déposer un outil |
-| `seccompProfile: RuntimeDefault` | utiliser les appels système rares et dangereux |
-| `automountServiceAccountToken: false` | voler un jeton d'accès à l'API |
-
-**b) Objectif :** déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
-
-La base et le frontend sont passés sans `Warning`. Reste le backend : on le déploie, puis on vérifie qu'il a bien perdu ses privilèges sans cesser de fonctionner.
-
-**Terminal `lab`**
-
-```bash
-# Déploie le backend durci
+# Déploie votre backend durci, puis attend qu'il soit prêt (jusqu'à 4 minutes)
 kubectl apply -f manifests/backend-durci.yaml
-
-# Attend qu'il soit prêt (jusqu'à 4 minutes)
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 
 # Affiche l'utilisateur du backend : pas root
@@ -354,7 +322,7 @@ curl -s -i localhost:30080/api/dashboard | head -1
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`10001`, puis `touch: /app/pirate: Read-only file system`, puis `HTTP/1.1 200`.
+`0` ; une ligne par objet (`created` pour les nouveaux comptes, `configured` pour les Deployments modifiés) et `successfully rolled out` pour la base puis le backend, sans aucun `Warning` ; puis `10001`, `touch: /app/pirate: Read-only file system` et `HTTP/1.1 200`. Le backend a perdu ses privilèges sans cesser de fonctionner. Le rôle de chaque réglage est sur la slide « Le securityContext du profil restricted ».
 
 </div>
 
@@ -365,10 +333,7 @@ Les trois composants du Campus respectent maintenant `restricted`. On peut donc 
 **Terminal `lab`**
 
 ```bash
-# Simulation : plus aucun avertissement (relancez si un ancien pod s'arrête encore)
-kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
-
-# Passe réellement en « restricted »
+# Passe le namespace en « restricted », en mode bloquant
 kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 
 # Essaie un pod sans securityContext : refusé (`--image` : l'image du pod)
@@ -378,34 +343,9 @@ kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…`
+`namespace/campus labeled` (un `Warning` sur un ancien pod qui s'arrête encore est sans conséquence), puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…`
 
-</div>
-
-**d) Objectif :** comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
-
-Le namespace refuse maintenant un pod nu. Mais en production, on crée rarement un pod : on crée un Deployment. Que se passe-t-il alors ?
-
-**Terminal `lab`**
-
-```bash
-# Crée un Deployment sans securityContext : il est accepté
-kubectl create deployment test-deploy -n campus --image=busybox:1.37 -- sleep 60
-
-# Affiche le Deployment : 0 pod sur 1
-kubectl get deployment test-deploy -n campus
-
-# Cherche l'erreur dans les événements du namespace
-kubectl get events -n campus | grep FailedCreate
-
-# Supprime le Deployment de test
-kubectl delete deployment test-deploy -n campus
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`test-deploy   0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`
+Attention au piège : un **Deployment** non conforme, lui, est **accepté**. Ce sont ses pods qui sont refusés, sans bruit : il reste à `0/1`, et l'erreur n'apparaît que dans les événements du namespace (`FailedCreate`).
 
 </div>
 
@@ -414,7 +354,7 @@ kubectl delete deployment test-deploy -n campus
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. `test-deploy` a été accepté, mais il a `0/1` pod. Où un développeur verrait-il l'erreur ? Comment la détecter dans votre pipeline ?
+1. Un Deployment non conforme est accepté, mais reste à `0/1` pod. Où un développeur verrait-il l'erreur ? Comment la détecter dans votre pipeline ?
 2. Sur votre production, `kubectl get ns -L pod-security.kubernetes.io/enforce` : combien de namespaces sans profil ?
 
 </div>
@@ -431,7 +371,9 @@ kubectl delete deployment test-deploy -n campus
 
 </div>
 
-**a) Objectif :** placer deux pods « intrus », un dans `campus`, un dans un autre namespace (`pirate`).
+**a) Objectif :** placer deux pods « intrus », un dans `campus`, un dans un autre namespace (`pirate`), puis mesurer s'ils joignent la base.
+
+Le script `scripts/tester.sh` tente, depuis l'intrus, une connexion vers un Service et un port (`nc -z -w 3` : ouvre la connexion sans rien envoyer, abandonne après 3 secondes). Il affiche `OUVERT` si elle réussit, `fermé` sinon. Vous le relancerez à chaque étape.
 
 **Terminal `lab`**
 
@@ -439,63 +381,34 @@ kubectl delete deployment test-deploy -n campus
 # Crée le namespace pirate et les deux pods intrus
 kubectl apply -f manifests/intrus.yaml
 
-# Attend l'intrus de campus
+# Attend les deux intrus
 kubectl wait --for=condition=Ready pod/intrus -n campus --timeout=60s
-
-# Attend l'intrus de pirate
 kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
-```
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`namespace/pirate created`, deux lignes `pod/intrus created`, puis deux lignes `condition met`. Le pod intrus de `campus` respecte `restricted` : il est accepté. Il joue l'application piratée, déjà dans le namespace.
-
-</div>
-
-**b) Objectif :** mesurer si chaque intrus joint la base. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
-
-Les deux intrus sont en place. Avant de poser la moindre règle réseau, mesurons ce qu'ils peuvent atteindre.
-
-**Terminal `lab`**
-
-```bash
-# Affiche le script de test (il est commenté)
-cat scripts/tester.sh
-
-# L'intrus de campus joint-il la base ?
+# L'intrus de campus joint-il la base ? (arguments : namespace de l'intrus, Service visé, port)
 bash scripts/tester.sh campus campus-postgres 5432
 
 # L'intrus de pirate joint-il la base ?
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
-Ce que fait `tester.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| Arguments | le namespace de l'intrus, le Service visé, le port | exemple : `pirate campus-postgres 5432` |
-| Test | `kubectl exec … intrus -- nc -z -w 3 <service>.campus.svc.cluster.local <port>` | `nc -z` ouvre la connexion sans rien envoyer, et abandonne après 3 secondes |
-| Verdict | `OUVERT` si la connexion réussit, `fermé` sinon | le même test, avant et après chaque NetworkPolicy |
-
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`OUVERT` deux fois.
+`namespace/pirate created`, deux lignes `pod/intrus created`, deux lignes `condition met`, puis `OUVERT` deux fois : sans NetworkPolicy, même un pod d'un **autre** namespace joint la base. L'intrus de `campus` respecte `restricted` : il est accepté, et joue l'application piratée, déjà dans le namespace.
 
 </div>
 
-**c) Objectif :** tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
+**b) Objectif :** tout fermer (sauf le DNS), et constater que les intrus ET le Campus sont coupés.
 
-Les deux intrus joignent la base. Plutôt que de chercher quoi interdire, on fait l'inverse : **tout interdire**, puis rouvrir un par un les seuls flux nécessaires (*default-deny*, cours « Isoler le trafic »). Un flux oublié se voit tout de suite : quelque chose ne marche plus.
+Plutôt que de chercher quoi interdire, on fait l'inverse : **tout interdire**, puis rouvrir un par un les seuls flux nécessaires (*default-deny*, cours « Isoler le trafic »). Un flux oublié se voit tout de suite : quelque chose ne marche plus.
+
+Le socle `manifests/netpol-01-socle.yaml` contient deux règles : la première vise **tous** les pods de `campus` (`podSelector: {}`) et interdit tout, en entrée comme en sortie ; la seconde rouvre seulement les requêtes DNS vers CoreDNS.
 
 **Terminal `lab`**
 
 ```bash
-# Affiche le socle : tout est interdit, sauf les requêtes DNS
-cat manifests/netpol-01-socle.yaml
-
-# Applique le socle
+# Applique le socle : tout est interdit, sauf les requêtes DNS
 kubectl apply -f manifests/netpol-01-socle.yaml
 
 # Attend 5 secondes que la règle s'applique
@@ -504,40 +417,20 @@ sleep 5
 # Teste l'intrus de pirate
 bash scripts/tester.sh pirate campus-postgres 5432
 
-# Affiche le code HTTP du Campus par l'Ingress (abandon après 10 secondes) (`-m` : abandonne après ce nombre de secondes)
+# Le Campus répond-il par l'Ingress ? (`-m 10` : abandonne après 10 secondes)
 curl -s -m 10 -i http://localhost/api/dashboard | head -1
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`fermé`, puis une ligne vide ou `HTTP/1.1 50x` : tout est coupé, Campus compris. Une ligne vide veut dire que `curl` n'a reçu **aucune** réponse dans les 10 secondes (`-m 10`) ; un code `50x` veut dire que Traefik a répondu, mais n'a pas pu joindre le Campus derrière lui.
+`fermé`, puis une ligne vide ou `HTTP/1.1 50x` : tout est coupé, Campus compris. Une ligne vide veut dire que `curl` n'a reçu **aucune** réponse dans les 10 secondes ; un code `50x` veut dire que Traefik a répondu, mais n'a pas pu joindre le Campus derrière lui.
 
 </div>
 
-**d) Objectif :** rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
+**c) Objectif :** écrire le flux backend → base.
 
-Le Campus a trois flux : Traefik → frontend, frontend → backend, puis backend → base. Un fichier tout prêt rouvre les deux premiers ; vous écrivez le troisième.
-
-**1. Rouvrir le web : Traefik → frontend → backend**
-
-**Terminal `lab`**
-
-```bash
-# Ouvre Traefik → frontend → backend
-kubectl apply -f manifests/netpol-02-web.yaml
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-deux règles `created` : `frontend` et `backend-entree`. Chaque ligne `networkpolicy.networking.k8s.io/… created` ouvre un flux.
-
-</div>
-
-Le flux backend → base demande **deux** règles : une sortie pour le backend, une entrée pour la base.
-
-**2. Ouvrir le fichier**
+Le Campus a trois flux : Traefik → frontend, frontend → backend, puis backend → base. Les deux premiers vous sont donnés dans `manifests/netpol-02-web.yaml`. Le troisième demande **deux** règles, une sortie pour le backend et une entrée pour la base : vous l'écrivez dans `manifests/netpol-03-base.yaml`.
 
 **Terminal `lab`**
 
@@ -545,8 +438,6 @@ Le flux backend → base demande **deux** règles : une sortie pour le backend, 
 # Ouvre le fichier dans l'éditeur micro
 micro manifests/netpol-03-base.yaml
 ```
-
-**3. Compléter le fichier**
 
 **À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
@@ -578,7 +469,7 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: campus-backend
-  policyTypes: ["Ingress"]
+  policyTypes: ["Egress"]
   egress:
     - to:
         - podSelector:
@@ -610,7 +501,7 @@ spec:
 
 </details>
 
-**4. Appliquer et vérifier**
+**d) Objectif :** rouvrir les trois flux, puis prouver le résultat : le Campus répond, les intrus restent bloqués.
 
 **Terminal `lab`**
 
@@ -618,46 +509,28 @@ spec:
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/netpol-03-base.yaml
 
-# Ouvre backend → base
-kubectl apply -f manifests/netpol-03-base.yaml
-```
+# Ouvre Traefik → frontend → backend (donné), puis backend → base (le vôtre)
+kubectl apply -f manifests/netpol-02-web.yaml -f manifests/netpol-03-base.yaml
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`0`, puis deux autres règles `created` : `backend-sortie` et `postgres`. Le flux backend → base est ouvert.
-
-</div>
-
-**e) Objectif :** prouver le résultat : le Campus répond, les intrus restent bloqués (le backend redémarre d'abord, pour des connexions neuves).
-
-Les trois flux du Campus sont rouverts. Reste à prouver que le Campus fonctionne, et que les intrus, eux, restent dehors.
-
-**Terminal `lab`**
-
-```bash
-# Redémarre le backend
+# Redémarre le backend, pour qu'il ouvre des connexions neuves vers la base, puis attend la fin
 kubectl rollout restart deployment/campus-backend -n campus
-
-# Attend la fin du redémarrage
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 
-# Affiche le code HTTP du Campus par l'Ingress
+# Le Campus répond-il par l'Ingress ?
 curl -s -i http://localhost/api/dashboard | head -1
 
-# L'intrus de campus est bloqué
+# Les deux intrus sont-ils bloqués ?
 bash scripts/tester.sh campus campus-postgres 5432
-
-# L'intrus de pirate est bloqué
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`HTTP/1.1 200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
+`0`, quatre règles `created` (`frontend`, `backend-entree`, `backend-sortie`, `postgres`), `successfully rolled out`, puis `HTTP/1.1 200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
 
 </div>
+
 
 ![Terminal lab : l'intrus de pirate atteint la base, puis est bloqué par les NetworkPolicies](images/atelier07-03-netpol-base-cloisonnee.png)
 
