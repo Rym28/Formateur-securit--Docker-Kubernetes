@@ -364,6 +364,10 @@ La colonne `ROLE` dit quel rôle est donné ; les colonnes `USERS`, `GROUPS` et 
 
 **d) Objectif :** supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
+Le coupable est trouvé : la liaison `debug-campus`. On la supprime d'abord. Puis on traite la cause : le backend utilise le compte `default`, partagé par tous les pods du namespace, et reçoit un jeton dont il n'a pas besoin. On lui donne un compte à lui, sans droit et sans jeton.
+
+**1. Supprimer le binding de dépannage**
+
 **Terminal `lab`**
 
 ```bash
@@ -371,7 +375,14 @@ La colonne `ROLE` dit quel rôle est donné ; les colonnes `USERS`, `GROUPS` et 
 kubectl delete clusterrolebinding debug-campus
 ```
 
-**1. Ouvrir le fichier**
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le binding a été créé par `kubectl create clusterrolebinding debug-campus …` : on le supprime avec le même type d'objet.
+
+</details>
+
+**2. Ouvrir le fichier**
 
 **Terminal `lab`**
 
@@ -380,13 +391,20 @@ kubectl delete clusterrolebinding debug-campus
 micro manifests/sa-campus-backend.yaml
 ```
 
-**2. Compléter le fichier**
+**3. Compléter le fichier**
 
 **À faire :** dans `micro`, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `automountServiceAccountToken: ???` | le backend n'appelle jamais l'API : **aucun** jeton ne doit être monté dans ses pods |
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* `automountServiceAccountToken` est un interrupteur : il attend `true` ou `false`.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -407,7 +425,7 @@ automountServiceAccountToken: false
 
 </details>
 
-**3. Appliquer et vérifier**
+**4. Appliquer et vérifier**
 
 **Terminal `lab`**
 
@@ -422,22 +440,19 @@ kubectl apply -f manifests/sa-campus-backend.yaml
 kubectl set serviceaccount deployment campus-backend campus-backend -n campus
 ```
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`clusterrolebinding.rbac.authorization.k8s.io "debug-campus" deleted`, `0`, `serviceaccount/campus-backend created`, puis `deployment.apps/campus-backend serviceaccount updated` : le backend redémarre avec son nouveau compte.
-
-</div>
-
-
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Le binding a été créé par `kubectl create clusterrolebinding debug-campus …` : on le supprime avec le même type d'objet.
-* `automountServiceAccountToken` est un interrupteur : il attend `true` ou `false`.
 * Changer le compte d'un Deployment : `kubectl set serviceaccount` (même famille que `kubectl set image`).
 
 </details>
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`0`, `serviceaccount/campus-backend created`, puis `deployment.apps/campus-backend serviceaccount updated` : le backend redémarre avec son nouveau compte.
+
+</div>
 
 **e) Objectif :** retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
 
@@ -449,7 +464,7 @@ Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `
 # À compléter : modifie un seul champ du compte default de campus : plus de jeton automatique
 kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
 
-# Attend que les nouveaux pods du backend soient prêts
+# Attend que les nouveaux pods du backend soient prêts (`--timeout` : abandonne après ce délai)
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
@@ -461,6 +476,8 @@ kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 </details>
 
 **f) Objectif :** passer les quatre tests d'acceptation. Ces commandes sont données : ce sont les critères.
+
+Le binding est supprimé, le backend a son propre compte, et le compte `default` n'a plus de jeton. Reste à le prouver, et à vérifier qu'on n'a rien cassé.
 
 **Terminal `lab`**
 
@@ -604,6 +621,8 @@ kubectl apply -f starter/rbac-dev-lecteur.yaml
 
 **b) Objectif :** vérifier les droits du développeur sans se connecter avec son compte.
 
+Le développeur a ses droits. Avant de lui confier l'accès, on vérifie qu'il a exactement ceux-là : ni plus, ni moins.
+
 **Mission :** prouvez, **sans vous connecter avec son compte**, que le développeur `dev-lecteur` a exactement les droits voulus. Écrivez vous-même les **quatre** vérifications :
 
 | N° | Question | Réponse attendue |
@@ -631,6 +650,8 @@ kubectl apply -f starter/rbac-dev-lecteur.yaml
 </div>
 
 **c) Objectif :** jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
+
+`can-i` répond à la place du développeur. Allons plus loin : jouez-le vraiment, avec son propre jeton, sans votre kubeconfig d'administration.
 
 **Terminal `lab`**
 
@@ -717,6 +738,8 @@ Le script ne passe **pas** par l'API : ni identité, ni RBAC. Il suffit d'être 
 
 **b) Objectif :** activer le chiffrement des Secrets (k3s redémarre, environ 30 secondes).
 
+Le mot de passe est lisible dans le fichier de la base : quiconque copie ce fichier, ou une sauvegarde, le lit. On active le chiffrement.
+
 **Terminal `lab`**
 
 ```bash
@@ -744,6 +767,8 @@ Ce que fait `activer-chiffrement.sh` :
 </div>
 
 **c) Objectif :** chiffrer aussi les Secrets déjà créés, et le prouver en relisant la base.
+
+Le chiffrement est actif, mais seulement pour les Secrets écrits à partir de maintenant. Ceux qui existent déjà restent en clair dans la base.
 
 **Prédire, puis vérifier :** le chiffrement est activé. **Avant** de réécrire les Secrets, relancez `sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret` : le mot de passe est-il encore lisible ? Pourquoi ? Puis chiffrez les Secrets déjà créés en les réécrivant, et relisez la base.
 
@@ -777,6 +802,8 @@ Un message `Conflict` sur `k3s-serving` est sans gravité : k3s vient de réécr
 </details>
 
 **d) Objectif :** constater que, par l'API, rien ne change pour qui a le droit de lire le Secret.
+
+La base est chiffrée. Et pour qui passe par l'API, qu'est-ce qui change ?
 
 **Terminal `lab`**
 
