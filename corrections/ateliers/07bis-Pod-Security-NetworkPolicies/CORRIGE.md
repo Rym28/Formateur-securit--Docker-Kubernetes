@@ -81,6 +81,12 @@ kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline
 kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted
 ```
 
+> *À dire, commande par commande :*
+> * `kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted` : « On pose une étiquette sur le namespace `campus`, mais pour de faux : `--dry-run=server` demande à l'API de faire le calcul sans rien enregistrer. Elle répond : voici les pods qui seraient refusés si on passait au profil strict. On mesure avant de toucher. `--overwrite` : si l'étiquette existe déjà, on la remplace. »
+> * `kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline` : « Cette fois, c'est pour de vrai. `enforce` veut dire bloquer, `baseline` est le profil de base : plus de pod privilégié, plus d'accès aux processus ni au disque du nœud. Exactement les trois réglages du pod d'évasion. Les pods déjà lancés continuent : la règle joue à la création. »
+> * `kubectl label --overwrite ns campus pod-security.kubernetes.io/warn=restricted` : « Une deuxième étiquette, sur le même namespace. `warn` veut dire avertir sans bloquer, au profil strict. À chaque création, Kubernetes dira ce qui manque pour être conforme. C'est la liste de travail de l'exercice 3. »
+> * En résumé : « Une étiquette = un mode et un profil. On peut en poser plusieurs : bloquer au minimum, avertir au strict. »
+
 Trous complétés : `kubectl label --overwrite ns campus pod-security.kubernetes.io/enforce=baseline`
 
 #### b) Vérifier que le pod d'évasion ne peut plus être créé.
