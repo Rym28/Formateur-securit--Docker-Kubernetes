@@ -38,7 +38,7 @@
 | 06bis | *Au choix* : l'atelier 06 en **version mission** (enquêtes de l'auditeur, correction validée par des tests, droits prouvés) | 3 | 70 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 07bis | *Au choix* : l'atelier 07 en **version mission** (enquête sur le pod d'évasion, prédictions, cloisonnement validé par des tests) | 3 | 85 min | — | — |
-| 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
+| 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 50 min | `MODELE-RBAC-NETPOL.md` | — |
 | 08bis | *Au choix* : l'atelier 08 en **version mission** (interdictions prouvées par le stagiaire, prédictions sur Gatekeeper) | 3 | 75 min | `MODELE-RBAC-NETPOL.md` | — |
 | 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, pipeline de l'infrastructure | 4 | 65 min | — | Lab 01, Lab 02 |
 | 09bis | *Au choix* : l'atelier 09 en **version mission** (prédictions sur les scanners, notes et secret trouvés par le stagiaire) | 4 | 70 min | — | — |
@@ -110,13 +110,14 @@ Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se p
 | 12:20 | Cours : contrôle d'admission (Gatekeeper) | Cours | 10 |
 | 12:30 | *Déjeuner* | | |
 | 14:00 | Cours : le modèle d'entreprise (RBAC et réseau d'un cluster partagé) | Cours | 10 |
-| 14:10 | **Atelier 08, fil rouge M3** : modèle RBAC et NetworkPolicies, Gatekeeper | Pratique | 70 |
+| 14:10 | **Atelier 08, fil rouge M3** : modèle RBAC et NetworkPolicies, Gatekeeper | Pratique | 50 |
+| 15:00 | *Pause* (et marge) | | 20 |
 | 15:20 | Cours, module 4 : rappels Helm et Terraform, analyse statique | Cours | 15 |
 | 15:35 | **Atelier 09** : manifests, chart Helm, Terraform, SonarQube, puis le **pipeline de l'infrastructure** (rouge, puis vert) | Pratique | 65 |
 | 16:40 | Cours : centraliser les journaux | Cours | 5 |
 | 16:45 | **Atelier 10** : audit de l'API server, événements et Loki | Pratique | 45 |
 
-Pratique : 265 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au début du jour 3.
+Pratique : 245 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au début du jour 3.
 
 ## Jour 3 : fin du module 4 et module 5
 

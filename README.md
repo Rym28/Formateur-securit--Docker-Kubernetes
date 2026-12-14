@@ -30,7 +30,7 @@ Toutes les commandes sont données : vous lisez, lancez, observez, et répondez 
 | 06bis | [Version **mission** de l'atelier 06 : enquêtes de l'auditeur, correction validée par des tests, droits prouvés (au choix)](ateliers/06bis-Acces-Cluster-API-RBAC-Secrets/README.md) | 3 | 80 min |
 | 07 | [Pods durcis et NetworkPolicies](ateliers/07-Pod-Security-NetworkPolicies/README.md) | 3 | 80 min |
 | 07bis | [Version **mission** de l'atelier 07 : enquête sur le pod d'évasion, prédictions, cloisonnement validé par des tests (au choix)](ateliers/07bis-Pod-Security-NetworkPolicies/README.md) | 3 | 85 min |
-| 08 | [**Fil rouge** : modèle RBAC et NetworkPolicies d'entreprise, imposé par Gatekeeper](ateliers/08-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 70 min |
+| 08 | [**Fil rouge** : modèle RBAC et NetworkPolicies d'entreprise, imposé par Gatekeeper](ateliers/08-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 50 min |
 | 08bis | [Version **mission** de l'atelier 08 : interdictions prouvées par le stagiaire, prédictions sur Gatekeeper (au choix)](ateliers/08bis-Modele-RBAC-NetPol-Gatekeeper/README.md) | 3 | 75 min |
 | 09 | [Analyse statique : manifests, chart Helm, Terraform, SonarQube, pipeline de l'infrastructure](ateliers/09-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 65 min |
 | 09bis | [Version **mission** de l'atelier 09 : prédictions sur les scanners, notes et secret trouvés par le stagiaire (au choix)](ateliers/09bis-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 70 min |
