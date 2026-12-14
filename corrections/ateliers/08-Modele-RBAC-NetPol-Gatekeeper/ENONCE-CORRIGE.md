@@ -118,7 +118,7 @@ Le script `verifier-modele.sh` ne modifie rien : il **teste** votre modèle en 1
 
 </div>
 
-**Objectif :** traduire la conception en fichiers : compléter les droits et les profils PSA, lire les flux réseau et un rôle prédéfini.
+**Objectif :** traduire la conception en fichiers : compléter les droits et les profils PSA, et lire les flux réseau.
 
 Le modèle se lit dans trois fichiers ; dans deux d'entre eux, quelques choix sont à écrire :
 
@@ -229,12 +229,9 @@ micro manifests/namespaces.yaml
 
 # Vérifie qu'il ne reste aucun ??? (deux fois 0)
 grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
-
-# Affiche le début du rôle prédéfini view
-kubectl describe clusterrole view | head -20
 ```
 
-Comment lire le rôle `view` : sous `PolicyRule`, une ligne par type d'objet. La colonne `Resources` dit **quoi** (`pods`, `configmaps`, `pods/log`…), la colonne `Verbs` dit **quelles actions** : ici toujours `[get list watch]`, c'est-à-dire lire. Cherchez `secrets` dans la liste : il n'y est **pas**. C'est pourquoi `view` convient pour lire la production sans voir les mots de passe.
+Rappel (Atelier 06, exercice 1) : le rôle prédéfini `view` donne la lecture (`get`, `list`, `watch`) de presque tout, **sans les Secrets**. C'est pourquoi il convient pour lire la production sans voir les mots de passe.
 
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
