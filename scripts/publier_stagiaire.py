@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Recopie dans le dépôt stagiaire (public) les seuls ateliers publiés.
+"""Recopie dans le dépôt stagiaire (public) les seuls ateliers publiés (jours 1 et 2).
 
 Usage : python scripts/publier_stagiaire.py <chemin du clone stagiaire>
 
-Publiés aujourd'hui : le jour 1, soit 00, 01, 02, 03, 04bis (publié sous le nom 04) et 05, plus ateliers/commun.
+Publiés aujourd'hui : le jour 1, soit 00, 01, 02, 03, 04bis (publié sous le nom 04) et 05,
+puis le jour 2, soit 06, 07, 08, 09 et 10 (versions guidées), plus ateliers/commun.
 Le dossier corrections/ n'est jamais copié.
 
 Le script remplace ateliers/ du dépôt stagiaire, vide les miroirs docs/ateliers/ (pages, images,
@@ -27,6 +28,11 @@ PUBLIES = {
     "03-Analyser-Risques-Architecture": "03-Analyser-Risques-Architecture",
     "04bis-Durcir-Image-Execution-Docker": "04-Durcir-Image-Execution-Docker",
     "05-Registre-Prive-Politique-Analyse": "05-Registre-Prive-Politique-Analyse",
+    "06-Acces-Cluster-API-RBAC-Secrets": "06-Acces-Cluster-API-RBAC-Secrets",
+    "07-Pod-Security-NetworkPolicies": "07-Pod-Security-NetworkPolicies",
+    "08-Modele-RBAC-NetPol-Gatekeeper": "08-Modele-RBAC-NetPol-Gatekeeper",
+    "09-Analyse-Statique-Manifests-Helm-Terraform": "09-Analyse-Statique-Manifests-Helm-Terraform",
+    "10-Journaux-Audit-Loki": "10-Journaux-Audit-Loki",
     "commun": "commun",
 }
 
