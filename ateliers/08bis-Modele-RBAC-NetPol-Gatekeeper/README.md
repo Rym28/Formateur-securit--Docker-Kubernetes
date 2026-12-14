@@ -1,4 +1,4 @@
-# Atelier 08bis : Proposer un modèle de RBAC et de NetworkPolicies pour un cluster d'entreprise, et l'imposer avec Gatekeeper (version mission)
+# Atelier 08bis : RBAC, réseau et Gatekeeper (version mission)
 
 ### Objectifs Pédagogiques :
 * **Concevoir** un modèle de droits (qui fait quoi, où) et de flux réseau (qui parle à qui) pour un cluster partagé.
@@ -123,9 +123,9 @@ Le script `verifier-modele.sh` ne modifie rien : il **teste** votre modèle en 1
 
 </div>
 
-**Objectif :** traduire la conception en fichiers : compléter les droits et les profils PSA, et lire les flux réseau.
+**Objectif :** traduire la conception en fichiers : compléter les droits, les profils PSA et le seul flux entre namespaces.
 
-Le modèle se lit dans trois fichiers ; dans deux d'entre eux, quelques choix sont à écrire :
+Les flux **à l'intérieur** d'un environnement sont ceux de l'Atelier 07 (refus par défaut, DNS, Traefik → frontend → backend → base) : ils vous sont donnés dans `netpol-campus.yaml`, appliqués tels quels en recette et en production. Ce qui est nouveau ici : les droits, les profils PSA, et le seul flux **entre** namespaces, la supervision qui lit le backend. Quelques choix sont à écrire :
 
 | Fichier, ligne | Remplacez `???` par |
 | :--- | :--- |
@@ -133,6 +133,9 @@ Le modèle se lit dans trois fichiers ; dans deux d'entre eux, quelques choix so
 | `rbac.yaml` : `verbs: ["???"]` du Role `redemarrage` | le seul verbe dont `kubectl rollout restart` a besoin : il modifie le Deployment (une annotation) |
 | `namespaces.yaml` : `enforce: ???` de `campus-prod` | le profil PSA qui bloque les pods dangereux **sans** casser le backend actuel, qui tourne en root |
 | `namespaces.yaml` : `enforce: ???` de `monitoring` | le profil le plus strict : rien n'y tourne en root |
+| `netpol-supervision.yaml` : `kubernetes.io/metadata.name: ???` | le namespace d'où vient la supervision |
+| `netpol-supervision.yaml` : `app.kubernetes.io/name: ???` | l'étiquette du pod Prometheus (tableau du Contexte Métier : son compte s'appelle comme lui) |
+| `netpol-supervision.yaml` : `port: ???` | le port sur lequel le backend répond (le même que pour le frontend) |
 
 **À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
@@ -226,14 +229,14 @@ metadata:
 # Ouvre les droits : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
 micro manifests/rbac.yaml
 
-# Affiche les flux d'un environnement (servira en recette et en production)
-cat manifests/netpol-campus.yaml
-
 # Ouvre les profils Pod Security : remplacez les deux ???, puis Ctrl+S et Ctrl+Q
 micro manifests/namespaces.yaml
 
-# Vérifie qu'il ne reste aucun ??? (deux fois 0)
-grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
+# Ouvre le flux entre namespaces : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
+micro manifests/netpol-supervision.yaml
+
+# Vérifie qu'il ne reste aucun ??? (trois fois 0)
+grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml manifests/netpol-supervision.yaml
 ```
 
 Rappel (Atelier 06, exercice 1) : le rôle prédéfini `view` donne la lecture (`get`, `list`, `watch`) de presque tout, **sans les Secrets**. C'est pourquoi il convient pour lire la production sans voir les mots de passe.
@@ -244,6 +247,7 @@ Rappel (Atelier 06, exercice 1) : le rôle prédéfini `view` donne la lecture (
 * Kubernetes fournit des rôles prédéfinis : `view` (lire), `edit` (modifier, Secrets compris), `admin`. Lequel ne montre pas les Secrets ?
 * `kubectl rollout restart` pose une annotation sur le Deployment : c'est une modification partielle, dont le verbe RBAC est cité dans le commentaire du Role.
 * Les deux profils PSA du cours : le profil de base bloque `privileged` et `hostPath` mais tolère root ; le profil strict refuse root.
+* `netpol-supervision.yaml` : `namespaceSelector` et `podSelector` sont sous **le même tiret** : les deux conditions à la fois (ET), donc Prometheus, et seulement depuis `monitoring`. Ne les séparez pas : deux tirets voudraient dire l'un **ou** l'autre (slide « La logique booléenne du réseau »).
 
 </details>
 
@@ -260,6 +264,7 @@ Rappel (Atelier 06, exercice 1) : le rôle prédéfini `view` donne la lecture (
 
 1. Le rôle prédéfini `view` ne donne pas accès aux Secrets, mais `edit` si. Qui a `edit`, et où ? Est-ce acceptable ?
 2. Pourquoi l'astreinte a-t-elle un rôle sur mesure (`redemarrage`) plutôt que `edit` ?
+3. Dans `netpol-supervision.yaml`, si `podSelector` avait son propre tiret, qui d'autre joindrait le backend de production ?
 
 </div>
 
@@ -293,20 +298,24 @@ Les comptes ont leurs droits. Il reste à cloisonner le réseau, namespace par n
 **Terminal `lab`**
 
 ```bash
-# Flux du Campus en recette
+# Flux du Campus en recette, ceux de l'Atelier 07 (`-n` : le namespace)
 kubectl apply -n campus-recette -f manifests/netpol-campus.yaml
 
 # Les mêmes flux en production
 kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
 
-# Flux de la supervision (Prometheus)
+# Votre règle : la supervision lit le backend, en recette puis en production
+kubectl apply -n campus-recette -f manifests/netpol-supervision.yaml
+kubectl apply -n campus-prod -f manifests/netpol-supervision.yaml
+
+# Sortie de la supervision vers les deux backends (donnée)
 kubectl apply -f manifests/netpol-monitoring.yaml
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes règles en recette puis en production, puis celle de la supervision.
+une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes règles en recette puis en production, puis `backend-depuis-supervision` (une fois dans chaque environnement), puis celles de la supervision.
 
 </div>
 

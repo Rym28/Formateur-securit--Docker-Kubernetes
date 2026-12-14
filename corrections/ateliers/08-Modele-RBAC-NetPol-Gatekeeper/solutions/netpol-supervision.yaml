@@ -1,0 +1,21 @@
+# Atelier 08 : le SEUL flux entre namespaces. La supervision (Prometheus, dans monitoring)
+# lit les métriques du backend. Aucun namespace dans le fichier : il s'applique deux fois.
+#   kubectl -n campus-recette apply -f netpol-supervision.yaml
+#   kubectl -n campus-prod    apply -f netpol-supervision.yaml
+# Les deux sélecteurs sous le MÊME tiret = les deux conditions à la fois (ET).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-depuis-supervision
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: campus-backend }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { protocol: TCP, port: 8080 }

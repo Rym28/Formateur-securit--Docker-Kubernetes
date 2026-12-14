@@ -10,7 +10,7 @@
 | Exercice | Ce que le stagiaire doit trouver | Réponse attendue |
 | :--- | :--- | :--- |
 | 2 c) mission | les trois commandes | `kubectl auth can-i get secrets -n campus-prod --as=system:serviceaccount:personas:developpeur` ; `… create pods/exec … :personas:astreinte` ; `… patch deployments … :campus-recette:runner-bitbucket` → `no` trois fois |
-| 2 d) prédiction | le score | `14/14` si le modèle est appliqué ; le plus souvent oublié : le flux de la supervision |
+| 2 d) prédiction | le score | `14/14` si le modèle est appliqué ; le plus souvent raté : le flux de la supervision (deux tirets au lieu d'un, ou règle appliquée dans un seul namespace) |
 | 3 c) prédiction | acceptée ou refusée ? | `latest` refusée, sans tag refusée (Docker comprend `latest`), `1.27-alpine` acceptée |
 | 4 b) prédiction | des objets en faute ? | **oui** : les Deployments du Campus de production n'ont pas de `limits` |
 | 4 c) prédiction | le pod est-il créé ? | **oui**, avec un avertissement `Warning: [ressources-obligatoires]` |
@@ -28,7 +28,7 @@
 
 ### Corrigé étape par étape
 
-#### Traduire la conception en fichiers : compléter les droits et les profils PSA, et lire les flux réseau.
+#### Traduire la conception en fichiers : compléter les droits, les profils PSA et le seul flux entre namespaces.
 
 Fichier complet (`solutions/rbac.yaml`) :
 
@@ -204,11 +204,39 @@ metadata:
     pod-security.kubernetes.io/enforce: restricted
 ```
 
+Fichier complet (`solutions/netpol-supervision.yaml`) :
+
+```yaml
+# Atelier 08 : le SEUL flux entre namespaces. La supervision (Prometheus, dans monitoring)
+# lit les métriques du backend. Aucun namespace dans le fichier : il s'applique deux fois.
+#   kubectl -n campus-recette apply -f netpol-supervision.yaml
+#   kubectl -n campus-prod    apply -f netpol-supervision.yaml
+# Les deux sélecteurs sous le MÊME tiret = les deux conditions à la fois (ET).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-depuis-supervision
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: campus-backend }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { protocol: TCP, port: 8080 }
+```
+
+Piège testé sur lab : `podSelector` sur une **ligne à part** (avec son propre tiret) = OU. Prometheus passe, mais **tout** pod de `monitoring` aussi (Loki, un pod compromis…). Les deux sélecteurs sous le même tiret = ET.
+
 ```bash
 micro manifests/rbac.yaml
-cat manifests/netpol-campus.yaml
 micro manifests/namespaces.yaml
-grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml
+micro manifests/netpol-supervision.yaml
+grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml manifests/netpol-supervision.yaml
 ```
 
 Réponses :
@@ -216,6 +244,8 @@ Réponses :
    > *À dire :* « edit, c'est aussi lire les mots de passe. En recette, les données sont fausses ; en production, jamais. »
 2. `edit` donnerait aussi Secrets, `exec` et suppression : le besoin est seulement « redémarrer », d'où un rôle limité à `patch deployments`.
    > *À dire :* « On donne la clé de la pièce dont on a besoin, pas le trousseau entier. »
+3. Avec deux tirets (OU), **n'importe quel pod** du namespace `monitoring` joindrait le backend de production, Loki compris, ou un pod compromis.
+   > *À dire :* « Un tiret de trop, et la porte s'ouvre à tout l'étage. »
 
 ---
 
@@ -235,6 +265,8 @@ kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
 ```bash
 kubectl apply -n campus-recette -f manifests/netpol-campus.yaml
 kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
+kubectl apply -n campus-recette -f manifests/netpol-supervision.yaml
+kubectl apply -n campus-prod -f manifests/netpol-supervision.yaml
 kubectl apply -f manifests/netpol-monitoring.yaml
 ```
 

@@ -1,4 +1,5 @@
-# Atelier 08 : flux réseau d'UN environnement du Campus
+# Atelier 08 : flux réseau d'UN environnement du Campus : les mêmes qu'à l'Atelier 07
+# (refus par défaut, DNS, Traefik → frontend → backend → base). Donné : rien à écrire.
 # Aucun namespace dans le fichier : il s'applique deux fois.
 #   kubectl -n campus-recette apply -f netpol-campus.yaml
 #   kubectl -n campus-prod    apply -f netpol-campus.yaml
@@ -60,12 +61,8 @@ spec:
   policyTypes: ["Ingress", "Egress"]
   ingress:
     - from:
-        - podSelector:                 # le frontend du MÊME namespace
+        - podSelector:
             matchLabels: { app.kubernetes.io/name: campus-frontend }
-        - namespaceSelector:           # OU Prometheus, dans monitoring
-            matchLabels: { kubernetes.io/metadata.name: monitoring }
-          podSelector:
-            matchLabels: { app.kubernetes.io/name: prometheus }
       ports:
         - { protocol: TCP, port: 8080 }
   egress:
