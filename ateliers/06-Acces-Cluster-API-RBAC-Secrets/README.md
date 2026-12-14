@@ -118,7 +118,86 @@ Un robot qui balaie Internet voit donc la même chose que vous : une API Kuberne
 
 </div>
 
-**b) Objectif :** savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
+**b) Objectif :** savoir qui vous êtes pour le cluster : lire votre kubeconfig d'administration, demander à l'API qui vous êtes, puis jusqu'à quand.
+
+**1. Lire le kubeconfig**
+
+Le kubeconfig est le fichier que `kubectl` lit pour parler au cluster : **où** est l'API, et **avec quelle identité** s'y présenter. Sur `lab`, c'est `~/.kube/config`, une copie du fichier que k3s crée à l'installation.
+
+**Terminal `lab`**
+
+```bash
+# Affiche le kubeconfig utilisé par kubectl (les secrets sont masqués à l'affichage)
+kubectl config view
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+```text
+apiVersion: v1
+clusters:
+- cluster:
+    certificate-authority-data: DATA+OMITTED
+    server: https://127.0.0.1:6443
+  name: default
+contexts:
+- context:
+    cluster: default
+    user: default
+  name: default
+current-context: default
+kind: Config
+users:
+- name: default
+  user:
+    client-certificate-data: DATA+OMITTED
+    client-key-data: DATA+OMITTED
+```
+
+| Partie | Ce qu'elle dit |
+| :--- | :--- |
+| `clusters` → `server` | **où** est l'API : le port 6443 de l'exercice 1 a) |
+| `clusters` → `certificate-authority-data` | le certificat qui permet à `kubectl` de reconnaître le **vrai** cluster |
+| `users` → `client-certificate-data` et `client-key-data` | **votre identité** : un certificat et sa clé privée. Celui qui a ces deux lignes est vous |
+| `contexts`, `current-context` | le lien entre les deux : ce cluster, avec cet utilisateur |
+| `DATA+OMITTED` | `kubectl` masque les secrets à l'écran ; ils sont bien **en clair** dans le fichier (`--raw` les affiche) |
+
+Le nom `default` ne dit rien de vos droits : ils sont écrits **dans** le certificat. Demandons-les à l'API.
+
+</div>
+
+**2. Demander à l'API qui vous êtes**
+
+**Terminal `lab`**
+
+```bash
+# Demande à l'API : avec ce kubeconfig, qui suis-je ?
+kubectl auth whoami
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+```text
+ATTRIBUTE                                           VALUE
+Username                                            system:admin
+Groups                                              [system:masters system:authenticated]
+Extra: authentication.kubernetes.io/credential-id   [X509SHA256=…]
+```
+
+| Ligne | Ce qu'elle veut dire |
+| :--- | :--- |
+| `Username  system:admin` | votre **nom** d'utilisateur pour le cluster (le `CN` du certificat) |
+| `Groups  system:masters` | votre **groupe** (le `O` du certificat) : `system:masters` a tous les droits, et l'API ne lui applique **aucune** règle RBAC |
+| `system:authenticated` | ajouté à toute personne identifiée |
+| `X509SHA256=…` | l'empreinte du certificat : l'API vous a reconnu **par ce certificat**, sans mot de passe |
+
+</div>
+
+**3. Jusqu'à quand ?**
+
+Un certificat a une date de fin. Le script ci-dessous la lit dans votre kubeconfig.
 
 **Terminal `lab`**
 
@@ -141,13 +220,7 @@ Ce que fait `voir-identite-admin.sh` :
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
-
-| Champ du certificat | Ce qu'il veut dire |
-| :--- | :--- |
-| `CN = system:admin` | votre **nom** d'utilisateur pour le cluster |
-| `O = system:masters` | votre **groupe** : `system:masters` a tous les droits, et l'API ne lui applique **aucune** règle RBAC |
-| `notAfter=…` | la date de fin : jusque-là, quiconque copie ce fichier est administrateur du cluster |
+`subject=O = system:masters, CN = system:admin` : le même groupe et le même nom que `kubectl auth whoami`, lus cette fois dans le certificat. Puis `notAfter=…`, la date de fin, un an après l'installation : jusque-là, quiconque copie ce fichier est administrateur du cluster.
 
 C'est pourquoi un kubeconfig d'administration se garde comme un mot de passe : il n'a ni mot de passe, ni second facteur.
 

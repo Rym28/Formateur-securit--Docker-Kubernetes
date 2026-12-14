@@ -21,11 +21,13 @@ curl -sk https://127.0.0.1:6443/api
 #### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
 
 ```bash
+kubectl config view
+kubectl auth whoami
 cat scripts/voir-identite-admin.sh
 bash scripts/voir-identite-admin.sh
 ```
 
-Résultat : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401` ; `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
+Résultat : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401` ; le kubeconfig (`server: https://127.0.0.1:6443`, `client-certificate-data: DATA+OMITTED`) ; `Username system:admin`, `Groups [system:masters system:authenticated]` ; `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
 
 Réponses :
 1. Le groupe de sécurité AWS (port 22 seul). En production : pare-feu, API sur réseau privé ou VPN, liste d'adresses.
