@@ -70,6 +70,19 @@ kubectl apply -f manifests/pod-evasion.yaml
 
 Résultat : la simulation affiche `Warning: existing pods in namespace "campus" violate…` avec la liste des pods non conformes ; le passage en `baseline` signale le pod `evasion` ; `pods "evasion" is forbidden: violates PodSecurity "baseline:latest": host namespaces (hostPID=true), hostPath volumes…`.
 
+### Ce que démontre l'exercice : une barrière posée sur le namespace
+
+| Maillon | Réglage | Ce qu'il change | Preuve dans l'exercice |
+| :--- | :--- | :--- | :--- |
+| 1. Mesurer avant d'agir | `--dry-run=server` | l'API calcule les pods qui seraient refusés, sans rien modifier | `Warning: existing pods … violate…` |
+| 2. Bloquer le dangereux | étiquette `enforce=baseline` | refuse à la création `hostPID`, `privileged`, `hostPath` : les trois maillons de l'exercice 1 | `pods "evasion" is forbidden: violates PodSecurity "baseline:latest"` |
+| 3. Préparer la suite | étiquette `warn=restricted` | avertit pour ce que le profil strict refuserait, sans bloquer | les `Warning` à chaque création |
+| 4. Limite | (règle d'admission) | les pods **déjà lancés** ne sont pas arrêtés : la règle joue à la création | le pod `evasion` tourne jusqu'à sa suppression |
+
+Le droit « créer un pod » n'est plus un droit d'administrateur : une seule étiquette sur le namespace casse toute la chaîne de l'exercice 1.
+
+> *À dire :* « Simuler, bloquer le minimum, avertir pour le strict : on durcit par étapes, sans casser la production. »
+
 ---
 
 ## Exercice 3 : Passer le Campus en `restricted`
@@ -198,6 +211,20 @@ Réponses :
 2. Ouverte.
    > *À dire :* « Chaque namespace sans profil, c'est un endroit où un pod dangereux passe sans contrôle. »
 
+### Ce que démontre l'exercice : le pod conforme au profil strict
+
+| Maillon | Réglage du pod | Ce qu'il retire à l'attaquant | Preuve dans l'exercice |
+| :--- | :--- | :--- | :--- |
+| 1. Pas root | `runAsNonRoot: true`, `runAsUser: 10001` | un compte sans privilège, même en cas d'intrusion dans l'application | `id -u` affiche `10001` |
+| 2. Pas d'écriture | `readOnlyRootFilesystem: true` | modifier le code ou déposer un outil dans l'image | `touch /app/pirate` : `Read-only file system` |
+| 3. Pas de privilège en plus | `allowPrivilegeEscalation: false`, `capabilities: drop: ["ALL"]`, `seccompProfile: RuntimeDefault` | regagner des droits (`sudo`, binaire setuid), appeler les fonctions noyau dangereuses | le profil `restricted` accepte le pod |
+| 4. Le service tient | (les trois maillons ensemble) | rien : l'application fonctionne | `HTTP/1.1 200` |
+| 5. Le verrou | étiquette `enforce=restricted` | tout pod sans ce bloc est refusé ; un Deployment est accepté, mais ses pods non | `test-nu` refusé, `test-deploy 0/1` et `FailedCreate` |
+
+Durcir le pod d'abord, verrouiller le namespace ensuite : dans l'autre ordre, le Campus s'arrêtait à son prochain redémarrage.
+
+> *À dire :* « Pas root, pas d'écriture, pas de privilège en plus, et le Campus répond toujours. La sécurité n'a rien cassé. »
+
 ---
 
 ## Exercice 4 : Cloisonner le réseau
@@ -302,6 +329,20 @@ Réponses :
    > *À dire :* « Il faut une porte de sortie chez l'un, et une porte d'entrée chez l'autre. Une seule ne suffit pas, comme pour un appel : il faut appeler et décrocher. »
 2. Ouverte.
    > *À dire :* « Un namespace sans NetworkPolicy, c'est un étage sans portes intérieures. »
+
+### Ce que démontre l'exercice : le réseau cloisonné
+
+| Maillon | Fichier | Ce qu'il change | Preuve dans l'exercice |
+| :--- | :--- | :--- | :--- |
+| 1. Le réseau plat | (rien) | sans NetworkPolicy, tout pod joint la base, **même depuis un autre namespace** | `OUVERT` deux fois |
+| 2. Tout fermer | `netpol-01-socle.yaml` (`podSelector: {}`) | plus rien n'entre ni ne sort des pods de `campus`, sauf le DNS | `fermé`, et le Campus est coupé aussi |
+| 3. Rouvrir le web | `netpol-02-web.yaml` | Traefik → frontend → backend, sur le port 8080 | (le Campus répond, mais sans sa base) |
+| 4. Rouvrir la base | `netpol-03-base.yaml` | sortie du backend **et** entrée de la base, port 5432 : deux règles pour un flux | `HTTP/1.1 200` |
+| 5. Les intrus restent dehors | (aucune règle ne les cite) | ce qui n'est pas autorisé est refusé | `fermé` deux fois |
+
+Une base de données compromise ne sert plus à rien si personne ne peut la joindre : seul le backend y parle, sur un seul port.
+
+> *À dire :* « Tout fermer, puis rouvrir flux par flux : chaque ligne ouverte a une raison, et l'intrus n'en a aucune. »
 
 ---
 
