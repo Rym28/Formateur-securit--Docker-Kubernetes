@@ -32,6 +32,19 @@ Réponses :
 1. Tout titulaire de `create pods` (ou de Deployments) dans un namespace sans Pod Security : oui, il pourrait créer ce pod.
    > *À dire :* « Pouvoir créer un pod privilégié, c'est pouvoir devenir root sur le nœud. Le droit « créer un pod » est donc un droit d'administrateur, s'il n'y a pas de garde-fou. »
 
+### Ce que démontre l'exercice : une chaîne de risques
+
+| Maillon | Réglage du pod | Ce qu'il donne à l'attaquant | Preuve dans l'exercice |
+| :--- | :--- | :--- | :--- |
+| 1. Voir le nœud | `hostPID: true` | les processus du **nœud**, dont le processus 1 | `nsenter -t 1` trouve sa cible |
+| 2. Agir sur le nœud | `privileged: true` | toutes les capabilities, aucun filtre seccomp : le droit d'entrer dans les espaces de noms du nœud | `nsenter -t 1 -a -- hostname` affiche `lab`, `id -un` affiche `root` |
+| 3. Lire le disque du nœud | `hostPath: /` (monté sur `/noeud`) | tout le système de fichiers de l'hôte, en lecture et en écriture | `/noeud/etc/rancher/k3s/k3s.yaml` est lisible |
+| 4. Prendre le cluster | (conséquence) | le kubeconfig d'administration du cluster (`client-key-data`) : un accès `cluster-admin` | `grep -c client-key-data` affiche `1` |
+
+Un seul réglage ne suffit pas toujours ; les trois ensemble suppriment toute isolation entre le conteneur et le nœud. D'où l'exercice 2 : le profil `baseline` refuse chacun d'eux (`hostPID`, `privileged`, `hostPath`).
+
+> *À dire :* « Voir, agir, lire, puis prendre le cluster : quatre maillons, et chacun est une ligne du YAML. Casser un seul maillon suffit à arrêter l'attaque ; Pod Security les casse tous. »
+
 ---
 
 ## Exercice 2 : Interdire les pods dangereux
