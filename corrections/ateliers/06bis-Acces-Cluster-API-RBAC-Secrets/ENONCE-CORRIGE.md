@@ -243,7 +243,7 @@ C'est pourquoi un kubeconfig d'administration se garde comme un mot de passe : i
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Sur votre machine, qu'est-ce qui empêche Internet d'atteindre le port 6443 ? Et sur votre production ?
+1. Dans le résultat de `kubectl config view`, quelles lignes un attaquant doit-il voler pour devenir administrateur du cluster ? Jusqu'à quand le resterait-il ?
 2. Ce kubeconfig est copié dans une variable Bitbucket. Que faites-vous le jour où un développeur quitte l'équipe ?
 
 </div>

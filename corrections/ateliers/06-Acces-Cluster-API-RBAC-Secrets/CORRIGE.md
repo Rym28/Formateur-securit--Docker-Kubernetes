@@ -30,7 +30,7 @@ bash scripts/voir-identite-admin.sh
 Résultat : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401` ; le kubeconfig (`server: https://127.0.0.1:6443`, `client-certificate-data: DATA+OMITTED`) ; `Username system:admin`, `Groups [system:masters system:authenticated]` ; `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
 
 Réponses :
-1. Le groupe de sécurité AWS (port 22 seul). En production : pare-feu, API sur réseau privé ou VPN, liste d'adresses.
+1. `client-certificate-data` et `client-key-data` : le certificat et sa clé privée. Avec eux, il est `system:admin`, du groupe `system:masters` (tous les droits), jusqu'à la date `notAfter` du certificat, environ un an. Ni mot de passe ni second facteur ne l'arrêtent.
    > *À dire :* « L'API Kubernetes ne doit jamais être visible depuis Internet. Ici c'est le pare-feu AWS qui la cache ; chez vous, qui la cache ? »
 2. On ne peut pas révoquer ce certificat : il faut faire tourner l'autorité (`k3s certificate rotate-ca`) ou attendre l'expiration. D'où : une identité par personne, jamais le kubeconfig admin dans la CI.
    > *À dire :* « Ce fichier, c'est un passe-partout valable un an, impossible à annuler. Le jour où quelqu'un part avec, il faut changer toutes les serrures. »
