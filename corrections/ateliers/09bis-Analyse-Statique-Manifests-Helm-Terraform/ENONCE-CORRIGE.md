@@ -28,7 +28,7 @@ Mêmes objectifs que l'Atelier 09, mais **vous trouvez vous-même** les commande
 * Comparez avec le **Résultat attendu**, puis répondez aux questions.
 * **Terraform n'est pas installé, et c'est voulu :** rien n'est créé sur AWS. Les scanners **lisent** les fichiers.
 * **Pour l'exercice 4 :** votre identifiant et votre mot de passe SonarQube, remis par le formateur en message privé.
-* **Pour l'exercice 5 :** un compte **Bitbucket Cloud** avec un espace de travail et la vérification en deux étapes. Vous partez d'un compte vide ? Suivez d'abord l'Atelier 05, exercice 3 a) (environ 10 minutes). La clé SSH `~/.ssh/bitbucket` de `lab` est recréée ici si elle manque (étape 1 b).
+* **Pour l'exercice 5 :** un compte **Bitbucket Cloud** avec un espace de travail et la vérification en deux étapes. Vous partez d'un compte vide ? Suivez d'abord l'Atelier 05, exercice 3 a) (environ 10 minutes). La clé SSH `~/.ssh/bitbucket` de `lab` est recréée ici si elle manque (exercice 5, étape b).
 
 </div>
 
@@ -61,16 +61,12 @@ Un collègue de l'Université Horizon a copié un manifest trouvé dans un tutor
 **Terminal `lab`**
 
 ```bash
-# Copie les fichiers de l'atelier dans ~/atelier09
+# Copie les fichiers de l'atelier dans ~/atelier09, puis s'y place
 cp -r ~/formation/ateliers/09bis-Analyse-Statique-Manifests-Helm-Terraform/starter ~/atelier09
-
-# Se place dans ce dossier
 cd ~/atelier09
 
-# Copie le chart Helm du Campus
+# Copie le chart Helm du Campus et le Campus de départ (non durci)
 cp -r ~/formation/campus-app/campus-chart .
-
-# Copie le Campus de départ (non durci)
 cp ~/formation/ateliers/commun/campus-depart.yaml .
 
 # Liste le contenu du dossier
@@ -90,7 +86,7 @@ ls
 
 **a) Objectif :** comparer trois scanners sur le Campus de départ : une note, des règles, des gravités.
 
-**Prédire, puis vérifier :** vous allez comparer trois scanners sur le Campus de départ : une note (kubesec), des règles (Checkov), des gravités (Trivy). **Avant** de lancer, prédisez : quelle note sur 10 kubesec donnera-t-il au backend de départ ? Et quel réglage Checkov signalera-t-il à coup sûr ?
+**Prédire, puis vérifier :** vous allez comparer trois scanners sur le Campus de départ : une note (kubesec), des règles (Checkov), des gravités (Trivy). **Avant** de lancer, prédisez : quelle note kubesec donnera-t-il au backend de départ ? Et quel réglage Checkov signalera-t-il à coup sûr ?
 
 **Terminal `lab`**
 
@@ -111,31 +107,12 @@ grep "CKV_K8S_23" checkov.txt
 trivy config -q --severity HIGH,CRITICAL campus-depart.yaml | grep "^Failures"
 ```
 
-<details class="success" markdown>
-<summary><strong>Résultat attendu (extrait)</strong></summary>
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-```text
-{"object":"Deployment/campus-backend.campus","score":0}
-…   (une ligne par Deployment)
-Passed checks: 219, Failed checks: 57, Skipped checks: 0
-Check: CKV_K8S_23: "Minimize the admission of root containers"
-Check: CKV_K8S_23: "Minimize the admission of root containers"
-Check: CKV_K8S_23: "Minimize the admission of root containers"
-Failures: 9 (HIGH: 9, CRITICAL: 0)
-```
+`"score":0` pour chaque Deployment (kubesec : une **note**, des points par bonne pratique, `0` = aucune protection), puis `Passed checks: 219, Failed checks: 57` et trois lignes `CKV_K8S_23: "Minimize the admission of root containers"` (Checkov : des **règles** réussies ou échouées, une ligne par Deployment fautif), puis `Failures: 9 (HIGH: 9, CRITICAL: 0)` (Trivy : des **gravités** ; pour des fichiers de configuration, il compte des `Failures`, des règles non respectées). Trois façons de dire la même chose.
 
-Comment lire ces trois scanners :
-
-| Sortie | Outil | Ce qu'elle dit |
-| :--- | :--- | :--- |
-| `{"object":"Deployment/campus-backend.campus","score":0}` | kubesec | une **note** par objet : des points pour chaque bonne pratique (`runAsNonRoot`, `readOnlyRootFilesystem`…), des points retirés pour chaque risque. `0` = aucune protection |
-| `Passed checks: 219, Failed checks: 57` | Checkov | le **bilan** de toutes ses règles : 219 respectées, 57 en échec, sur l'ensemble du fichier |
-| `Check: CKV_K8S_23: "Minimize the admission of root containers"` | Checkov | une **règle** en échec, avec son code (`CKV_K8S_23`) et son intitulé : ici, « conteneurs root ». Une ligne par Deployment fautif ; dans `checkov.txt`, chaque ligne est suivie de l'objet et des lignes du fichier en cause |
-| `Failures: 9 (HIGH: 9, CRITICAL: 0)` | Trivy | les **mauvais réglages** graves. Pour des fichiers de configuration, Trivy compte des `Failures` (des règles non respectées), là où il comptait des `Total` (des failles) pour une image |
-
-Trois façons de dire la même chose : une note, des règles réussies ou échouées, des gravités.
-
-</details>
+</div>
 
 **b) Objectif :** vérifier qu'un manifest durci obtient une meilleure note.
 
@@ -156,7 +133,7 @@ Le Campus de départ obtient la note `0`. Comparons avec la version durcie du ba
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` (le départ avait `0`).
+`runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` : chaque réglage du `securityContext` durci rapporte des points (le départ avait `0`).
 
 </div>
 
@@ -197,8 +174,7 @@ echo $?
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Checkov signale encore « Image should use digest » sur le fichier durci. Est-ce grave ? Que feriez-vous ?
-2. Lequel des trois outils mettriez-vous en barrière dans votre pipeline, et pourquoi ?
+1. Lequel des trois outils mettriez-vous en barrière dans votre pipeline, et pourquoi ?
 
 </div>
 
@@ -211,7 +187,7 @@ echo $?
 **Terminal `lab`**
 
 ```bash
-# À compléter : produit le rendu du chart (les manifests réels) dans rendu.yaml, sans rien installer
+# À compléter : produit le rendu du chart (les manifests réels) dans rendu.yaml, sans rien installer (`-n` : le namespace)
 helm template campus ./campus-chart -n campus > rendu.yaml
 
 # Compte les objets Kubernetes du rendu
@@ -231,9 +207,7 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)`.
-
-`grep -c "^kind:"` compte les lignes qui commencent par `kind:` : chaque objet Kubernetes en a une (`kind: Deployment`, `kind: Service`…). Le chart produit donc 9 objets, et ce sont ces 9 objets réels que Trivy a analysés : le chart reprend les mêmes mauvais réglages que le Campus de départ.
+`9` (chaque objet Kubernetes a une ligne `kind:`), puis `Failures: 9 (HIGH: 9, CRITICAL: 0)` : le chart reprend les mêmes mauvais réglages que le Campus de départ.
 
 </div>
 
@@ -263,15 +237,14 @@ Puis votre recherche à vous, dans le fichier des valeurs du chart : à vous d'�
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
+Trivy ne trouve **aucun** secret (un tableau `Report Summary` vide, rempli de `-`), mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
 
 </div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Ce mot de passe est dans Git depuis la création du chart. Que faut-il faire, dans l'ordre ?
-2. Comment passer le mot de passe au déploiement sans l'écrire dans `values.yaml` ? (indice : `--set`, variable Bitbucket sécurisée)
+1. Ce mot de passe est dans Git depuis la création du chart. Que faut-il faire, dans l'ordre ? Comment passer le mot de passe au déploiement sans l'écrire dans `values.yaml` ? (indice : `--set`, variable Bitbucket sécurisée)
 
 </div>
 
@@ -287,36 +260,28 @@ Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`.
 # Affiche le fichier avec les numéros de ligne (Espace pour avancer, q pour quitter) (`-N` : numéros de ligne)
 less -N terraform/main.tf
 
-# Trivy : le nombre de problèmes graves
-trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^Failures"
-
-# Trivy : la liste des règles AWS en échec
-trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
+# Trivy : le nombre de problèmes graves et la liste des règles AWS en échec (`\|` : l'une ou l'autre)
+trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^Failures\|^AWS"
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis la liste des règles, dont `AWS-0104` (sortie vers Internet).
-
-Chaque ligne de la liste se lit ainsi : `AWS-0086 (HIGH): Public access block does not block public ACLs` = le **code** de la règle (à chercher dans la documentation de Trivy, avec sa correction), sa **gravité**, puis ce qui ne va pas. Rapprochez chaque règle du bloc Terraform que vous avez repéré à la lecture : pare-feu, disque, stockage, accès.
+`Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis une ligne par règle, par exemple `AWS-0086 (HIGH): Public access block does not block public ACLs` : son **code** (à chercher dans la documentation de Trivy), sa **gravité**, puis ce qui ne va pas. Rapprochez chaque règle du bloc repéré à la lecture ; `AWS-0104` (sortie vers Internet) en fait partie.
 
 </div>
 
 **b) Objectif :** comparer le Terraform corrigé avec l'original, puis le faire passer par la barrière.
 
-Trivy confirme ce que la lecture avait repéré. Une version corrigée vous attend : voyons ce qui change, puis si elle passe la barrière.
+**Prédire, puis vérifier :** **avant** de faire passer la version corrigée par la barrière, prédisez : rendra-t-elle `0` ou `1` ? Une règle reste-t-elle en faute ?
 
-**Prédire, puis vérifier :** **avant** de faire passer la version corrigée par la barrière, prédisez : rendra-t-elle `0` ou `1` ? Une règle reste-t-elle en faute ? Puis comparez-la avec la version d'origine et faites-la passer par la barrière.
+Trivy confirme ce que la lecture avait repéré. Une version corrigée vous attend : `main.tf` modifié, et un fichier ajouté, `complements.tf` (adresse de l'équipe, clé de chiffrement, historique des sauvegardes). Voyons ce qui change, puis si elle passe la barrière.
 
 **Terminal `lab`**
 
 ```bash
 # Ce qui a changé, ligne à ligne
 diff terraform/main.tf terraform-corrige/main.tf
-
-# Le fichier ajouté : adresse de l'équipe, clé de chiffrement, historique des sauvegardes
-cat terraform-corrige/complements.tf
 
 # Barrière Trivy sur la version corrigée
 trivy config -q --severity HIGH,CRITICAL --exit-code 1 terraform-corrige/ > /dev/null
@@ -343,8 +308,7 @@ echo $?
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Sur vos serveurs k3s, même sans Terraform : quels ports répondent depuis Internet ? Les disques sont-ils chiffrés ? Qui lit les sauvegardes ?
-2. Pourquoi un `.trivyignore` global ou `--exit-code 0` sont-ils de mauvaises façons d'ignorer une règle ?
+1. Pourquoi un `.trivyignore` global ou `--exit-code 0` sont-ils de mauvaises façons d'ignorer une règle ?
 
 </div>
 
@@ -376,21 +340,11 @@ read -rs SONAR_TOKEN
 # Le rend lisible par le script
 export SONAR_TOKEN
 
-# Affiche le script d'analyse (il lance sonar-scanner dans un conteneur)
-cat analyse-sonar.sh
-
 # Lance l'analyse (remplacez <prenom> par votre identifiant SonarQube)
 bash analyse-sonar.sh <prenom>
 ```
 
-Ce que fait `analyse-sonar.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| Vérifications | votre prénom (nom du projet) et le jeton `SONAR_TOKEN`, saisi avec `read -rs` | le jeton n'est ni affiché, ni dans l'historique, ni dans un fichier |
-| Analyse | `docker run sonarsource/sonar-scanner-cli` sur le dossier courant | rien à installer sur `lab` |
-| Projet | `campus-iac-<prenom>`, scripts `.sh` exclus | un projet par stagiaire |
-| Résultat | n'affiche que `ANALYSIS SUCCESSFUL` ou les erreurs, puis l'adresse du tableau de bord | le détail se lit dans SonarQube |
+Le script `analyse-sonar.sh` vérifie votre prénom (nom du projet `campus-iac-<prenom>`) et la présence de `SONAR_TOKEN`, lance `sonar-scanner` dans un conteneur Docker sur le dossier courant (rien à installer), puis n'affiche que le bilan et l'adresse du tableau de bord.
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
@@ -409,24 +363,17 @@ L'analyse est terminée. Ouvrez l'adresse affichée : on compare ce que SonarQub
 2. À gauche, filtrez **Software Quality → Security** (environ 20 problèmes).
 3. Toujours à gauche, ouvrez **Directory** et comparez `campus-depart.yaml`, `terraform` et `terraform-corrige`.
 
-<details class="success" markdown>
-<summary><strong>Résultat attendu (mesuré)</strong></summary>
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-| Fichier | Ce que SonarQube signale |
-| :--- | :--- |
-| `campus-depart.yaml` | jeton de compte de service monté sans RBAC (×3), limites et réservations de mémoire, de CPU et de stockage absentes |
-| `terraform/` | SSH ouvert à tout Internet (S6321), accès public au bucket non bloqué (S6281), bucket sans HTTPS obligatoire, journalisation désactivée, accès réseau public |
-| `terraform-corrige/` | **encore 3 problèmes**, alors que la barrière Trivy y renvoyait `0` |
+sur `campus-depart.yaml`, le jeton de compte de service monté et les limites absentes ; sur `terraform/`, SSH ouvert à Internet (S6321) et bucket public (S6281) ; sur `terraform-corrige/`, **encore 3 problèmes**, alors que la barrière Trivy y renvoyait `0`. En revanche, SonarQube **ne signale pas** le conteneur en root : Trivy et Checkov, si.
 
-SonarQube **ne signale pas** le conteneur en root ni `allowPrivilegeEscalation` : Trivy et Checkov, si.
-
-</details>
+</div>
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Citez un problème trouvé par SonarQube **et** par Trivy, puis un problème trouvé par un seul des deux. Que concluez-vous sur le choix d'un seul outil ?
-2. Qu'apporte un serveur partagé (historique, tableau de bord, *Quality Gate*) par rapport à un scan lancé à la main ?
+1. Qu'apporte un serveur partagé (historique, tableau de bord, *Quality Gate*) par rapport à un scan lancé à la main ?
 
 </div>
 
@@ -440,8 +387,6 @@ Jusqu'ici, vous avez lancé ces scans **à la main**. À l'Atelier 05, votre pip
  vous ──git push──► Bitbucket ──► pipeline : trivy config manifests/ ──► trivy config terraform/
                                    (sur les machines de Bitbucket)        un échec = pipeline rouge
 ```
-
-### Étape 1 : Créer le dépôt
 
 **a) Objectif :** préparer un dépôt Bitbucket avec Pipelines activé.
 
@@ -498,11 +443,7 @@ Dans Bitbucket : roue dentée → **Personal Bitbucket settings** → **SSH keys
 
 </details>
 
-### Étape 2 : Pousser : le pipeline est rouge
-
 **c) Objectif :** préparer le dépôt : le manifest durci, le Terraform **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
-
-Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire :
 
 **Terminal `lab`**
 
@@ -516,24 +457,23 @@ cp -r ~/atelier09/manifests ~/atelier09/terraform .
 cp ~/atelier09/bitbucket-pipelines.yml .
 ```
 
-**1. Ouvrir le fichier**
+Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire.
 
-**Terminal `lab`**
-
-```bash
-# Ouvre le fichier dans l'éditeur micro
-micro bitbucket-pipelines.yml
-```
-
-**2. Compléter le fichier**
-
-**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+**À faire :** à la commande `micro` ci-dessous, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `--exit-code ???` (deux fois) | le code qui rend le step **rouge** quand Trivy trouve un problème |
 | `--severity ???` (seconde commande) | les mêmes niveaux de gravité que la première commande |
 | le dernier `???` | le dossier du Terraform de l'hébergement, avec sa barre finale |
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 1.
+* Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -557,13 +497,11 @@ pipelines:
 
 </details>
 
-**3. Appliquer et vérifier**
-
 **Terminal `lab`**
 
 ```bash
-# Affiche les deux lignes trivy : relisez vos quatre valeurs
-grep -n "trivy config --" bitbucket-pipelines.yml
+# Ouvre le pipeline : remplacez les ???, puis Ctrl+S et Ctrl+Q
+micro bitbucket-pipelines.yml
 
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' bitbucket-pipelines.yml
@@ -573,19 +511,16 @@ git init -b main
 git config user.name "<prenom>"
 git config user.email "<prenom>@example.com"
 
-# Ajoute tous les fichiers, puis crée le premier commit
+# Ajoute tous les fichiers, puis crée le premier commit (`-m` : le message du commit)
 git add .
 git commit -m "Analyse statique : manifests et Terraform"
 ```
 
 ![Terminal lab : les deux lignes trivy config complétées (HIGH,CRITICAL, exit-code 1, manifests/ et terraform/), grep -c '???' affiche 0, puis git init et le premier commit](images/atelier09-08-pipeline-complete.png)
 
-
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 1.
-* Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
 * Bitbucket refuse un fichier mal formé dès le push : la page **Pipelines** affiche alors l'erreur et sa ligne.
 
 </details>
@@ -629,8 +564,6 @@ Comme à l'Atelier 05, on lit la page de haut en bas :
 
 </details>
 
-### Étape 3 : Corriger : le pipeline est vert
-
 **e) Objectif :** corriger le Terraform (version de l'exercice 3), pousser, et voir le pipeline passer au vert.
 
 Le pipeline #1 est rouge : la barrière a arrêté le Terraform d'origine, c'est voulu. Comme pour un vrai correctif, on corrige, puis on repousse.
@@ -665,8 +598,7 @@ dans **Pipelines**, le **#2** est **vert**. Son journal montre les deux commande
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Qu'est-ce qui a rendu le pipeline rouge : le rapport de Trivy, ou son code de retour ?
-2. Ajoutez par la pensée `trivy config --exit-code 1 campus-chart/` au pipeline : il redevient rouge (exercice 2). Corriger le chart, ou écrire une exception datée ?
-3. Un manifest appliqué à la main avec `kubectl` passe-t-il par cette barrière ? Quel contrôle, vu à l'Atelier 08, l'arrêterait ?
+2. Un manifest appliqué à la main avec `kubectl` passe-t-il par cette barrière ? Quel contrôle, vu à l'Atelier 08, l'arrêterait ?
 
 </div>
 

@@ -2,24 +2,24 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (75 min, version mission : environ 5 minutes de plus que l'atelier 08)** : Étape 0 : 5 · Ex. 1 conception : 15 · Ex. 2 application et preuve : 15 · Ex. 3 Gatekeeper, règle `latest` : 15 · Ex. 4 règle 2 `dryrun` → `warn` et désinstallation : 15 · livrable : 5.
+**Timing (55 min, version mission : environ 5 minutes de plus que l'atelier 08)** : Étape 0 : 4 · Ex. 1 conception : 12 · Ex. 2 application et preuve : 11 · Ex. 3 Gatekeeper, règle `latest` : 13 · Ex. 4 règle 2 `dryrun` → `warn` et désinstallation : 11 · livrable : 4. Parcours complet testé sur lab le 2026-12-14 (14/14, 24 violations en `dryrun`).
 
 
 ## Version mission : réponses attendues aux parties nouvelles
 
 | Exercice | Ce que le stagiaire doit trouver | Réponse attendue |
 | :--- | :--- | :--- |
-| 2 c) mission | les trois commandes | `kubectl auth can-i get secrets -n campus-prod --as=system:serviceaccount:personas:developpeur` ; `… create pods/exec … :personas:astreinte` ; `… patch deployments … :campus-recette:runner-bitbucket` → `no` trois fois |
-| 2 d) prédiction | le score | `14/14` si le modèle est appliqué ; le plus souvent raté : le flux de la supervision (deux tirets au lieu d'un, ou règle appliquée dans un seul namespace) |
+| 2 b) mission | les trois commandes | `kubectl auth can-i get secrets -n campus-prod --as=system:serviceaccount:personas:developpeur` ; `… create pods/exec … :personas:astreinte` ; `… patch deployments … :campus-recette:runner-bitbucket` → `no` trois fois |
+| 2 b) prédiction | le score | `14/14` si le modèle est appliqué ; le plus souvent raté : le flux de la supervision (deux tirets au lieu d'un, ou règle appliquée dans un seul namespace) |
 | 3 c) prédiction | acceptée ou refusée ? | `latest` refusée, sans tag refusée (Docker comprend `latest`), `1.27-alpine` acceptée |
-| 4 b) prédiction | des objets en faute ? | **oui** : les Deployments du Campus de production n'ont pas de `limits` |
+| 4 b) prédiction | des objets en faute ? | **oui** : les Deployments du Campus de production n'ont pas de `limits` (24 violations mesurées sur lab) |
 | 4 c) prédiction | le pod est-il créé ? | **oui**, avec un avertissement `Warning: [ressources-obligatoires]` |
 
 > *À dire (prédiction 3 c) :* « Une image sans tag, c'est latest en cachette : la règle doit refuser les deux. »
 
 ### Animer la version mission
 
-* Mission 2 c) : faire lire les réponses `no` à voix haute ; un `yes` est une faille du modèle à corriger tout de suite.
+* Mission 2 b) : faire lire les réponses `no` à voix haute ; un `yes` est une faille du modèle à corriger tout de suite.
 * Prédictions : les faire écrire avant chaque commande ; la 3 c) (image sans tag) surprend souvent.
 
 ---
@@ -240,11 +240,9 @@ grep -c '???' manifests/rbac.yaml manifests/namespaces.yaml manifests/netpol-sup
 ```
 
 Réponses :
-1. Le développeur, en **recette** : acceptable car données de test ; à refuser en production.
-   > *À dire :* « edit, c'est aussi lire les mots de passe. En recette, les données sont fausses ; en production, jamais. »
-2. `edit` donnerait aussi Secrets, `exec` et suppression : le besoin est seulement « redémarrer », d'où un rôle limité à `patch deployments`.
+1. `edit` donnerait aussi Secrets, `exec` et suppression : le besoin est seulement « redémarrer », d'où un rôle limité à `patch deployments`.
    > *À dire :* « On donne la clé de la pièce dont on a besoin, pas le trousseau entier. »
-3. Avec deux tirets (OU), **n'importe quel pod** du namespace `monitoring` joindrait le backend de production, Loki compris, ou un pod compromis.
+2. Avec deux tirets (OU), **n'importe quel pod** du namespace `monitoring` joindrait le backend de production, Loki compris, ou un pod compromis.
    > *À dire :* « Un tiret de trop, et la porte s'ouvre à tout l'étage. »
 
 ---
@@ -253,30 +251,23 @@ Réponses :
 
 ### Corrigé étape par étape
 
-#### a) Appliquer les droits et les profils PSA, en simulant d'abord.
+#### a) Appliquer tout le modèle : droits, profils PSA et flux réseau.
 
 ```bash
-kubectl apply --dry-run=server -f manifests/rbac.yaml -f manifests/namespaces.yaml
 kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
-```
-
-#### b) Appliquer les flux réseau : en recette, en production, puis pour la supervision.
-
-```bash
-kubectl apply -n campus-recette -f manifests/netpol-campus.yaml
-kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
-kubectl apply -n campus-recette -f manifests/netpol-supervision.yaml
-kubectl apply -n campus-prod -f manifests/netpol-supervision.yaml
+kubectl apply -n campus-recette -f manifests/netpol-campus.yaml -f manifests/netpol-supervision.yaml
+kubectl apply -n campus-prod -f manifests/netpol-campus.yaml -f manifests/netpol-supervision.yaml
 kubectl apply -f manifests/netpol-monitoring.yaml
 ```
 
-#### c) Prouver trois interdictions du modèle, en se faisant passer pour chaque compte.
+> *À dire :* « `kubectl apply` accepte plusieurs `-f` : un seul appel par namespace. `netpol-campus.yaml` et `netpol-supervision.yaml` n'ont pas de namespace écrit dedans : c'est le `-n` qui les place, d'où le même fichier en recette et en production. `netpol-monitoring.yaml`, lui, nomme son namespace. »
 
-Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
-
-#### d) Mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
+#### b) Prouver trois interdictions du modèle, en se faisant passer pour chaque compte, puis lancer les 14 contrôles.
 
 ```bash
+kubectl auth can-i get secrets -n campus-prod --as=system:serviceaccount:personas:developpeur
+kubectl auth can-i create pods/exec -n campus-prod --as=system:serviceaccount:personas:astreinte
+kubectl auth can-i patch deployments -n campus-prod --as=system:serviceaccount:campus-recette:runner-bitbucket
 bash scripts/verifier-modele.sh
 ```
 
@@ -285,8 +276,6 @@ Résultat : `no` trois fois ; `Score : 14/14`.
 Réponses :
 1. Exemple : « le runner de recette ne peut pas patcher la production » couvre la compromission d'un pipeline de branche.
    > *À dire :* « Chaque contrôle répond à un risque de l'atelier 03 : c'est la preuve que le modèle protège quelque chose. »
-2. Ouverte. Choix discutable typique : `edit` en recette ; risque restant : labels usurpables (compensé par RBAC et l'admission).
-   > *À dire :* « Aucun modèle n'est parfait : on écrit ce qui reste ouvert, pour le surveiller. »
 
 ---
 
@@ -328,7 +317,6 @@ spec:
 ```
 
 ```bash
-cat manifests/gatekeeper/template-tag-obligatoire.yaml
 kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
 kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
 micro manifests/gatekeeper/contrainte-tag-obligatoire.yaml
@@ -397,7 +385,6 @@ kubectl get campusressourcesobligatoires
 #### c) Passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
 
 ```bash
-diff manifests/gatekeeper/contrainte-ressources-obligatoires.yaml manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
 kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
 sleep 10
 kubectl run t4 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
@@ -417,8 +404,17 @@ Résultat : `ressources-obligatoires dryrun …` avec un nombre de violations no
 Réponses :
 1. Les pods recréés sans `resources` auraient été refusés : le service tombe au premier redémarrage. D'où `dryrun`, puis `warn`.
    > *À dire :* « Une règle neuve en blocage immédiat, c'est un piège pour soi-même : on mesure d'abord, on prévient ensuite, on bloque enfin. »
-2. Règle 1 (`latest`) : déjà en `deny`, sans risque. Règle 2 : en `deny` quand l'audit affiche **0** violation, après correction des manifests.
-   > *À dire :* « On ne bloque que ce qu'on a déjà corrigé partout : sinon, c'est la production qu'on bloque. »
+
+---
+
+## Livrable : écrire le modèle
+
+Parties 2 à 4 : voir les matrices attendues (section « Pour le formateur »). Partie 5 :
+
+* Choix le plus discutable : `edit` pour le développeur en **recette** (il y lit les Secrets) : acceptable car données de test, à refuser en production. Risque restant : labels usurpables (compensé par RBAC et l'admission).
+  > *À dire :* « Aucun modèle n'est parfait : on écrit ce qui reste ouvert, pour le surveiller. »
+* Règle 1 (`latest`) : déjà en `deny`, sans risque. Règle 2 : en `deny` quand l'audit affiche **0** violation, après correction des manifests.
+  > *À dire :* « On ne bloque que ce qu'on a déjà corrigé partout : sinon, c'est la production qu'on bloque. »
 
 ---
 

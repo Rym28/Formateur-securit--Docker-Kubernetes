@@ -56,7 +56,7 @@ L'Université Horizon passe à un **cluster partagé** : une recette, une produc
 
 ## Étape 0 : Préparer le cluster partagé
 
-**a) Objectif :** créer le cluster partagé (namespaces et comptes, **sans aucun droit**) et préparer le livrable.
+**Objectif :** créer le cluster partagé (namespaces et comptes, **sans aucun droit**) et préparer le livrable.
 
 **Terminal `lab`**
 
@@ -76,15 +76,7 @@ mkdir -p ~/livrables
 cp --update=none starter/MODELE-RBAC-NETPOL.md ~/livrables/
 ```
 
-Ce que fait `preparer-cluster.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| 1. Faire de la place | supprime le namespace `campus` des ateliers précédents, s'il existe | libérer la mémoire de la machine |
-| 2. Deux environnements | crée `campus-recette` et `campus-prod`, avec le Campus de départ dans chacun | un cluster partagé, comme en entreprise |
-| 3. La supervision | crée `monitoring`, avec un pod factice qui a l'identité de Prometheus | tester ses flux réseau plus tard |
-| 4. Les personnes | crée `personas` et les comptes du développeur, de l'astreinte, des runners, de l'auditeur, **sans aucun droit** | c'est à vous de leur en donner |
-| 5. Attente | attend que les deux Campus soient prêts | le script de vérification a besoin qu'ils tournent |
+Le script `preparer-cluster.sh` supprime le namespace `campus` des ateliers précédents (pour libérer la mémoire), crée `campus-recette` et `campus-prod` avec le Campus de départ dans chacun, `monitoring` avec un pod factice qui a l'identité de Prometheus, `personas` avec les comptes des personas **sans aucun droit**, puis attend que les deux Campus soient prêts.
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
@@ -93,25 +85,7 @@ des lignes `==` pour chaque étape, des `✔`, puis `Cluster partagé prêt. Auc
 
 </div>
 
-**b) Objectif :** mesurer le point de départ avec le script de vérification.
-
-Le cluster est créé, mais sans aucun droit. Avant de concevoir le modèle, on mesure ce point de départ.
-
-**Terminal `lab`**
-
-```bash
-# Lance les 14 contrôles et affiche les 3 dernières lignes
-bash scripts/verifier-modele.sh | tail -3
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-un score bas (`Score : …/14`) : aucun droit, aucun flux n'est encore posé.
-
-Le script `verifier-modele.sh` ne modifie rien : il **teste** votre modèle en 14 contrôles, rangés en trois parties (`RBAC`, `Pod Security Admission`, `Réseau`). Pour chaque contrôle, une ligne `✔` (respecté) ou `✘` (pas encore), avec la raison sous chaque `✘`. Pour le réseau, il lance un petit pod de test (`sonde-verif`), essaie les connexions, puis le supprime. `tail -3` n'en garde ici que les 3 dernières lignes, dont le score.
-
-</div>
+Le script `scripts/verifier-modele.sh` ne modifie rien : il **teste** votre modèle en 14 contrôles (RBAC, Pod Security Admission, réseau). Vous le lancerez à l'exercice 2, une fois le modèle appliqué.
 
 ---
 
@@ -202,7 +176,7 @@ kind: Namespace
 metadata:
   name: campus-prod
   labels:
-    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/warn: restricted
     pod-security.kubernetes.io/audit: restricted
 ---
@@ -253,20 +227,11 @@ Rappel (Atelier 06, exercice 1) : le rôle prédéfini `view` donne la lecture (
 
 </details>
 
-**À faire :** remplissez les parties 2, 3 et 4 du livrable : `micro ~/livrables/MODELE-RBAC-NETPOL.md`.
-
-| Pour remplir… | Cherchez dans les fichiers… |
-| :--- | :--- |
-| la matrice RBAC | `roleRef` (quel rôle), `subjects` (qui), `namespace` (où) |
-| la matrice des flux | chaque `from`, `to` et `port` |
-| les profils PSA | les labels `pod-security.kubernetes.io/…` |
-
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Le rôle prédéfini `view` ne donne pas accès aux Secrets, mais `edit` si. Qui a `edit`, et où ? Est-ce acceptable ?
-2. Pourquoi l'astreinte a-t-elle un rôle sur mesure (`redemarrage`) plutôt que `edit` ?
-3. Dans `netpol-supervision.yaml`, si `podSelector` avait son propre tiret, qui d'autre joindrait le backend de production ?
+1. Pourquoi l'astreinte a-t-elle un rôle sur mesure (`redemarrage`) plutôt que `edit` ?
+2. Dans `netpol-supervision.yaml`, si `podSelector` avait son propre tiret, qui d'autre joindrait le backend de production ?
 
 </div>
 
@@ -274,41 +239,19 @@ Rappel (Atelier 06, exercice 1) : le rôle prédéfini `view` donne la lecture (
 
 ## Exercice 2 : Appliquer le modèle et le prouver
 
-**a) Objectif :** appliquer les droits et les profils PSA, en simulant d'abord.
+**a) Objectif :** appliquer tout le modèle : droits, profils PSA et flux réseau.
 
 **Terminal `lab`**
 
 ```bash
-# Simulation côté serveur : rien n'est modifié, les erreurs s'affichent (`-f` : le fichier à appliquer)
-kubectl apply --dry-run=server -f manifests/rbac.yaml -f manifests/namespaces.yaml
-
-# Application réelle
+# Droits et profils Pod Security (`-f` : un fichier à appliquer, on peut en donner plusieurs)
 kubectl apply -f manifests/rbac.yaml -f manifests/namespaces.yaml
-```
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-la simulation affiche les mêmes lignes que l'application réelle, suivies de `(server dry run)` : rôles et liaisons `created`, namespaces `configured` (ils reçoivent leurs étiquettes Pod Security). Une erreur dans la simulation : corrigez le fichier avant d'appliquer pour de vrai.
-
-</div>
-
-**b) Objectif :** appliquer les flux réseau : en recette, en production, puis pour la supervision.
-
-Les comptes ont leurs droits. Il reste à cloisonner le réseau, namespace par namespace.
-
-**Terminal `lab`**
-
-```bash
-# Flux du Campus en recette, ceux de l'Atelier 07 (`-n` : le namespace)
-kubectl apply -n campus-recette -f manifests/netpol-campus.yaml
+# Flux de la recette : ceux de l'Atelier 07 (donnés) et votre règle de supervision (`-n` : le namespace)
+kubectl apply -n campus-recette -f manifests/netpol-campus.yaml -f manifests/netpol-supervision.yaml
 
 # Les mêmes flux en production
-kubectl apply -n campus-prod -f manifests/netpol-campus.yaml
-
-# Votre règle : la supervision lit le backend, en recette puis en production
-kubectl apply -n campus-recette -f manifests/netpol-supervision.yaml
-kubectl apply -n campus-prod -f manifests/netpol-supervision.yaml
+kubectl apply -n campus-prod -f manifests/netpol-campus.yaml -f manifests/netpol-supervision.yaml
 
 # Sortie de la supervision vers les deux backends (donnée)
 kubectl apply -f manifests/netpol-monitoring.yaml
@@ -317,13 +260,11 @@ kubectl apply -f manifests/netpol-monitoring.yaml
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes règles en recette puis en production, puis `backend-depuis-supervision` (une fois dans chaque environnement), puis celles de la supervision.
+des lignes `created` pour les rôles et liaisons, `configured` pour les trois namespaces (ils reçoivent leurs étiquettes Pod Security), puis les NetworkPolicies `created` en recette, en production et dans `monitoring`. Une erreur : corrigez le fichier cité, puis relancez la commande.
 
 </div>
 
-**c) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte.
-
-Droits et flux sont en place. Avant le contrôle complet, vérifions à la main trois interdictions, en nous faisant passer pour chaque compte.
+**b) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte, puis lancer les 14 contrôles.
 
 **Mission :** prouvez trois interdictions de votre modèle, **en vous faisant passer pour chaque compte** (`--as`). Écrivez vous-même les trois commandes :
 
@@ -343,30 +284,19 @@ Droits et flux sont en place. Avant le contrôle complet, vérifions à la main 
 
 </details>
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`no` trois fois.
-
-</div>
-
-**d) Objectif :** mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
-
-Trois `no` : le modèle tient sur ces trois cas. Le script de vérification les reprend tous, avec les flux réseau et les profils.
-
-**Prédire, puis vérifier :** **avant** de lancer les 14 contrôles, prédisez votre score, et lequel risque d'échouer. Puis mesurez : droits, flux réseau et profils.
+**Prédire, puis vérifier :** **avant** de lancer les 14 contrôles, prédisez votre score, et lequel risque d'échouer. Puis mesurez.
 
 **Terminal `lab`**
 
 ```bash
-# Lance les 14 contrôles
+# Lance les 14 contrôles : droits, flux réseau et profils
 bash scripts/verifier-modele.sh
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`Score : 14/14`.
+`no` trois fois, puis une ligne `✔` par contrôle respecté et `Score : 14/14`. Sous chaque `✘` éventuel, le script dit ce qui manque ; pour le réseau, il lance un petit pod de test (`sonde-verif`), essaie les connexions, puis le supprime.
 
 </div>
 
@@ -376,7 +306,6 @@ bash scripts/verifier-modele.sh
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Choisissez **un** contrôle du script et expliquez quel risque il couvre (Atelier 03).
-2. Partie 5 du livrable : quel choix du modèle est le plus discutable ? Quel risque reste ?
 
 </div>
 
@@ -403,7 +332,7 @@ helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
 # Met à jour la liste des versions de ce dépôt
 helm repo update gatekeeper
 
-# Installe Gatekeeper 3.20.1 : une copie, audit toutes les 30 secondes (`--create-namespace` : crée le namespace s'il n'existe pas ; `--version` : une version figée du chart, la même pour tous ; `--set` : change une valeur du chart)
+# Installe Gatekeeper 3.20.1 : une copie, audit toutes les 30 secondes (`-n` : le namespace ; `--create-namespace` : crée le namespace s'il n'existe pas ; `--version` : une version figée du chart, la même pour tous ; `--set` : change une valeur du chart)
 helm install gatekeeper gatekeeper/gatekeeper -n gatekeeper-system --create-namespace --version 3.20.1 --set replicas=1 --set auditInterval=30
 
 # Attend que Gatekeeper soit prêt (`--timeout` : abandonne après ce délai)
@@ -422,11 +351,20 @@ Helm affiche `STATUS: deployed`, puis `deployment "gatekeeper-controller-manager
 
 **b) Objectif :** installer la règle « tag obligatoire », puis l'activer en mode bloquant.
 
-| Ligne | Remplacez `???` par |
-| :--- | :--- |
-| `enforcementAction: ???` | le mode qui **refuse** l'objet, parmi les trois cités en commentaire |
+Gatekeeper sépare deux fichiers : le **template**, la règle écrite en Rego (**quoi** vérifier), et la **contrainte**, qui l'active (**où** et **comment**). Le template est fourni et commenté (`manifests/gatekeeper/template-tag-obligatoire.yaml`) ; vous complétez la contrainte.
 
-**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+| Fichier, ligne | Remplacez `???` par |
+| :--- | :--- |
+| `contrainte-tag-obligatoire.yaml` : `enforcementAction: ???` | le mode qui **refuse** l'objet, parmi les trois cités en commentaire |
+
+**À faire :** à la commande `micro` ci-dessous, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le template (Rego) dit **quoi** vérifier ; la contrainte dit **où** et **comment** : `dryrun` ne fait que compter, `warn` avertit, le troisième mode bloque.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -455,13 +393,10 @@ spec:
 **Terminal `lab`**
 
 ```bash
-# Affiche la règle, écrite en Rego (commentée)
-cat manifests/gatekeeper/template-tag-obligatoire.yaml
-
-# Installe la règle
+# Installe la règle (le template)
 kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
 
-# Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire (`--for=create` : attend que l'objet existe)
+# Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire (`--for=create` : attend que l'objet existe ; `--timeout` : abandonne après ce délai)
 kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
 
 # Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
@@ -477,24 +412,15 @@ kubectl apply -f manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`constrainttemplate.templates.gatekeeper.sh/campustagobligatoire created`, puis `… condition met` (Gatekeeper a créé le nouveau type d'objet), puis `0`, puis une ligne `… created` pour la contrainte.
+`constrainttemplate.templates.gatekeeper.sh/campustagobligatoire created`, puis `… condition met` (le type `CampusTagObligatoire` existe), puis `0`, puis la contrainte `tag-obligatoire` `created` : la règle est active, en mode bloquant.
 
 </div>
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Le template (Rego) dit **quoi** vérifier ; la contrainte dit **où** et **comment** : `dryrun` ne fait que compter, `warn` avertit, le troisième mode bloque.
-
-</details>
 
 Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et relancez-la.
 
 **c) Objectif :** tester la règle « tag obligatoire » sur trois images, en simulation.
 
-La règle est installée et bloquante. On l'essaie sur trois images, sans rien créer.
-
-**Prédire, puis vérifier :** la règle « tag obligatoire » est active. **Avant** de tester, prédisez pour chaque image : **acceptée** ou **refusée** ?
+**Prédire, puis vérifier :** la règle est active. **Avant** de tester, prédisez pour chaque image : **acceptée** ou **refusée** ?
 
 | Image | Votre prédiction |
 | :--- | :--- |
@@ -547,11 +473,20 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 
 **a) Objectif :** déployer une règle nouvelle sans risque : rien n'est bloqué, l'audit compte les objets qui la violent.
 
-| Ligne | Remplacez `???` par |
-| :--- | :--- |
-| `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
+Même démarche qu'à l'exercice 3 : un template fourni, une contrainte à compléter. Mais cette fois, la règle est nouvelle : on la pose d'abord sans rien bloquer.
 
-**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+| Fichier, ligne | Remplacez `???` par |
+| :--- | :--- |
+| `contrainte-ressources-obligatoires.yaml` : `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
+
+**À faire :** à la commande `micro` ci-dessous, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q).
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* On ne déploie jamais une règle nouvelle directement en blocage : on mesure d'abord. Le mode cherché est cité dans le commentaire du fichier, et dans l'objectif de ce bloc.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -580,7 +515,7 @@ spec:
 **Terminal `lab`**
 
 ```bash
-# Installe la règle « ressources obligatoires »
+# Installe la règle « ressources obligatoires » (le template)
 kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
 
 # Attend que Gatekeeper crée le type CampusRessourcesObligatoires
@@ -599,22 +534,17 @@ kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`constrainttemplate.templates.gatekeeper.sh/campusressourcesobligatoires created`, `… condition met`, `0`, puis la contrainte `ressources-obligatoires` `created`.
+le template `created`, `… condition met`, `0`, puis la contrainte `ressources-obligatoires` `created`, en mode `dryrun` : rien n'est bloqué.
 
 </div>
 
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* On ne déploie jamais une règle nouvelle directement en blocage : on mesure d'abord. Le mode cherché est cité dans le commentaire du fichier, et dans l'objectif de ce bloc.
-
-</details>
+Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et relancez-la.
 
 **b) Objectif :** lire, après un passage de l'audit, le nombre d'objets en faute.
 
 La contrainte est en `dryrun` : elle ne bloque rien, mais l'audit de Gatekeeper compte les objets en faute. Il passe toutes les 30 secondes : on attend un passage, puis on lit son bilan.
 
-**Prédire, puis vérifier :** la règle « ressources obligatoires » est en `dryrun`. **Avant** de lire l'audit, prédisez : le Campus de production a-t-il des objets en faute ? Combien, à peu près ? Puis lisez le nombre d'objets en faute, après un passage de l'audit.
+**Prédire, puis vérifier :** **avant** de lire l'audit, prédisez : le Campus de production a-t-il des objets en faute ? Combien, à peu près ?
 
 **Terminal `lab`**
 
@@ -637,16 +567,13 @@ Les colonnes : `NAME` (la contrainte), `ENFORCEMENT-ACTION` (son mode : ici `dry
 
 **c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
 
-Vous savez combien d'objets sont en faute. Étape suivante, avant de bloquer : prévenir les équipes, sans encore refuser.
+Vous savez combien d'objets sont en faute. Étape suivante, avant de bloquer : prévenir les équipes, sans encore refuser. Le fichier `contrainte-ressources-obligatoires-warn.yaml` est la même contrainte, à une ligne près : `enforcementAction: warn`.
 
-**Prédire, puis vérifier :** vous passez la règle en `warn`. **Avant** de tester un pod sans `requests` ni `limits`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
+**Prédire, puis vérifier :** **avant** de tester un pod sans `requests` ni `limits`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
 
 **Terminal `lab`**
 
 ```bash
-# Affiche la différence entre les deux fichiers : seule la ligne enforcementAction change
-diff manifests/gatekeeper/contrainte-ressources-obligatoires.yaml manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
-
 # Passe la contrainte en mode warn
 kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
 
@@ -670,7 +597,6 @@ des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (serve
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. Que serait-il arrivé si la règle 2 avait été posée directement en `deny`, et que le nœud avait redémarré ?
-2. Notez les deux règles dans la partie 5 du livrable : laquelle passeriez-vous en `deny`, et quand ?
 
 </div>
 
@@ -700,6 +626,14 @@ kubectl delete namespace gatekeeper-system
 des lignes `deleted` pour les règles, `release "gatekeeper" uninstalled`, la suppression des types d'objets de Gatekeeper, puis `namespace "gatekeeper-system" deleted`.
 
 </div>
+
+---
+
+## Livrable : écrire le modèle
+
+**Objectif :** consigner le modèle et ses choix dans `~/livrables/MODELE-RBAC-NETPOL.md`.
+
+**À faire :** ouvrez le livrable (`micro ~/livrables/MODELE-RBAC-NETPOL.md`) et remplissez les parties 2, 3 et 4 en relisant vos trois fichiers : la matrice RBAC (dans `rbac.yaml` : `roleRef` dit quel rôle, `subjects` qui, `namespace` où), la matrice des flux (chaque `from`, `to` et `port` des NetworkPolicies) et les profils PSA (les labels `pod-security.kubernetes.io/…`). Dans la partie 5, notez le choix le plus discutable du modèle et le risque qui reste, puis les deux règles Gatekeeper : laquelle passeriez-vous en `deny`, et quand ?
 
 ---
 

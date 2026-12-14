@@ -39,9 +39,9 @@
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 07bis | *Au choix* : l'atelier 07 en **version mission** (enquête sur le pod d'évasion, prédictions, cloisonnement validé par des tests) | 3 | 85 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 50 min | `MODELE-RBAC-NETPOL.md` | — |
-| 08bis | *Au choix* : l'atelier 08 en **version mission** (interdictions prouvées par le stagiaire, prédictions sur Gatekeeper) | 3 | 75 min | `MODELE-RBAC-NETPOL.md` | — |
+| 08bis | *Au choix* : l'atelier 08 en **version mission** (interdictions prouvées par le stagiaire, prédictions sur Gatekeeper) | 3 | 55 min | `MODELE-RBAC-NETPOL.md` | — |
 | 09 | Analyse statique : manifests, Helm, Terraform, SonarQube, pipeline de l'infrastructure | 4 | 50 min | — | Lab 01, Lab 02 |
-| 09bis | *Au choix* : l'atelier 09 en **version mission** (prédictions sur les scanners, notes et secret trouvés par le stagiaire) | 4 | 70 min | — | — |
+| 09bis | *Au choix* : l'atelier 09 en **version mission** (prédictions sur les scanners, notes et secret trouvés par le stagiaire) | 4 | 55 min | — | — |
 | 10 | Journaux de sécurité : audit et Loki | 4 | 45 min | — | Lab 03 |
 | 10bis | *Au choix* : l'atelier 10 en **version mission** (enquête dans le journal d'audit, prédictions sur les traces) | 4 | 50 min | — | — |
 | 11 | Supervision de sécurité : Prometheus, Grafana et alertes | 4 | 60 min | — | Lab 04, atelier 08-bis (formation DevOps) |
