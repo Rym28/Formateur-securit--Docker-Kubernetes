@@ -12,6 +12,8 @@
 
 #### a) Voir l'API server comme un robot : où écoutent l'API (6443) et le kubelet (10250), et que répond l'API à une requête anonyme ?
 
+> **En bref :** L'API (6443) et le kubelet (10250) écoutent sur toutes les adresses ; une requête sans identité reçoit `401`. Seul ce refus protège l'API.
+
 ```bash
 ss -tln | grep 6443
 ss -tln | grep 10250
@@ -19,6 +21,8 @@ curl -sk https://127.0.0.1:6443/api
 ```
 
 #### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
+
+> **En bref :** `kubectl config view` montre où est l'API et le certificat qui vous identifie ; `kubectl auth whoami` confirme `system:admin`, groupe `system:masters` (tous les droits) ; le script donne la date de fin (un an).
 
 ```bash
 kubectl config view
@@ -43,30 +47,17 @@ Réponses :
 
 #### a) Mesurer ce que vaut le jeton monté dans le backend, quand un attaquant l'utilise pour demander les Secrets du système.
 
+> **En bref :** Depuis le pod, le script présente le jeton monté à l'API et demande les Secrets de `kube-system` : `forbidden`. Le jeton est valide, mais le compte `default` n'a pas ce droit.
+
 ```bash
 kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
 cat scripts/voler-jeton.sh
 bash scripts/voler-jeton.sh
 ```
 
-**Résumé**
-
-| Morceau de `voler-jeton.sh` | Ce qu'il fait |
-| :--- | :--- |
-| `kubectl exec -n campus deploy/campus-backend -- sh -c '…'` | lance les commandes **dans** le pod backend : on joue l'attaquant qui y est entré |
-| `SA=/var/run/secrets/kubernetes.io/serviceaccount` | le dossier monté d'office par Kubernetes : `token` (le jeton du pod), `ca.crt` (le certificat du cluster), `namespace` |
-| `curl --cacert $SA/ca.crt -H "Authorization: Bearer $(cat $SA/token)" https://kubernetes.default.svc/api/v1/namespaces/kube-system/secrets` | appelle l'API comme le ferait le pod : `--cacert` vérifie que c'est bien le cluster, le jeton dit **qui** appelle, l'URL demande la liste des Secrets de `kube-system` |
-| `jq -r '.message // .items[].metadata.name'` (exécuté sur `lab`) | affiche le message de refus s'il y en a un, sinon le nom de chaque Secret obtenu |
-
-| Réponse | Ce qu'elle veut dire |
-| :--- | :--- |
-| `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…` | **résultat attendu ici** : le jeton est valide (l'API sait que c'est le compte `default` de `campus`), mais le RBAC ne lui donne pas ce droit |
-| une liste de noms (`k3s-serving`, `…-node-password`…) | le compte a le droit de lire les Secrets du système : c'est ce que montre l'étape b), après le binding `cluster-admin` |
-| `Unauthorized` | le jeton est absent ou invalide |
-
-À retenir : le jeton monté n'est pas une faille **à lui seul**. Le risque vient des **droits** du compte, et du fait que tout attaquant entré dans le pod lit ce jeton. D'où les deux corrections de l'étape d) : aucun droit inutile (moindre privilège RBAC), et `automountServiceAccountToken: false` pour un pod qui n'appelle pas l'API. On vérifie ensuite avec `kubectl auth can-i … --as=system:serviceaccount:campus:…`.
-
 #### b) Comprendre l'effet d'un seul binding trop large : créer le binding « de dépannage », puis rejouer l'attaque.
+
+> **En bref :** Un seul binding `cluster-admin` sur `campus:default` suffit : la même attaque liste maintenant les Secrets du système (`k3s-serving`…).
 
 ```bash
 kubectl create clusterrolebinding debug-campus --clusterrole=cluster-admin --serviceaccount=campus:default
@@ -74,6 +65,8 @@ bash scripts/voler-jeton.sh
 ```
 
 #### c) Détecter le problème comme un auditeur, sans passer par le pod.
+
+> **En bref :** Sans entrer dans le pod : `kubectl auth can-i … --as=system:serviceaccount:campus:default` répond `yes`, et la liste des bindings montre `debug-campus` vers `campus/default`.
 
 ```bash
 kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
@@ -83,6 +76,8 @@ kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 Trous complétés : `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default`
 
 #### d) Corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
+
+> **En bref :** On supprime le binding, puis le backend reçoit son propre compte `campus-backend` : aucun droit, et `automountServiceAccountToken: false`.
 
 Fichier complet (`solutions/sa-campus-backend.yaml`) :
 
@@ -114,12 +109,16 @@ kubectl set serviceaccount deployment campus-backend campus-backend -n campus
 
 #### e) Retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
 
+> **En bref :** Le compte `default` ne monte plus de jeton non plus ; `rollout status` attend que les nouveaux pods remplacent les anciens.
+
 ```bash
 kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
 #### f) Prouver que la correction tient, et que le Campus fonctionne toujours.
+
+> **En bref :** Plus de dossier de jeton dans le pod (`No such file or directory`), `can-i` répond `no`, et le Campus répond toujours `200`.
 
 ```bash
 kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.io/serviceaccount
@@ -142,6 +141,8 @@ Réponses :
 ### Corrigé étape par étape
 
 #### a) Donner à un développeur un accès en lecture seule : le compte `dev-lecteur`, son Role et la liaison.
+
+> **En bref :** Trois objets : le compte `dev-lecteur`, un `Role` qui ne permet que de lire (`get`, `list`, `watch`) dans `campus`, sans les Secrets, et le `RoleBinding` qui relie les deux.
 
 Fichier complet (`solutions/rbac-dev-lecteur.yaml`) :
 
@@ -195,6 +196,8 @@ kubectl apply -f starter/rbac-dev-lecteur.yaml
 
 #### b) Vérifier les droits du développeur sans se connecter avec son compte.
 
+> **En bref :** `can-i --as` vérifie sans se connecter : `yes` pour lister les pods de `campus`, `no` pour les Secrets, la suppression et `kube-system`.
+
 ```bash
 kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:dev-lecteur
 kubectl auth can-i get secrets -n campus --as=system:serviceaccount:campus:dev-lecteur
@@ -204,13 +207,14 @@ kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:de
 
 #### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
 
+> **En bref :** Avec un vrai jeton de `dev-lecteur`, valable deux heures : `get pods` passe, `get secrets` et `exec` sont refusés (`Forbidden`).
+
 ```bash
 cat scripts/kubectl-dev.sh
 bash scripts/kubectl-dev.sh get pods -n campus
 bash scripts/kubectl-dev.sh get secrets -n campus
 bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
-
 
 Résultat : `yes`, `no`, `no`, `no`.
 
@@ -226,11 +230,15 @@ Réponses :
 
 #### a) Prouver qu'un Secret est lisible directement dans le fichier de la base de k3s, sans passer par l'API.
 
+> **En bref :** Le script lit directement le fichier de la base de k3s : `campus_secure_password` y est lisible. base64 n'est pas un chiffrement.
+
 ```bash
 sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 ```
 
 #### b) Activer le chiffrement des Secrets (k3s redémarre, environ 30 secondes).
+
+> **En bref :** `secrets-encryption: true` dans la configuration de k3s, puis redémarrage : `Encryption Status: Enabled`. Seuls les **nouveaux** Secrets sont chiffrés.
 
 ```bash
 cat scripts/activer-chiffrement.sh
@@ -238,6 +246,8 @@ bash scripts/activer-chiffrement.sh
 ```
 
 #### c) Chiffrer aussi les Secrets déjà créés en les réécrivant, puis relire la base.
+
+> **En bref :** Réécrire tous les Secrets (`get -o json | replace`) les chiffre ; relue, la base ne montre plus le mot de passe.
 
 ```bash
 kubectl get secrets -A -o json | kubectl replace -f - > /dev/null
@@ -247,6 +257,8 @@ sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 Trous complétés : `kubectl get secrets -A -o json | kubectl replace -f - > /dev/null`
 
 #### d) Constater que, par l'API, rien ne change pour qui a le droit de lire le Secret.
+
+> **En bref :** Par l'API, rien ne change : qui a le droit de lire le Secret lit toujours le mot de passe. Le chiffrement protège le disque et les sauvegardes, pas les droits.
 
 ```bash
 kubectl get secret campus-postgres-secret -n campus -o yaml | grep POSTGRES_PASSWORD
