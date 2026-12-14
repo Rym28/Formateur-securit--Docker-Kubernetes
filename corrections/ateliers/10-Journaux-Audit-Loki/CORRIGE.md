@@ -107,7 +107,6 @@ Résultat : le nœud `Ready`, puis un fichier `audit.log`.
 #### a) Voir l'attaquant échouer une première fois.
 
 ```bash
-kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
 bash scripts/lire-secrets-depuis-pod.sh
 ```
 
@@ -160,7 +159,6 @@ kubectl -n campus delete pod generateur
 #### b) Ouvrir l'accès à Loki pour `lab` seulement (`127.0.0.1`).
 
 ```bash
-kubectl -n monitoring rollout status statefulset/loki --timeout=180s
 kubectl -n monitoring port-forward svc/loki 3100:3100 > /dev/null 2>&1 &
 bash scripts/attendre-loki.sh
 kubectl -n monitoring wait --for=condition=Ready pod -l app.kubernetes.io/name=promtail --timeout=180s

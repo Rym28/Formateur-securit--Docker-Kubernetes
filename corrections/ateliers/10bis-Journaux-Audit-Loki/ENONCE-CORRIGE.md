@@ -66,6 +66,9 @@ kubectl delete namespace campus --ignore-not-found --wait=true
 # Déploie le Campus de départ (`-f` : le fichier à appliquer)
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
+# Attend que les Deployments du Campus soient prêts (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `--timeout` : abandonne après ce délai)
+kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
+
 # Copie les fichiers de l'atelier dans ~/atelier10 (`-r` : copie le dossier et tout son contenu)
 cp -r ~/formation/ateliers/10bis-Journaux-Audit-Loki/starter ~/atelier10
 
@@ -79,11 +82,11 @@ ls
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`audit  loki  manifests  scripts`.
+`deployment.apps/campus-backend condition met` (et de même pour `campus-frontend` et `campus-postgres`), puis `audit  loki  manifests  scripts`.
 
 </div>
 
-**b) Objectif :** installer Loki (le stockage) et Promtail (la collecte des journaux des pods **et** du fichier d'audit). Loki démarre pendant l'exercice 1.
+**b) Objectif :** installer Loki (le stockage) et Promtail (la collecte des journaux des pods **et** du fichier d'audit).
 
 **Terminal `lab`**
 
@@ -96,12 +99,15 @@ helm repo update grafana
 
 # Installe Loki et Promtail dans le namespace monitoring, avec les valeurs de l'atelier (`upgrade --install` : installe si absent, sinon met à jour ; `--version` : une version figée du chart, la même pour tous ; `--create-namespace` : crée le namespace s'il n'existe pas ; `-f` : le fichier de réglages (values))
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f loki/valeurs-loki.yaml
+
+# Attend que Loki soit démarré (jusqu'à 3 minutes) (`--timeout` : abandonne après ce délai)
+kubectl -n monitoring rollout status statefulset/loki --timeout=180s
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`STATUS: deployed`.
+`STATUS: deployed`, puis `statefulset rolling update complete 1 pods at revision loki-…` : Loki est prêt.
 
 </div>
 
@@ -250,9 +256,6 @@ Un attaquant contrôle le pod `campus-postgres`. Il utilise le jeton du compte d
 **Terminal `lab`**
 
 ```bash
-# Attend que les Deployments du Campus soient prêts (`--for=condition=Available` : attend que la condition soit vraie ; `--all` : tous les objets de ce type ; `--timeout` : abandonne après ce délai)
-kubectl wait --for=condition=Available deployment --all -n campus --timeout=180s
-
 # Premier essai de l'attaquant : lister les Secrets depuis le pod
 bash scripts/lire-secrets-depuis-pod.sh
 ```
@@ -393,9 +396,6 @@ kubectl -n campus delete pod generateur
 **Terminal `lab`**
 
 ```bash
-# Attend que Loki soit démarré
-kubectl -n monitoring rollout status statefulset/loki --timeout=180s
-
 # Ouvre l'accès à Loki sur le port 3100 de lab, en arrière-plan (&)
 kubectl -n monitoring port-forward svc/loki 3100:3100 > /dev/null 2>&1 &
 

@@ -143,7 +143,7 @@ kubectl get clusterrolebindings | grep debug-campus
 curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
-Résultat : `ca.crt namespace token`, puis `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…`. Le compte `default` n'a pas de droits ; la liste des Secrets du système, dont `k3s-serving` (le certificat et la clé du serveur) ; `yes`, puis une ligne `debug-campus … campus/default`.
+Résultat : `No such file or directory` (plus de jeton dans le pod), `no` (le compte `default` ne lit plus les Secrets), aucune ligne pour `debug-campus`, puis `HTTP/1.1 200`. Ce dernier test est la non-régression : le Campus fonctionne sans jeton, preuve que le backend n'avait jamais besoin de l'API Kubernetes (`-i` affiche l'en-tête HTTP, `head -1` n'en garde que la ligne du code).
 
 Réponses :
 1. Ouverte : chaque ligne doit avoir un propriétaire et une raison ; les bindings de k3s (traefik, helm) sont normaux.

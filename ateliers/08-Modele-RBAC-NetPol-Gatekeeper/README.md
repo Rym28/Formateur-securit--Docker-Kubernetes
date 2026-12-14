@@ -392,11 +392,53 @@ Helm affiche `STATUS: deployed`, puis `deployment "gatekeeper-controller-manager
 
 **b) Objectif :** installer la règle « tag obligatoire », puis l'activer en mode bloquant.
 
+Gatekeeper sépare deux fichiers : le **template**, la règle écrite en Rego (**quoi** vérifier), et la **contrainte**, qui l'active (**où** et **comment**). Le template est fourni ; vous complétez la contrainte.
+
+**1. Installer la règle (le template)**
+
+**Terminal `lab`**
+
+```bash
+# Affiche la règle, écrite en Rego (commentée)
+cat manifests/gatekeeper/template-tag-obligatoire.yaml
+
+# Installe la règle
+kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
+
+# Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire (`--for=create` : attend que l'objet existe)
+kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`constrainttemplate.templates.gatekeeper.sh/campustagobligatoire created`, puis `… condition met` : Gatekeeper a créé le nouveau type d'objet `CampusTagObligatoire`.
+
+</div>
+
+**2. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre la contrainte dans l'éditeur micro
+micro manifests/gatekeeper/contrainte-tag-obligatoire.yaml
+```
+
+**3. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `enforcementAction: ???` | le mode qui **refuse** l'objet, parmi les trois cités en commentaire |
 
-**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Le template (Rego) dit **quoi** vérifier ; la contrainte dit **où** et **comment** : `dryrun` ne fait que compter, `warn` avertit, le troisième mode bloque.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -422,21 +464,11 @@ spec:
 
 </details>
 
+**4. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Affiche la règle, écrite en Rego (commentée)
-cat manifests/gatekeeper/template-tag-obligatoire.yaml
-
-# Installe la règle
-kubectl apply -f manifests/gatekeeper/template-tag-obligatoire.yaml
-
-# Attend que Gatekeeper crée le nouveau type d'objet CampusTagObligatoire (`--for=create` : attend que l'objet existe)
-kubectl wait --for=create crd/campustagobligatoire.constraints.gatekeeper.sh --timeout=60s
-
-# Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
-micro manifests/gatekeeper/contrainte-tag-obligatoire.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 
@@ -447,16 +479,9 @@ kubectl apply -f manifests/gatekeeper/contrainte-tag-obligatoire.yaml
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`constrainttemplate.templates.gatekeeper.sh/campustagobligatoire created`, puis `… condition met` (Gatekeeper a créé le nouveau type d'objet), puis `0`, puis une ligne `… created` pour la contrainte.
+`0`, puis une ligne `… created` pour la contrainte : la règle est active, en mode bloquant.
 
 </div>
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Le template (Rego) dit **quoi** vérifier ; la contrainte dit **où** et **comment** : `dryrun` ne fait que compter, `warn` avertit, le troisième mode bloque.
-
-</details>
 
 Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et relancez-la.
 
@@ -505,11 +530,50 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 
 **a) Objectif :** déployer une règle nouvelle sans risque : rien n'est bloqué, l'audit compte les objets qui la violent.
 
+Même démarche qu'à l'exercice 3 : un template fourni, une contrainte à compléter. Mais cette fois, la règle est nouvelle : on la pose d'abord sans rien bloquer.
+
+**1. Installer la règle (le template)**
+
+**Terminal `lab`**
+
+```bash
+# Installe la règle « ressources obligatoires »
+kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
+
+# Attend que Gatekeeper crée le type CampusRessourcesObligatoires
+kubectl wait --for=create crd/campusressourcesobligatoires.constraints.gatekeeper.sh --timeout=60s
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`constrainttemplate.templates.gatekeeper.sh/campusressourcesobligatoires created`, puis `… condition met` : Gatekeeper a créé le type `CampusRessourcesObligatoires`.
+
+</div>
+
+**2. Ouvrir le fichier**
+
+**Terminal `lab`**
+
+```bash
+# Ouvre la contrainte dans l'éditeur micro
+micro manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+```
+
+**3. Compléter le fichier**
+
+**À faire :** dans `micro`, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
 | `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
 
-**À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* On ne déploie jamais une règle nouvelle directement en blocage : on mesure d'abord. Le mode cherché est cité dans le commentaire du fichier, et dans l'objectif de ce bloc.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -535,18 +599,11 @@ spec:
 
 </details>
 
+**4. Appliquer et vérifier**
+
 **Terminal `lab`**
 
 ```bash
-# Installe la règle « ressources obligatoires »
-kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
-
-# Attend que Gatekeeper crée le type CampusRessourcesObligatoires
-kubectl wait --for=create crd/campusressourcesobligatoires.constraints.gatekeeper.sh --timeout=60s
-
-# Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
-micro manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
-
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 
@@ -557,16 +614,9 @@ kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`constrainttemplate.templates.gatekeeper.sh/campusressourcesobligatoires created`, `… condition met`, `0`, puis la contrainte `ressources-obligatoires` `created`.
+`0`, puis la contrainte `ressources-obligatoires` `created`, en mode `dryrun` : rien n'est bloqué.
 
 </div>
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* On ne déploie jamais une règle nouvelle directement en blocage : on mesure d'abord. Le mode cherché est cité dans le commentaire du fichier, et dans l'objectif de ce bloc.
-
-</details>
 
 **b) Objectif :** lire, après un passage de l'audit, le nombre d'objets en faute.
 

@@ -466,7 +466,7 @@ Dans Bitbucket : roue dentée → **Personal Bitbucket settings** → **SSH keys
 
 **c) Objectif :** préparer le dépôt : le manifest durci, le Terraform **d'origine**, et le pipeline à compléter. Remplacez `<prenom>`.
 
-Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire :
+**1. Préparer le dossier du dépôt**
 
 **Terminal `lab`**
 
@@ -480,7 +480,9 @@ cp -r ~/atelier09/manifests ~/atelier09/terraform .
 cp ~/atelier09/bitbucket-pipelines.yml .
 ```
 
-**1. Ouvrir le fichier**
+Le pipeline reprend la barrière de l'exercice 1. Quatre valeurs sont à écrire :
+
+**2. Ouvrir le fichier**
 
 **Terminal `lab`**
 
@@ -489,7 +491,7 @@ cp ~/atelier09/bitbucket-pipelines.yml .
 micro bitbucket-pipelines.yml
 ```
 
-**2. Compléter le fichier**
+**3. Compléter le fichier**
 
 **À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
@@ -498,6 +500,14 @@ micro bitbucket-pipelines.yml
 | `--exit-code ???` (deux fois) | le code qui rend le step **rouge** quand Trivy trouve un problème |
 | `--severity ???` (seconde commande) | les mêmes niveaux de gravité que la première commande |
 | le dernier `???` | le dossier du Terraform de l'hébergement, avec sa barre finale |
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 1.
+* Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -521,7 +531,7 @@ pipelines:
 
 </details>
 
-**3. Appliquer et vérifier**
+**4. Appliquer et vérifier**
 
 **Terminal `lab`**
 
@@ -544,12 +554,9 @@ git commit -m "Analyse statique : manifests et Terraform"
 
 ![Terminal lab : les deux lignes trivy config complétées (HIGH,CRITICAL, exit-code 1, manifests/ et terraform/), grep -c '???' affiche 0, puis git init et le premier commit](images/atelier09-08-pipeline-complete.png)
 
-
 <details class="tip" markdown>
 <summary><strong>Indice</strong></summary>
 
-* Un pipeline exécute les mêmes commandes que vous à la main : relisez votre barrière de l'exercice 1.
-* Le YAML est sensible à l'indentation : ne déplacez pas les tirets `-` de `script:`.
 * Bitbucket refuse un fichier mal formé dès le push : la page **Pipelines** affiche alors l'erreur et sa ligne.
 
 </details>

@@ -465,14 +465,16 @@ kubectl exec -n campus deploy/campus-backend -- ls /var/run/secrets/kubernetes.i
 # Le compte default ne lit plus les Secrets
 kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default
 
-# Le Campus répond toujours (première ligne de la réponse)
+# Non-régression : le backend tourne désormais SANS jeton. Le Campus fonctionne-t-il encore ?
+# (-s : sans barre de progression ; -i : affiche aussi l'en-tête HTTP de la réponse ;
+#  head -1 : ne garde que la 1re ligne, celle qui donne le code de retour)
 curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`No such file or directory`, `no`, puis `HTTP/1.1 200`. Un `504` juste après la mise à jour ? Le nouveau backend démarre encore : attendez 20 secondes et relancez le dernier `curl`.
+`No such file or directory`, `no`, puis `HTTP/1.1 200`. Ce `200` est la preuve attendue : le backend n'avait jamais besoin de parler à l'API Kubernetes, on pouvait donc lui retirer son jeton sans rien casser. (Un `504` ? Le nouveau backend démarre encore : attendez 20 secondes et relancez le dernier `curl`.)
 
 </div>
 

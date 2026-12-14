@@ -491,14 +491,16 @@ kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus
 # Test 3 : plus de binding de dépannage
 kubectl get clusterrolebindings | grep debug-campus
 
-# Test 4 : le Campus répond toujours (première ligne de la réponse)
+# Test 4 (non-régression) : le backend tourne désormais SANS jeton. Le Campus fonctionne-t-il encore ?
+# (-s : sans barre de progression ; -i : affiche aussi l'en-tête HTTP de la réponse ;
+#  head -1 : ne garde que la 1re ligne, celle qui donne le code de retour)
 curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`No such file or directory`, `no`, aucune ligne pour le test 3, puis `HTTP/1.1 200`. Un `504` juste après la mise à jour ? Le nouveau backend démarre encore : attendez 20 secondes et relancez le test 4.
+`No such file or directory`, `no`, aucune ligne pour le test 3, puis `HTTP/1.1 200`. Ce `200` est la preuve attendue : le backend n'avait jamais besoin de parler à l'API Kubernetes, on pouvait donc lui retirer son jeton sans rien casser. (Un `504` ? Le nouveau backend démarre encore : attendez 20 secondes et relancez le test 4.)
 
 </div>
 

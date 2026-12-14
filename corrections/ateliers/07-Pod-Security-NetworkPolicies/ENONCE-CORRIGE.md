@@ -250,6 +250,15 @@ micro manifests/backend-durci.yaml
 | `drop: ???` | retirer **toutes** les capabilities, entre crochets et guillemets |
 
 <details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Trois réglages sont des interrupteurs (`true` ou `false`) : lisez bien la phrase du tableau, deux sont « oui », un est « non ».
+* La slide « Isolation des Pods : fermer les brèches » montre ces réglages ; `drop` attend une liste d'un seul mot, en majuscules.
+* Si le backend est refusé à l'étape suivante, le message de PSA cite le réglage manquant.
+
+</details>
+
+<details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
@@ -306,16 +315,6 @@ kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
 `0`, puis une ligne par objet (`created` pour les nouveaux comptes, `configured` pour les Deployments modifiés), puis `deployment "campus-postgres" successfully rolled out`. Aucun `Warning` : la base et le frontend respectent maintenant `restricted`.
 
 </div>
-
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Trois réglages sont des interrupteurs (`true` ou `false`) : lisez bien la phrase du tableau, deux sont « oui », un est « non ».
-* La slide « Isolation des Pods : fermer les brèches » montre ces réglages ; `drop` attend une liste d'un seul mot, en majuscules.
-* Si le backend est refusé à l'étape suivante, le message de PSA cite le réglage manquant.
-
-</details>
 
 | Réglage du `securityContext` | Ce qu'il empêche |
 | :--- | :--- |
@@ -509,7 +508,9 @@ curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
 
 **d) Objectif :** rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
 
-Le flux backend → base demande **deux** règles : une sortie pour le backend, une entrée pour la base.
+Le Campus a trois flux : Traefik → frontend, frontend → backend, puis backend → base. Un fichier tout prêt rouvre les deux premiers ; vous écrivez le troisième.
+
+**1. Rouvrir le web : Traefik → frontend → backend**
 
 **Terminal `lab`**
 
@@ -518,7 +519,16 @@ Le flux backend → base demande **deux** règles : une sortie pour le backend, 
 kubectl apply -f manifests/netpol-02-web.yaml
 ```
 
-**1. Ouvrir le fichier**
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+deux règles `created` : `frontend` et `backend-entree`. Chaque ligne `networkpolicy.networking.k8s.io/… created` ouvre un flux.
+
+</div>
+
+Le flux backend → base demande **deux** règles : une sortie pour le backend, une entrée pour la base.
+
+**2. Ouvrir le fichier**
 
 **Terminal `lab`**
 
@@ -527,7 +537,7 @@ kubectl apply -f manifests/netpol-02-web.yaml
 micro manifests/netpol-03-base.yaml
 ```
 
-**2. Compléter le fichier**
+**3. Compléter le fichier**
 
 **À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
@@ -536,6 +546,14 @@ micro manifests/netpol-03-base.yaml
 | `policyTypes:` de `backend-sortie` | le sens du trafic qui **quitte** le backend |
 | `policyTypes:` de `postgres` | le sens du trafic qui **arrive** à la base |
 | `app.kubernetes.io/name: ???` (sous `from`) | les seuls Pods autorisés à entrer dans la base |
+
+<details class="tip" markdown>
+<summary><strong>Indice</strong></summary>
+
+* Les deux sens sont `Ingress` (entrée) et `Egress` (sortie). Le socle (`netpol-01-socle.yaml`) les cite tous les deux.
+* Une NetworkPolicy désigne des Pods par leur **étiquette** : celle du backend apparaît déjà dans la première règle du fichier.
+
+</details>
 
 <details class="tip" markdown>
 <summary><strong>Indice : le squelette du fichier</strong></summary>
@@ -583,7 +601,7 @@ spec:
 
 </details>
 
-**3. Appliquer et vérifier**
+**4. Appliquer et vérifier**
 
 **Terminal `lab`**
 
@@ -598,18 +616,9 @@ kubectl apply -f manifests/netpol-03-base.yaml
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-pour le premier fichier, deux règles `created` : `frontend` et `backend-entree` ; puis `0`, et deux autres règles : `backend-sortie` et `postgres`. Chaque ligne `networkpolicy.networking.k8s.io/… created` ouvre un flux.
+`0`, puis deux autres règles `created` : `backend-sortie` et `postgres`. Le flux backend → base est ouvert.
 
 </div>
-
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Les deux sens sont `Ingress` (entrée) et `Egress` (sortie). Le socle (`netpol-01-socle.yaml`) les cite tous les deux.
-* Une NetworkPolicy désigne des Pods par leur **étiquette** : celle du backend apparaît déjà dans la première règle du fichier.
-
-</details>
 
 **e) Objectif :** prouver le résultat : le Campus répond, les intrus restent bloqués (le backend redémarre d'abord, pour des connexions neuves).
 
