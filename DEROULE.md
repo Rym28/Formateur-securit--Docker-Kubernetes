@@ -30,8 +30,8 @@
 | 01 | Rappels Docker par la pratique | Rappels | 50 min | — | — |
 | 02 | Rappels Kubernetes par la pratique sur k3s | Rappels | 50 min | — | — |
 | 03 | **Fil rouge M1** : analyser une architecture et lister ses risques | 1 | 45 min | `RISQUES.md` | — |
-| 04 | Durcir le Dockerfile (démo, puis backend du Campus) et l'exécution Docker | 2 | 85 min | — | — |
-| 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 85 min | — | — |
+| 04 | Durcir le Dockerfile et l'exécution Docker | 2 | 60 min | — | — |
+| 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 60 min | — | — |
 | 05 | **Fil rouge M2** : valider l'image et la déployer : registre, barrière d'analyse, premier pipeline Bitbucket, politique d'analyse | 2 | 60 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 05bis | *Au choix* : l'atelier 05 en **version mission** (missions avec tests, attaque du registre, prédictions) | 2 | 70 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 06 | Accès au cluster : rappel RBAC, API server, comptes de service, Secrets | 3 | 50 min | — | — |
@@ -67,10 +67,11 @@
 | 12:30 | *Déjeuner* | | |
 | 14:00 | **Atelier 03, fil rouge M1** : analyser les risques du Campus | Pratique | 45 |
 | 14:45 | Cours, module 2 : images, exécution, registres, puis rappel Git et Bitbucket Pipelines | Cours | 20 |
-| 15:05 | **Atelier 04** : durcir le Dockerfile (démo, puis backend du Campus) et l'exécution Docker | Pratique | 85 |
+| 15:05 | **Atelier 04** : durcir le Dockerfile et l'exécution Docker | Pratique | 60 |
+| 16:05 | *Pause* (et marge) | | 25 |
 | 16:30 | **Atelier 05, fil rouge M2** : valider l'image et la déployer : registre, barrière d'analyse, **premier pipeline Bitbucket** (le scan d'image à chaque push), politique d'analyse | Pratique | 60 |
 
-Pratique : 310 min · Cours, échanges : 110 min. Le QCM du jour 1 passe au début du jour 2.
+Pratique : 285 min · Cours, échanges : 110 min. Le QCM du jour 1 passe au début du jour 2.
 
 ### Détail des rappels : allers-retours cours / atelier
 

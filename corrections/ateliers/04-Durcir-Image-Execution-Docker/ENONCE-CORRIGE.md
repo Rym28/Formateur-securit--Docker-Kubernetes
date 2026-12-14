@@ -5,7 +5,6 @@
 ### Objectifs Pédagogiques :
 * **Retrouver**, comme un attaquant, les secrets laissés dans une image : variable `ENV`, fichier copié, fichier « supprimé ».
 * **Durcir un Dockerfile**, puis construire l'image : base minimale, build multi-étapes, utilisateur non-root, secret de build, `.dockerignore`.
-* **Appliquer** la même démarche au Dockerfile du vrai backend du Campus, et **mesurer** le gain.
 * **Lancer** le conteneur avec les bonnes options : lecture seule, sans capabilities, limites, port sur la boucle locale.
 
 <div class="admonition note" markdown>
@@ -249,19 +248,18 @@ Ce que fait `chercher-jeton.sh` :
 
 </div>
 
-**a) Objectif :** compléter le Dockerfile durci (multi-étapes, utilisateur non root) et la liste des fichiers à ne jamais envoyer à Docker.
+**a) Objectif :** compléter le Dockerfile durci (multi-étapes, utilisateur non root) puis installer la liste des fichiers à ne jamais envoyer à Docker (donnée complète).
 
 | Fichier, ligne | Remplacez `???` par |
 | :--- | :--- |
 | `Dockerfile.durci` : `FROM … AS ???` | le nom de l'étape de **construction** |
 | `Dockerfile.durci` : `COPY --from=???` | la même étape : on n'en garde que l'environnement Python |
 | `Dockerfile.durci` : `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` deux lignes plus haut (numéros) |
-| `dockerignore.durci` : `???` | le fichier du développeur qui contient ses secrets locaux (vous l'avez créé à l'étape 0) |
 
 **À faire :** dans `micro` (commande ci-dessous), remplacez chaque `???` comme le dit le tableau, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
 <details class="tip" markdown>
-<summary><strong>Indice : les squelettes des fichiers</strong></summary>
+<summary><strong>Indice : le squelette du Dockerfile durci</strong></summary>
 
 `Dockerfile.durci`
 
@@ -292,19 +290,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "app:app"]
 ```
 
-`dockerignore.durci`
-
-```text
-.env
-env.demo
-jeton-prive.txt
-Dockerfile*
-.dockerignore
-.git
-__pycache__/
-*.pyc
-secrets/
-```
 
 </details>
 
@@ -314,11 +299,11 @@ secrets/
 # Ouvre le Dockerfile durci : remplacez les trois ???, puis Ctrl+S et Ctrl+Q
 micro Dockerfile.durci
 
-# Ouvre la liste des fichiers à exclure : remplacez le ???, puis Ctrl+S et Ctrl+Q
-micro dockerignore.durci
+# Affiche la liste des fichiers à exclure, donnée complète : .env (les secrets locaux du développeur) n'entrera plus dans l'image
+cat dockerignore.durci
 
-# Vérifie qu'il ne reste aucun ??? dans les deux fichiers (deux fois 0)
-grep -c '???' Dockerfile.durci dockerignore.durci
+# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
+grep -c '???' Dockerfile.durci
 
 # Installe cette liste sous le nom .dockerignore
 cp dockerignore.durci .dockerignore
@@ -329,7 +314,6 @@ cp dockerignore.durci .dockerignore
 
 * Un build multi-étapes donne un **nom** à sa première étape avec `AS` ; l'étape finale y reprend un résultat avec `COPY --from=` suivi de ce même nom.
 * `USER` attend `UID:GID` : regardez les options `-u` et `-g` de la ligne `addgroup … adduser`.
-* Le fichier oublié par `COPY . .` dans l'image de départ, vous l'avez lu à l'exercice 1 avec `cat /app/…`.
 
 </details>
 
@@ -425,230 +409,7 @@ Le nombre exact varie avec la base de Trivy du jour : il passe de plusieurs cent
 
 ---
 
-## Exercice 3 : Durcir le Dockerfile du backend du Campus
-
-<div class="admonition abstract" markdown>
-<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
-
-* Le durcissement corrige les failles du **système** de l'image ; celles des **bibliothèques** demandent une mise à jour du code.
-
-</div>
-
-**a) Objectif :** préparer un dossier de travail pour le backend du Campus.
-
-**Terminal `lab`**
-
-```bash
-# Crée le dossier du backend durci
-mkdir -p ~/backend-durci
-
-# Copie le code du backend du Campus
-cp -r ~/formation/campus-app/backend ~/backend-durci/
-
-# Copie le Dockerfile durci à compléter, son .dockerignore et le script de comptage des failles
-cp ~/formation/ateliers/04-Durcir-Image-Execution-Docker/starter-backend/* ~/backend-durci/
-
-# Se place dans le dossier
-cd ~/backend-durci
-
-# Affiche le Dockerfile actuel du backend
-cat backend/Dockerfile
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-un Dockerfile court. Repérez ce qui manque : `USER`, image d'exécution minimale.
-
-</div>
-
-**b) Objectif :** compléter le Dockerfile durci du backend, l'installer à la place de l'ancien, puis lancer la construction (3 à 5 minutes).
-
-Le Dockerfile durci est presque complet. Dans sa seconde étape, deux valeurs sont à écrire :
-
-**1. Ouvrir le fichier**
-
-**Terminal `lab`**
-
-```bash
-# Ouvre le fichier dans l'éditeur micro
-micro Dockerfile.durci
-```
-
-**2. Compléter le fichier**
-
-**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
-
-| Ligne | Remplacez `???` par |
-| :--- | :--- |
-| `COPY --from=???` | le nom donné à l'étape de **construction** avec `AS`, en tête du fichier |
-| `USER ???` | l'utilisateur et le groupe créés par `addgroup` et `adduser` juste au-dessus (numéros `UID:GID`) |
-
-<details class="tip" markdown>
-<summary><strong>Indice : le squelette du fichier</strong></summary>
-
-```dockerfile
-# --- Étape 2 : exécution (un JRE minimal, le JAR, rien d'autre) ---
-FROM eclipse-temurin:21-jre-alpine
-# Correctifs publiés depuis la sortie de l'image de base, puis un utilisateur dédié
-RUN apk upgrade --no-cache \
- && addgroup -S -g 10001 campus && adduser -S -D -H -u 10001 -G campus campus
-WORKDIR /app
-# Le JAR appartient à root : l'application peut le lire, pas le modifier
-COPY --from=build /workspace/target/campus-backend-0.0.1-SNAPSHOT.jar /app/app.jar
-USER 10001:10001
-EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
-  CMD wget -q -O- http://127.0.0.1:8080/actuator/health/liveness || exit 1
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
-```
-
-</details>
-
-**3. Appliquer et vérifier**
-
-**Terminal `lab`**
-
-```bash
-# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
-grep -c '???' Dockerfile.durci
-
-# Renomme l'ancien Dockerfile, pour comparer
-mv backend/Dockerfile backend/Dockerfile.avant
-
-# Installe le Dockerfile durci
-cp Dockerfile.durci backend/Dockerfile
-
-# Installe le .dockerignore (ce qui n'entre pas dans l'image)
-cp dockerignore.durci backend/.dockerignore
-
-# Construit l'image durcie
-docker build -t campus/backend:1.1.0 backend
-```
-
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Multi-étapes : la première étape porte un nom (`FROM … AS nom`) ; la seconde y reprend le JAR avec `COPY --from=nom`.
-* `USER` attend `UID:GID` : lisez les options `-u` et `-g` de `addgroup` et `adduser`. Vous avez fait la même chose à l'exercice 2.
-
-</details>
-
-**c) Objectif :** pendant la construction, dans un **second** terminal (ouvrez-le avec `ssh lab`), mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
-
-**Terminal `lab`** (second terminal)
-
-```bash
-# Se place dans le dossier de l'atelier
-cd ~/backend-durci
-
-# Affiche les différences entre l'ancien et le nouveau Dockerfile
-diff backend/Dockerfile.avant backend/Dockerfile
-
-# Relit l'ancien Dockerfile (aucune sortie = aucune remarque)
-hadolint backend/Dockerfile.avant
-
-# Relit le nouveau
-hadolint backend/Dockerfile
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-le `diff` montre l'image d'exécution alpine, `apk upgrade`, l'utilisateur `10001` et `HEALTHCHECK`. Pour le lire : `<` est une ligne de l'**ancien** fichier, `>` une ligne du **nouveau** ; `7,9c13,17` veut dire « les lignes 7 à 9 de l'ancien sont remplacées (`c`, *change*) par les lignes 13 à 17 du nouveau » ; `a` marque des lignes ajoutées, `d` des lignes supprimées. Puis hadolint n'affiche **rien**, ni pour l'ancien ni pour le nouveau : l'ancien Dockerfile est **bien écrit**, mais pas sûr. hadolint relit l'**écriture** (versions, cache, forme des commandes) ; il ne signale ni l'absence de `USER`, ni une image d'exécution trop complète. Pour la sécurité, il faut aussi lire le Dockerfile, et scanner l'image.
-
-</div>
-
-**d) Objectif :** connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
-
-Pour mesurer un gain, il faut un point de départ : l'image du backend que l'équipe publie aujourd'hui, `regaieg/campus:backend-1.0.0`. Le premier `docker run` la télécharge (quelques secondes).
-
-**Terminal `lab`** (second terminal)
-
-```bash
-# Affiche l'utilisateur de l'image actuelle
-docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
-
-# Affiche sa taille
-docker images regaieg/campus:backend-1.0.0
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`uid=0(root) gid=0(root) groups=0(root)` : l'image publiée tourne en **root**. Puis une ligne `regaieg/campus:backend-1.0.0 … 560MB`.
-
-</div>
-
-Notez l'utilisateur et la taille : vous les comparerez à la nouvelle image.
-
-**e) Objectif :** vérifier la nouvelle image : utilisateur non root, et JAR non modifiable.
-
-**Terminal `lab`**
-
-```bash
-# Affiche l'utilisateur de la nouvelle image
-docker run --rm --entrypoint id campus/backend:1.1.0
-
-# Essaie de modifier le JAR de l'application
-docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
-
-</div>
-
-**f) Objectif :** mesurer le gain en failles graves corrigeables, dans le **système** (`os`) puis dans les **bibliothèques** (`library`), avant puis après.
-
-**Terminal `lab`**
-
-```bash
-# Affiche le script (il est commenté)
-cat compter-failles.sh
-
-# Compte les failles de l'image actuelle
-bash compter-failles.sh regaieg/campus:backend-1.0.0
-
-# Compte les failles de la nouvelle image
-bash compter-failles.sh campus/backend:1.1.0
-```
-
-Ce que fait `compter-failles.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| Deux passes | `--pkg-types os`, puis `--pkg-types library` | séparer le système (corrigé par le Dockerfile) des bibliothèques (corrigées par les développeurs) |
-| Scan | `trivy image … --severity HIGH,CRITICAL --ignore-unfixed --format json` | graves et corrigeables seulement, en JSON lisible par une machine |
-| Comptage | `jq` additionne les failles de chaque partie du rapport | un seul nombre par ligne : `os`, puis `library` |
-
-<details class="success" markdown>
-<summary><strong>Résultat attendu</strong></summary>
-
-```text
-regaieg/campus:backend-1.0.0 os : 9
-regaieg/campus:backend-1.0.0 library : 49
-campus/backend:1.1.0 os : 0
-campus/backend:1.1.0 library : 45
-```
-
-Les nombres changent avec la base de Trivy. Le système est propre ; les bibliothèques ne bougent presque pas.
-
-</details>
-
-<div class="admonition question" markdown>
-<p class="admonition-title"><strong>À vous de répondre</strong></p>
-
-1. Pourquoi le durcissement du Dockerfile ne change-t-il presque rien aux failles des bibliothèques ? Qui doit les corriger ?
-
-</div>
-
----
-
-## Exercice 4 : Durcir l'exécution
+## Exercice 3 : Durcir l'exécution
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -658,7 +419,7 @@ Les nombres changent avec la base de Trivy. Le système est propre ; les bibliot
 
 </div>
 
-**a) Objectif :** lancer l'image de départ comme l'équipe le fait aujourd'hui, et voir sur quelles adresses elle écoute.
+**a) Objectif :** lancer l'image de départ comme l'équipe le fait aujourd'hui, et mesurer ce qu'un attaquant y aurait : l'adresse d'écoute, son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
 
 **Terminal `lab`**
 
@@ -668,20 +429,7 @@ docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
 
 # Montre l'adresse d'écoute du port 8081 (`ss -tln` : les ports TCP en écoute, en chiffres)
 ss -tln | grep 8081
-```
 
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`0.0.0.0:8081` : le port écoute sur toutes les adresses.
-
-</div>
-
-**b) Objectif :** mesurer ce qu'un attaquant aurait dans ce conteneur : son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
-
-**Terminal `lab`**
-
-```bash
 # Affiche l'utilisateur du conteneur
 docker exec app-avant id
 
@@ -698,15 +446,15 @@ docker rm -f app-avant
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`uid=0(root)`, puis `CapEff:	00000000a80425fb`, et aucune erreur : le code est modifiable.
+`0.0.0.0:8081` : le port écoute sur toutes les adresses. Puis `uid=0(root)`, puis `CapEff:	00000000a80425fb`, et aucune erreur : le code est modifiable.
 
 `CapEff` est la liste des **pouvoirs de root** (*capabilities*) dont dispose le processus, écrite en hexadécimal : chaque bit est un pouvoir. `a80425fb` correspond aux 14 pouvoirs que Docker donne par défaut : changer le propriétaire d'un fichier, tuer un processus, ouvrir un port inférieur à 1024, fabriquer des paquets réseau bruts… `0000000000000000` voudrait dire : aucun.
 
 </div>
 
-**c) Objectif :** ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
+**b) Objectif :** ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
 
-À l'exercice 1, la clé d'API était **dans l'image** : tous ceux qui ont l'image l'ont. Passée en variable (`-e API_KEY=…`), elle serait visible avec `docker inspect`. On la range donc dans un **fichier hors de l'image**, que l'on montera en lecture seule au lancement (étape d), lisible par le seul utilisateur de l'application.
+À l'exercice 1, la clé d'API était **dans l'image** : tous ceux qui ont l'image l'ont. Passée en variable (`-e API_KEY=…`), elle serait visible avec `docker inspect`. On la range donc dans un **fichier hors de l'image**, que l'on montera en lecture seule au lancement (étape c), lisible par le seul utilisateur de l'application.
 
 **Terminal `lab`**
 
@@ -734,7 +482,7 @@ ls -l secrets/cle_api
 
 </div>
 
-**d) Objectif :** lancer l'image durcie avec toutes les protections. C'est **une seule** commande, écrite sur plusieurs lignes (une option par ligne, expliquée dans le tableau ci-dessous) : complétez-la, puis copiez-la en entier.
+**c) Objectif :** lancer l'image durcie avec toutes les protections. C'est **une seule** commande, écrite sur plusieurs lignes (une option par ligne, expliquée dans le tableau ci-dessous) : complétez-la, puis copiez-la en entier.
 
 **Terminal `lab`**
 
@@ -780,7 +528,7 @@ une longue suite de 64 chiffres et lettres : l'**identifiant** du conteneur, lan
 
 </div>
 
-**e) Objectif :** vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
+**d) Objectif :** vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
 
 **Terminal `lab`**
 
@@ -799,7 +547,7 @@ ss -tln | grep 8081
 
 </div>
 
-**f) Objectif :** prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
+**e) Objectif :** prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
 
 **Terminal `lab`**
 
@@ -848,7 +596,7 @@ Les variables ne contiennent que le **chemin** du fichier, pas la clé.
 * Image durcie : base minimale **épinglée**, multi-étapes, `COPY` précis, `.dockerignore`, **`USER` non-root**, secrets de build.
 * Exécution durcie : lecture seule, `--cap-drop ALL`, `no-new-privileges`, limites, port sur `127.0.0.1`, secret par **fichier**.
 
-L'Atelier 05 reprend ce Dockerfile durci et **valide** l'image : registre privé, barrière d'analyse, inventaire, pipeline, puis déploiement dans k3s.
+L'Atelier 05 applique la même démarche au **backend du Campus** : il part de son Dockerfile durci, puis **valide** l'image : registre privé, barrière d'analyse, inventaire, pipeline, puis déploiement dans k3s.
 
 ---
 
@@ -857,7 +605,6 @@ L'Atelier 05 reprend ce Dockerfile durci et **valide** l'image : registre privé
 - [ ] Vous avez retrouvé la clé, le `.env` et le jeton « supprimé » dans l'image de départ.
 - [ ] `atelier04/app:apres` tourne en `10001`, ne contient pas le jeton, et `hadolint` ne dit rien.
 - [ ] `app-durcie` répond sur `127.0.0.1:8081` avec `CapEff: 0000000000000000`.
-- [ ] `campus/backend:1.1.0` tourne en `uid=10001`, avec 0 faille système grave corrigeable.
 - [ ] Le tableau avant / après est rempli.
 
 ---
@@ -873,11 +620,11 @@ L'Atelier 05 reprend ce Dockerfile durci et **valide** l'image : registre privé
 docker rm -f app-durcie
 
 # Supprime les images de l'atelier
-docker rmi atelier04/app:avant atelier04/app:apres campus/backend:1.1.0
+docker rmi atelier04/app:avant atelier04/app:apres
 
 # Revient au dossier personnel
 cd ~
 
 # Supprime les dossiers (sudo : le secret appartient à l'utilisateur 10001) (`-rf` : supprime le dossier et tout son contenu, sans confirmation)
-sudo rm -rf ~/atelier04 ~/fouille04 ~/backend-durci
+sudo rm -rf ~/atelier04 ~/fouille04
 ```

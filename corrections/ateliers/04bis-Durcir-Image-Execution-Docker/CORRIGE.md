@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (85 min)** : Étape 0 : 2 · Ex. 1 : 20 (dont 2 min de build) · Ex. 2 : 20 · Ex. 3 backend : 20 (build 3 à 5 min, en parallèle dans un second terminal) · Ex. 4 : 20.
+**Timing (60 min)** : Étape 0 : 2 · Ex. 1 : 20 (dont 2 min de build) · Ex. 2 : 18 · Ex. 3 : 20.
 
 ---
 
@@ -50,7 +50,7 @@ Réponses (b) :
 
 ### Corrigé étape par étape
 
-#### a) Compléter le Dockerfile durci et la liste des fichiers à exclure.
+#### a) Compléter le Dockerfile durci, puis installer la liste des fichiers à exclure.
 
 Fichier complet (`solutions/Dockerfile.durci`) :
 
@@ -98,12 +98,12 @@ __pycache__/
 secrets/
 ```
 
-Trous complétés : `.env`
+Donné complet aux stagiaires : `.env` (les secrets locaux du développeur) est la première ligne.
 
 ```bash
 micro Dockerfile.durci
-micro dockerignore.durci
-grep -c '???' Dockerfile.durci dockerignore.durci
+cat dockerignore.durci
+grep -c '???' Dockerfile.durci
 cp dockerignore.durci .dockerignore
 ```
 
@@ -136,121 +136,22 @@ Réponses :
 
 ---
 
-## Exercice 3 : Durcir le Dockerfile du backend du Campus
+## Exercice 3 : Durcir l'exécution
 
 ### Corrigé étape par étape
 
-#### a) Préparer un dossier de travail pour le backend du Campus.
-
-```bash
-mkdir -p ~/backend-durci
-cp -r ~/formation/campus-app/backend ~/backend-durci/
-cp ~/formation/ateliers/04bis-Durcir-Image-Execution-Docker/starter-backend/* ~/backend-durci/
-cd ~/backend-durci
-cat backend/Dockerfile
-```
-
-#### b) Compléter le Dockerfile durci, l'installer, puis lancer la construction (3 à 5 minutes).
-
-Fichier complet (`solutions/Dockerfile.durci`) :
-
-```dockerfile
-# syntax=docker/dockerfile:1
-# --- Étape 1 : construction (installe les dépendances dans un environnement virtuel) ---
-FROM python:3.13-alpine3.22 AS build
-WORKDIR /build
-COPY requirements.txt .
-# Le jeton n'existe que le temps de ce RUN, dans /run/secrets/jeton : il n'entre dans aucune couche
-RUN --mount=type=secret,id=jeton,required=true \
-    echo "Jeton lu : $(wc -c < /run/secrets/jeton) octets (simulation)" \
- && python -m venv /opt/venv \
- && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
-
-# --- Étape 2 : exécution (Python, l'environnement virtuel et app.py, rien d'autre) ---
-FROM python:3.13-alpine3.22
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
-# Applique les correctifs Alpine publiés depuis la fabrication de l'image de base, puis crée l'utilisateur
-RUN apk upgrade --no-cache \
- && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
-WORKDIR /app
-COPY --from=build /opt/venv /opt/venv
-COPY app.py .
-USER 10001:10001
-EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
-ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "app:app"]
-```
-
-Trous complétés : `FROM python:3.13-alpine3.22 AS build` ; `FROM python:3.13-alpine3.22` ; `COPY --from=build /opt/venv /opt/venv` ; `COPY app.py .` ; `USER 10001:10001`
-
-```bash
-micro Dockerfile.durci
-grep -c '???' Dockerfile.durci
-mv backend/Dockerfile backend/Dockerfile.avant
-cp Dockerfile.durci backend/Dockerfile
-cp dockerignore.durci backend/.dockerignore
-docker build -t campus/backend:1.1.0 backend
-```
-
-Trous complétés : `docker build -t campus/backend:1.1.0 backend`
-
-#### c) Mesurer ce qui a changé entre les deux Dockerfiles, et ce qu'en pense `hadolint`.
-
-```bash
-cd ~/backend-durci
-diff backend/Dockerfile.avant backend/Dockerfile
-hadolint backend/Dockerfile.avant
-hadolint backend/Dockerfile
-```
-
-#### d) Connaître le point de départ : l'utilisateur et la taille de l'image publiée aujourd'hui.
-
-```bash
-docker run --rm --entrypoint id regaieg/campus:backend-1.0.0
-docker images regaieg/campus:backend-1.0.0
-```
-
-#### e) Passer les tests d'acceptation. Ces commandes sont données : ce sont les critères. Un test échoue ? Corrigez le Dockerfile, reconstruisez, relancez.
-
-```bash
-hadolint backend/Dockerfile
-docker run --rm --entrypoint id campus/backend:1.1.0
-docker run --rm --entrypoint touch campus/backend:1.1.0 /app/app.jar
-cat compter-failles.sh
-bash compter-failles.sh regaieg/campus:backend-1.0.0
-bash compter-failles.sh campus/backend:1.1.0
-```
-
-Résultat : `uid=10001(campus) gid=10001(campus) groups=10001(campus)`, puis `touch: /app/app.jar: Permission denied`.
-
-Réponses :
-1. Les bibliothèques viennent du `pom.xml` (Spring Boot 3.2.4) : seule une montée de version de l'application les corrige. C'est le travail des développeurs.
-   > *À dire :* « Le Dockerfile, c'est l'emballage. Les failles des bibliothèques sont dans le produit lui-même : seule l'équipe de développement peut les changer. »
-
----
-
-## Exercice 4 : Durcir l'exécution
-
-### Corrigé étape par étape
-
-#### a) Lancer l'image de départ comme l'équipe le fait aujourd'hui, et voir sur quelles adresses elle écoute.
+#### a) Lancer l'image de départ comme l'équipe le fait aujourd'hui, et mesurer ce qu'un attaquant y aurait : l'adresse d'écoute, son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
 
 ```bash
 docker run -d --name app-avant -p 8081:8000 atelier04/app:avant
 ss -tln | grep 8081
-```
-
-#### b) Mesurer ce qu'un attaquant aurait dans ce conteneur : son utilisateur, les pouvoirs de root (capabilities), le droit de modifier le code.
-
-```bash
 docker exec app-avant id
 docker exec app-avant grep CapEff /proc/1/status
 docker exec app-avant sh -c 'echo "# modifié" >> /app/app.py'
 docker rm -f app-avant
 ```
 
-#### c) Ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
+#### b) Ranger le secret d'exécution (factice) dans un fichier hors de l'image, lisible par l'utilisateur 10001 seul.
 
 ```bash
 mkdir -p secrets
@@ -260,7 +161,7 @@ sudo chmod 400 secrets/cle_api
 ls -l secrets/cle_api
 ```
 
-#### d) Lancer l'image durcie avec toutes les protections.
+#### c) Lancer l'image durcie avec toutes les protections.
 
 ```bash
 docker run -d --name app-durcie \
@@ -278,16 +179,16 @@ docker run -d --name app-durcie \
   atelier04/app:apres
 ```
 
-Trous complétés : `--read-only \` ; `--cap-drop ALL \` ; `--user 10001:10001 \` ; `--memory 128m \` ; `--cpus 0.5 \` ; `--pids-limit 64 \` ; `-p 127.0.0.1:8081:8000 \`
+Trous complétés : `--read-only \` ; `--cap-drop ALL \` ; `--user 10001:10001 \` (limites et port donnés)
 
-#### e) Vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
+#### d) Vérifier que l'application fonctionne et qu'elle n'écoute que sur la machine elle-même.
 
 ```bash
 curl -s 127.0.0.1:8081/
 ss -tln | grep 8081
 ```
 
-#### f) Prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
+#### e) Prouver que chaque protection tient : aucune capability, aucun regain de privilèges, code non modifiable, clé absente des variables.
 
 ```bash
 docker exec app-durcie grep CapEff /proc/1/status
@@ -326,4 +227,4 @@ Réponses :
 
 * Enquête (ex. 1 b) : laisser chercher 5 minutes avant de signaler l'indice 1 ; l'indice 2 donne les commandes.
 * Mission (ex. 2) : un binôme qui échoue à un test doit dire **quelle exigence** n'est pas remplie avant de corriger.
-* Prédiction (ex. 3 b) : faire écrire les trois prédictions **avant** de lancer ; comparer à voix haute.
+* Prédiction (ex. 3 a) : faire écrire les trois prédictions **avant** de lancer ; comparer à voix haute.
