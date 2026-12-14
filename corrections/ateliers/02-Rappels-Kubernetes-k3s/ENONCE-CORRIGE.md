@@ -648,12 +648,7 @@ curl -s <ADRESSE>:30088 | grep title
 
 Chaque adresse appartient à une carte réseau. Seule la première est une vraie carte ; les autres sont des cartes **virtuelles**, des « commutateurs » internes créés par Docker et Kubernetes pour relier conteneurs et Pods.
 
-| Adresse | Carte | Ce qu'elle fait |
-| :--- | :--- | :--- |
-| `172.31.x.x` (la **première**) | `ens5` (ou `eth0`) | la **vraie** carte de la machine, branchée au réseau AWS |
-| `172.17.0.1` | `docker0` | le commutateur de Docker : chaque conteneur `docker run` (Atelier 01) reçoit une adresse `172.17.0.x` derrière, et celle-ci est sa porte de sortie |
-| `10.42.0.1` | `cni0` | la même chose pour Kubernetes : chaque Pod de la machine reçoit une adresse `10.42.0.x` (celles de `kubectl get pods -o wide`), et celle-ci est sa porte de sortie |
-| `10.42.0.0` | `flannel.1` | le tunnel de Flannel, le réseau de k3s : il relie les Pods de machines **différentes** du cluster ; avec une seule machine, il est là mais sert peu |
+`172.31.x.x` est la **vraie** carte de la machine (`ens5`) ; `172.17.0.1` (`docker0`) est la porte de sortie des conteneurs Docker, `10.42.0.1` (`cni0`) celle des Pods, et `10.42.0.0` (`flannel.1`) le tunnel qui relie les Pods de machines différentes.
 
 Pour voir le nom de chaque carte à côté de son adresse : `ip -br -4 addr` (`-br` : une ligne par carte ; `-4` : adresses IPv4 seulement). Mesuré sur la machine de lab :
 

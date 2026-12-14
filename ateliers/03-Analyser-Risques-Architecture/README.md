@@ -178,12 +178,7 @@ kube-system   metrics-server    ClusterIP      10.43.177.119   <none>          4
 kube-system   traefik           LoadBalancer   10.43.164.240   172.31.33.123   80:31556/TCP,443:32678/TCP   3h21m
 ```
 
-| Service | Type | Publié sur la machine ? |
-| :--- | :--- | :--- |
-| `campus-backend`, `kubernetes`, `kube-dns`, `metrics-server` | `ClusterIP` | **non** : joignables seulement dans le cluster |
-| `campus-frontend` | `NodePort` | **oui**, port `30080` |
-| `campus-postgres` | `NodePort` | **oui**, port `30432` : la **base de données** est publiée |
-| `traefik` | `LoadBalancer` | **oui**, ports `80` et `443`, sur l'adresse de la machine (`EXTERNAL-IP`) |
+Les `ClusterIP` ne sont joignables que dans le cluster ; `campus-frontend` (`30080`), `campus-postgres` (`30432` : la **base de données**) et `traefik` (`80`, `443`) sont **publiés** sur la machine.
 
 `curl …/version` : `"message": "Unauthorized"`, `"code": 401`. L'API refuse sans identifiant, mais elle **répond** : un robot sait qu'elle est là.
 

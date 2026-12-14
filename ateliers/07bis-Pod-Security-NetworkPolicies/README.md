@@ -213,10 +213,7 @@ la simulation affiche `Warning: existing pods in namespace "campus" violate…` 
 
 Pod Security se règle par **une étiquette sur le namespace**, de la forme `pod-security.kubernetes.io/<mode>=<profil>` :
 
-| Morceau | Valeurs | Ce qu'il dit |
-| :--- | :--- | :--- |
-| `<mode>` | `enforce`, `warn`, `audit` | **bloquer** les pods non conformes, **avertir** celui qui les crée, ou seulement les **noter** dans le journal d'audit |
-| `<profil>` | `privileged`, `baseline`, `restricted` | le niveau d'exigence : aucun, le minimum (pas de pod privilégié ni d'accès au nœud), le strict |
+Le `<mode>` dit quoi faire d'un pod non conforme : `enforce` (bloquer), `warn` (avertir), `audit` (noter au journal) ; le `<profil>` dit le niveau d'exigence : `privileged` (aucun), `baseline` (le minimum), `restricted` (le strict).
 
 Les pods **déjà lancés** ne sont pas arrêtés : la règle s'applique à la **création** d'un pod. D'où le `Warning`, qui liste les pods qui seraient refusés s'ils étaient recréés.
 

@@ -122,14 +122,7 @@ trivy image -q --scanners vuln --severity HIGH,CRITICAL atelier04/app:avant | gr
 
 ![Terminal lab : l'image de départ pèse 1,72 Go ; hadolint donne cinq remarques (DL3008, DL3009, DL3015, DL3042, DL3025) ; Trivy trouve 487 failles graves dans le système Debian et 1 dans les paquets Python](images/atelier04-04-mesure-depart.png)
 
-Comment lire ces trois sorties :
-
-| Sortie | Ce qu'elle dit |
-| :--- | :--- |
-| `DISK USAGE 1.72GB` | la place que l'image occupe sur le disque de `lab` (`CONTENT SIZE` : son contenu compressé, celui qui voyage vers un registre) |
-| `Dockerfile:11 DL3008 warning: Pin versions…` | une remarque hadolint : le **fichier et la ligne**, le **code de la règle** (`DL…`, à chercher dans sa documentation), le **niveau** (`error`, `warning`, `info`), puis le conseil |
-| `atelier04/app:avant (debian 13.8)` puis `Total: 487 (HIGH: 482, CRITICAL: 5)` | la première partie du rapport : le **système** de l'image (Debian), et ses failles graves |
-| `Python (python-pkg)` puis `Total: 1 (HIGH: 1, CRITICAL: 0)` | la seconde partie : les **bibliothèques Python** de l'application |
+`DISK USAGE` : la taille de l'image ; `Dockerfile:11 DL3008 warning…` : une remarque hadolint (ligne, code de règle, niveau, conseil) ; les deux `Total:` de Trivy : les failles graves du **système** (Debian), puis celles des **bibliothèques Python**.
 
 `grep -B2 "^Total"` garde chaque ligne qui commence par `Total`, avec les deux lignes au-dessus : le nom de sa partie. Presque toutes les failles viennent du système : une Debian complète, avec des centaines de paquets dont l'application ne se sert pas. Vos nombres peuvent différer : la base de Trivy change chaque jour.
 
