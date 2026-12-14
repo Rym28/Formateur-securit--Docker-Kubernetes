@@ -319,6 +319,7 @@ grep -c '???' manifests/netpol-03-base.yaml
 kubectl apply -f manifests/netpol-02-web.yaml -f manifests/netpol-03-base.yaml
 kubectl rollout restart deployment/campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
+sleep 15
 curl -s -i http://localhost/api/dashboard | head -1
 bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432

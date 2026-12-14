@@ -550,6 +550,9 @@ kubectl apply -f manifests/netpol-02-web.yaml -f manifests/netpol-03-base.yaml
 kubectl rollout restart deployment/campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 
+# Attend 15 secondes : les règles réseau reconnaissent le nouveau pod du backend
+sleep 15
+
 # Le Campus répond-il par l'Ingress ?
 curl -s -i http://localhost/api/dashboard | head -1
 
@@ -561,7 +564,7 @@ bash scripts/tester.sh pirate campus-postgres 5432
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`0`, quatre règles `created` (`frontend`, `backend-entree`, `backend-sortie`, `postgres`), `successfully rolled out`, puis `HTTP/1.1 200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
+`0`, quatre règles `created` (`frontend`, `backend-entree`, `backend-sortie`, `postgres`), `successfully rolled out`, puis `HTTP/1.1 200`, puis `fermé` deux fois. Un `502` malgré l'attente ? Les règles réseau n'ont pas encore reconnu le nouveau pod du backend : attendez 10 secondes et relancez le `curl`.
 
 </div>
 
