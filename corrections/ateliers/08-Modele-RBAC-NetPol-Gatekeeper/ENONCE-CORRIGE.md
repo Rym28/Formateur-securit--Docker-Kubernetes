@@ -88,6 +88,8 @@ des lignes `==` pour chaque étape, des `✔`, puis `Cluster partagé prêt. Auc
 
 **b) Objectif :** mesurer le point de départ avec le script de vérification.
 
+Le cluster est créé, mais sans aucun droit. Avant de concevoir le modèle, on mesure ce point de départ.
+
 **Terminal `lab`**
 
 ```bash
@@ -284,6 +286,8 @@ la simulation affiche les mêmes lignes que l'application réelle, suivies de `(
 
 **b) Objectif :** appliquer les flux réseau : en recette, en production, puis pour la supervision.
 
+Les comptes ont leurs droits. Il reste à cloisonner le réseau, namespace par namespace.
+
 **Terminal `lab`**
 
 ```bash
@@ -306,6 +310,8 @@ une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes 
 
 **c) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte (`--as`).
 
+Droits et flux sont en place. Avant le contrôle complet, vérifions à la main trois interdictions, en nous faisant passer pour chaque compte.
+
 **Terminal `lab`**
 
 ```bash
@@ -327,6 +333,8 @@ kubectl auth can-i patch deployments -n campus-prod --as=system:serviceaccount:c
 </div>
 
 **d) Objectif :** mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
+
+Trois `no` : le modèle tient sur ces trois cas. Le script de vérification les reprend tous, avec les flux réseau et les profils.
 
 **Terminal `lab`**
 
@@ -489,6 +497,8 @@ Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et r
 
 **c) Objectif :** tester la règle sur trois images, en simulation (`--dry-run=server`) : rien n'est créé.
 
+La règle est installée et bloquante. On l'essaie sur trois images, sans rien créer.
+
 **Terminal `lab`**
 
 ```bash
@@ -622,6 +632,8 @@ kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 
 **b) Objectif :** lire, après un passage de l'audit, le nombre d'objets en faute.
 
+La contrainte est en `dryrun` : elle ne bloque rien, mais l'audit de Gatekeeper compte les objets en faute. Il passe toutes les 30 secondes : on attend un passage, puis on lit son bilan.
+
 **Terminal `lab`**
 
 ```bash
@@ -642,6 +654,8 @@ Les colonnes : `NAME` (la contrainte), `ENFORCEMENT-ACTION` (son mode : ici `dry
 </div>
 
 **c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
+
+Vous savez combien d'objets sont en faute. Étape suivante, avant de bloquer : prévenir les équipes, sans encore refuser.
 
 **Terminal `lab`**
 
@@ -677,6 +691,8 @@ des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (serve
 </div>
 
 **d) Objectif :** désinstaller Gatekeeper, qui gênerait les ateliers suivants.
+
+Gatekeeper gênerait les ateliers suivants. On le retire complètement : règles, outil, types d'objets et namespace.
 
 **Terminal `lab`**
 

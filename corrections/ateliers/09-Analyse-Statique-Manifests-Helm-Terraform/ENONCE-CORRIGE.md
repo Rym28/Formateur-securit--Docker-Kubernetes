@@ -130,6 +130,8 @@ Trois façons de dire la même chose : une note, des règles réussies ou échou
 
 **b) Objectif :** vérifier qu'un manifest durci obtient une meilleure note.
 
+Le Campus de départ obtient la note `0`. Comparons avec la version durcie du backend.
+
 **Terminal `lab`**
 
 ```bash
@@ -148,6 +150,8 @@ kubesec scan manifests/campus-backend-durci.yaml | jq -c '.[] | {object, score}'
 </div>
 
 **c) Objectif :** transformer un scan en **barrière** : seul son code de retour compte (`0` = le pipeline passe, autre chose = il s'arrête). Le rapport est jeté (`> /dev/null`).
+
+kubesec donne une note, Checkov une liste. Mais un pipeline ne lit ni l'une ni l'autre : il lui faut un oui ou un non.
 
 **Terminal `lab`**
 
@@ -224,6 +228,8 @@ trivy config -q --severity HIGH,CRITICAL rendu.yaml | grep "^Failures"
 
 **b) Objectif :** prouver que « aucune alerte » ne veut pas dire « aucun problème » : chercher un secret avec Trivy, puis à la main.
 
+Trivy ne cherche ici que des erreurs de configuration. Mais un chart contient aussi des valeurs : un mot de passe a-t-il pu s'y glisser ?
+
 **Terminal `lab`**
 
 ```bash
@@ -278,6 +284,8 @@ Chaque ligne de la liste se lit ainsi : `AWS-0086 (HIGH): Public access block do
 </div>
 
 **b) Objectif :** comparer avec la version corrigée, puis la faire passer par la barrière.
+
+Trivy confirme ce que la lecture avait repéré. Une version corrigée vous attend : voyons ce qui change, puis si elle passe la barrière.
 
 **Terminal `lab`**
 
@@ -335,6 +343,8 @@ SonarQube tourne sur l'**usine partagée** de la session, comme un serveur d'ent
 
 **b) Objectif :** envoyer le dossier (manifests, chart, Terraform) à SonarQube, sans jamais afficher le jeton.
 
+Vous avez votre jeton. Il ouvre votre compte SonarQube : il ne doit apparaître ni à l'écran, ni dans l'historique du terminal.
+
 **Terminal `lab`**
 
 ```bash
@@ -368,6 +378,8 @@ Ce que fait `analyse-sonar.sh` :
 </div>
 
 **c) Objectif :** comparer, dans le navigateur, ce que SonarQube a trouvé avec Checkov et Trivy.
+
+L'analyse est terminée. Ouvrez l'adresse affichée : on compare ce que SonarQube a vu avec ce que Checkov et Trivy avaient trouvé.
 
 **Navigateur (PC)**
 
@@ -424,6 +436,8 @@ Jusqu'ici, vous avez lancé ces scans **à la main**. À l'Atelier 05, votre pip
     ![Réglages Pipelines du dépôt campus-iac : Enable Pipelines activé](images/atelier09-02-pipelines-active.png)
 
 **b) Objectif :** vérifier que la clé SSH de l'Atelier 05 ouvre bien Bitbucket.
+
+Le dépôt Bitbucket est prêt. Pour y pousser depuis `lab`, Bitbucket doit reconnaître votre clé SSH.
 
 **Terminal `lab`**
 
@@ -563,6 +577,8 @@ git commit -m "Analyse statique : manifests et Terraform"
 
 **d) Objectif :** pousser le dépôt : le pipeline démarre seul. Remplacez `<espace>` par le nom de votre workspace.
 
+Le dossier est prêt et le pipeline complété. Bitbucket lance le pipeline à chaque push : il suffit de pousser.
+
 **Terminal `lab`**
 
 ```bash
@@ -601,6 +617,8 @@ Comme à l'Atelier 05, on lit la page de haut en bas :
 ### Étape 3 : Corriger : le pipeline est vert
 
 **e) Objectif :** corriger le Terraform (version de l'exercice 3), pousser, et voir le pipeline passer au vert.
+
+Le pipeline #1 est rouge : la barrière a arrêté le Terraform d'origine, c'est voulu. Comme pour un vrai correctif, on corrige, puis on repousse.
 
 **Terminal `lab`**
 

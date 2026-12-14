@@ -95,6 +95,8 @@ des lignes `==` pour chaque étape, des `✔`, puis `Cluster partagé prêt. Auc
 
 **b) Objectif :** mesurer le point de départ avec le script de vérification.
 
+Le cluster est créé, mais sans aucun droit. Avant de concevoir le modèle, on mesure ce point de départ.
+
 **Terminal `lab`**
 
 ```bash
@@ -291,6 +293,8 @@ la simulation affiche les mêmes lignes que l'application réelle, suivies de `(
 
 **b) Objectif :** appliquer les flux réseau : en recette, en production, puis pour la supervision.
 
+Les comptes ont leurs droits. Il reste à cloisonner le réseau, namespace par namespace.
+
 **Terminal `lab`**
 
 ```bash
@@ -312,6 +316,8 @@ une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes 
 </div>
 
 **c) Objectif :** prouver trois interdictions du modèle, en se faisant passer pour chaque compte.
+
+Droits et flux sont en place. Avant le contrôle complet, vérifions à la main trois interdictions, en nous faisant passer pour chaque compte.
 
 **Mission :** prouvez trois interdictions de votre modèle, **en vous faisant passer pour chaque compte** (`--as`). Écrivez vous-même les trois commandes :
 
@@ -339,6 +345,8 @@ une série de lignes `networkpolicy.networking.k8s.io/… created` : les mêmes 
 </div>
 
 **d) Objectif :** mesurer le résultat avec les 14 contrôles : droits, flux réseau et profils.
+
+Trois `no` : le modèle tient sur ces trois cas. Le script de vérification les reprend tous, avec les flux réseau et les profils.
 
 **Prédire, puis vérifier :** **avant** de lancer les 14 contrôles, prédisez votre score, et lequel risque d'échouer. Puis mesurez : droits, flux réseau et profils.
 
@@ -478,6 +486,8 @@ Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et r
 
 **c) Objectif :** tester la règle « tag obligatoire » sur trois images, en simulation.
 
+La règle est installée et bloquante. On l'essaie sur trois images, sans rien créer.
+
 **Prédire, puis vérifier :** la règle « tag obligatoire » est active. **Avant** de tester, prédisez pour chaque image : **acceptée** ou **refusée** ?
 
 | Image | Votre prédiction |
@@ -596,6 +606,8 @@ kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
 
 **b) Objectif :** lire, après un passage de l'audit, le nombre d'objets en faute.
 
+La contrainte est en `dryrun` : elle ne bloque rien, mais l'audit de Gatekeeper compte les objets en faute. Il passe toutes les 30 secondes : on attend un passage, puis on lit son bilan.
+
 **Prédire, puis vérifier :** la règle « ressources obligatoires » est en `dryrun`. **Avant** de lire l'audit, prédisez : le Campus de production a-t-il des objets en faute ? Combien, à peu près ? Puis lisez le nombre d'objets en faute, après un passage de l'audit.
 
 **Terminal `lab`**
@@ -618,6 +630,8 @@ Les colonnes : `NAME` (la contrainte), `ENFORCEMENT-ACTION` (son mode : ici `dry
 </div>
 
 **c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
+
+Vous savez combien d'objets sont en faute. Étape suivante, avant de bloquer : prévenir les équipes, sans encore refuser.
 
 **Prédire, puis vérifier :** vous passez la règle en `warn`. **Avant** de tester un pod sans `requests` ni `limits`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
 
@@ -655,6 +669,8 @@ des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (serve
 </div>
 
 **d) Objectif :** désinstaller Gatekeeper, qui gênerait les ateliers suivants.
+
+Gatekeeper gênerait les ateliers suivants. On le retire complètement : règles, outil, types d'objets et namespace.
 
 **Terminal `lab`**
 

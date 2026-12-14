@@ -81,6 +81,8 @@ ls
 
 **b) Objectif :** installer Loki (le stockage) et Promtail (la collecte des journaux des pods **et** du fichier d'audit).
 
+Le Campus tourne. Il reste à installer de quoi garder les journaux hors du nœud : Loki et Promtail.
+
 **Terminal `lab`**
 
 ```bash
@@ -192,6 +194,8 @@ cat audit/20-audit.yaml
 
 **b) Objectif :** installer la politique et son activation, la politique lisible par root seulement (`600`).
 
+La politique est écrite, mais pas encore à sa place : k3s la lit dans un dossier système.
+
 **Terminal `lab`**
 
 ```bash
@@ -208,6 +212,8 @@ sudo install -m 644 audit/20-audit.yaml /etc/rancher/k3s/config.yaml.d/20-audit.
 k3s lit `config.yaml`, **puis** tous les fichiers de `config.yaml.d/`. Le `+` de `kube-apiserver-arg+` **ajoute** ces arguments sans remplacer les autres (le chiffrement des Secrets de l'Atelier 06 est conservé).
 
 **c) Objectif :** activer l'audit (redémarrage de k3s) et vérifier que le journal se remplit.
+
+Les fichiers sont en place, mais k3s ne les lit qu'au démarrage : il faut le redémarrer.
 
 **Terminal `lab`**
 
@@ -262,6 +268,8 @@ bash scripts/lire-secrets-depuis-pod.sh
 
 **b) Objectif :** jouer l'attaque : avec un accès administrateur volé, ouvrir une porte dérobée, lire les Secrets, puis la refermer pour effacer sa trace.
 
+Le pod n'a aucun droit. L'attaquant change donc de tactique : avec un accès administrateur volé, il s'en donne.
+
 **Terminal `lab`**
 
 ```bash
@@ -285,6 +293,8 @@ le second essai affiche le début de la liste des Secrets (`SecretList`).
 ![Terminal lab : le pod est refusé (403), puis lit la liste des secrets une fois le binding porte-derobee créé](images/atelier10-01-porte-derobee-secrets.png)
 
 **c) Objectif :** reconstituer l'attaque dans le journal d'audit (le script `scripts/enquete-audit.sh` affiche une ligne courte par action).
+
+L'attaque a réussi, et la porte dérobée a disparu : `kubectl get` ne montre plus rien. Le journal d'audit, lui, a tout noté.
 
 **Terminal `lab`**
 
@@ -313,6 +323,8 @@ Heures en UTC. Le binding a disparu du cluster, **pas** du journal.
 ![Terminal lab : le journal d'audit montre qui a listé les secrets (403 puis 200) et qui a créé puis supprimé le binding](images/atelier10-02-enquete-audit.png)
 
 **d) Objectif :** utiliser la troisième source, après l'audit et les journaux des pods : les **événements** du cluster (Pod créé, image tirée, échec, redémarrage), puis seulement les alertes.
+
+L'audit dit qui a fait quoi sur l'API. Les événements du cluster racontent, eux, ce qui est arrivé aux pods.
 
 **Terminal `lab`**
 
@@ -369,6 +381,8 @@ kubectl -n campus delete pod generateur
 
 **b) Objectif :** ouvrir l'accès à Loki pour `lab` seulement (`127.0.0.1`).
 
+Le pod est supprimé : `kubectl logs` ne peut plus rien en montrer. Promtail a pourtant déjà envoyé ses journaux à Loki ; il faut un accès pour l'interroger.
+
 **Terminal `lab`**
 
 ```bash
@@ -390,6 +404,8 @@ kubectl -n monitoring wait --for=condition=Ready pod -l app.kubernetes.io/name=p
 </div>
 
 **c) Objectif :** retrouver dans Loki ce qui a disparu du cluster (le script `scripts/requete-loki.sh` envoie une requête LogQL et affiche 5 lignes de la dernière heure).
+
+Loki est joignable. On lui demande ce que le cluster a oublié : les journaux du pod supprimé, et les traces de la porte dérobée.
 
 **Terminal `lab`**
 
@@ -423,6 +439,8 @@ des lignes `EVENEMENT 1 : tentative d acces suspecte…`, `EVENEMENT 2`…, puis
 | `\|= "suspecte"` | garde les lignes qui contiennent ce texte |
 
 **d) Objectif :** vérifier ce qu'il reste quand l'attaquant, root sur la machine, vide le journal d'audit local.
+
+Loki garde une copie hors du nœud. C'est justement ce qui compte quand l'attaquant, root sur la machine, efface le fichier local.
 
 **Terminal `lab`**
 

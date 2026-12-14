@@ -121,6 +121,8 @@ kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
 
 **b) Objectif :** prouver qu'avec ce pod, on sort du conteneur.
 
+Le pod tourne, et personne n'a rien vérifié. Voyons ce qu'un attaquant ferait de ces trois réglages.
+
 **Mission :** prouvez qu'avec ce pod, vous êtes sorti du conteneur. Il vous faut **trois preuves** : le nom de la machine, votre utilisateur **sur le nœud**, et la présence de la clé d'administration du cluster sur son disque.
 
 La première commande est donnée : elle entre dans le processus 1 du **nœud** (`nsenter`) et y lance `hostname`. Écrivez les deux autres.
@@ -360,6 +362,8 @@ kubectl rollout status deployment/campus-postgres -n campus --timeout=120s
 
 **b) Objectif :** déployer le backend durci, et prouver qu'il ne tourne pas en root, qu'il ne peut pas écrire, et que le Campus répond.
 
+La base et le frontend sont passés sans `Warning`. Reste le backend : on le déploie, puis on vérifie qu'il a bien perdu ses privilèges sans cesser de fonctionner.
+
 **Terminal `lab`**
 
 ```bash
@@ -413,6 +417,8 @@ kubectl run test-nu -n campus --image=busybox:1.37 -- sleep 60
 </div>
 
 **d) Objectif :** comprendre un piège : un Deployment non conforme est accepté, mais aucun de ses pods ne démarre.
+
+Le namespace refuse maintenant un pod nu. Mais en production, on crée rarement un pod : on crée un Deployment. Que se passe-t-il alors ?
 
 **Terminal `lab`**
 
@@ -482,6 +488,8 @@ kubectl wait --for=condition=Ready pod/intrus -n pirate --timeout=60s
 </div>
 
 **b) Objectif :** mesurer si chaque intrus joint la base.
+
+Les deux intrus sont en place. Avant de poser la moindre règle réseau, mesurons ce qu'ils peuvent atteindre.
 
 **Prédire, puis vérifier :** les deux intrus joignent-ils la base ? L'intrus de `pirate` est dans **un autre namespace** : cela change-t-il quelque chose ? Écrivez vos deux prédictions, puis mesurez. Le script `tester.sh` affiche `OUVERT` ou `fermé` ; vous le relancerez à chaque étape.
 
@@ -648,6 +656,8 @@ pour le premier fichier, deux règles `created` : `frontend` et `backend-entree`
 </details>
 
 **e) Objectif :** passer les tests d'acceptation. Votre cloisonnement est **accepté** si les trois tests passent (le backend redémarre d'abord, pour des connexions neuves) :
+
+Les trois flux du Campus sont rouverts. Reste à prouver que le Campus fonctionne, et que les intrus, eux, restent dehors.
 
 | N° | Exigence | Ce qui est attendu |
 | :---: | :--- | :--- |
