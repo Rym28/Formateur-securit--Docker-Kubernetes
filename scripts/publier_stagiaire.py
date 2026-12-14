@@ -3,8 +3,8 @@
 
 Usage : python scripts/publier_stagiaire.py <chemin du clone stagiaire>
 
-Publiés aujourd'hui : le jour 1, soit 00, 01, 02, 03, 04bis (publié sous le nom 04) et 05,
-puis le jour 2, soit 06, 07, 08, 09 et 10 (versions guidées), plus ateliers/commun.
+Publiés aujourd'hui : le jour 1, soit 00, 01, 02, 03, 04 et 05, puis le jour 2, soit 06, 07, 08,
+09 et 10 (versions guidées, aucune version bis), plus ateliers/commun.
 Le dossier corrections/ n'est jamais copié.
 
 Le script remplace ateliers/ du dépôt stagiaire, vide les miroirs docs/ateliers/ (pages, images,
@@ -26,7 +26,7 @@ PUBLIES = {
     "01-Rappels-Docker": "01-Rappels-Docker",
     "02-Rappels-Kubernetes-k3s": "02-Rappels-Kubernetes-k3s",
     "03-Analyser-Risques-Architecture": "03-Analyser-Risques-Architecture",
-    "04bis-Durcir-Image-Execution-Docker": "04-Durcir-Image-Execution-Docker",
+    "04-Durcir-Image-Execution-Docker": "04-Durcir-Image-Execution-Docker",
     "05-Registre-Prive-Politique-Analyse": "05-Registre-Prive-Politique-Analyse",
     "06-Acces-Cluster-API-RBAC-Secrets": "06-Acces-Cluster-API-RBAC-Secrets",
     "07-Pod-Security-NetworkPolicies": "07-Pod-Security-NetworkPolicies",
@@ -35,40 +35,6 @@ PUBLIES = {
     "10-Journaux-Audit-Loki": "10-Journaux-Audit-Loki",
     "commun": "commun",
 }
-
-# 04bis publié seul, sous le nom 04 : plus de « bis », plus de renvoi vers la version guidée
-BIS_EN_04 = [
-    ("# Atelier 04bis : Durcir le Dockerfile et l'exécution d'un conteneur Docker (version mission)",
-     "# Atelier 04 : Durcir le Dockerfile et l'exécution d'un conteneur Docker"),
-    ("""<div class="admonition info" markdown>
-<p class="admonition-title"><strong>Version « mission » de l'Atelier 04</strong></p>
-
-Même application, mêmes objectifs que l'Atelier 04, mais **vous trouvez vous-même** les commandes clés : une enquête, une mission validée par des tests, des prédictions. Faites **l'une ou l'autre** version, selon le choix du formateur.
-
-</div>
-
-""", ""),
-    ("04bis-Durcir-Image-Execution-Docker", "04-Durcir-Image-Execution-Docker"),
-]
-
-
-def renommer_bis(dossier: Path) -> None:
-    for f in dossier.rglob("*"):
-        if f.is_file() and f.suffix in {".md", ".sh", ".yaml", ".yml", ".txt", ""}:
-            try:
-                texte = f.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                continue
-            nouveau = texte
-            for ancien, remplacement in BIS_EN_04:
-                if f.name == "README.md" and ancien.startswith(("#", "<div")):
-                    assert nouveau.count(ancien) == 1, f"introuvable dans {f} : {ancien[:60]}"
-                nouveau = nouveau.replace(ancien, remplacement)
-            if nouveau != texte:
-                f.write_text(nouveau, encoding="utf-8", newline="\n")
-    reste = [str(f) for f in dossier.rglob("*") if f.is_file() and f.suffix in {".md", ".sh"} and "04bis" in f.read_text(encoding="utf-8")]
-    assert not reste, f"« 04bis » reste dans : {reste}"
-
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -82,7 +48,8 @@ def main() -> int:
     shutil.rmtree(ateliers, ignore_errors=True)
     for src, dst in PUBLIES.items():
         shutil.copytree(SOURCE / src, ateliers / dst)
-    renommer_bis(ateliers / "04-Durcir-Image-Execution-Docker")
+    reste = [str(f) for f in ateliers.rglob("*") if f.is_file() and f.suffix in {".md", ".sh"} and "bis-" in f.read_text(encoding="utf-8")]
+    assert not reste, f"renvoi vers une version bis dans : {reste}"
 
     docs = cible / "docs" / "ateliers"
     for page in docs.glob("*.md"):
