@@ -49,6 +49,23 @@ cat scripts/voler-jeton.sh
 bash scripts/voler-jeton.sh
 ```
 
+**Résumé**
+
+| Morceau de `voler-jeton.sh` | Ce qu'il fait |
+| :--- | :--- |
+| `kubectl exec -n campus deploy/campus-backend -- sh -c '…'` | lance les commandes **dans** le pod backend : on joue l'attaquant qui y est entré |
+| `SA=/var/run/secrets/kubernetes.io/serviceaccount` | le dossier monté d'office par Kubernetes : `token` (le jeton du pod), `ca.crt` (le certificat du cluster), `namespace` |
+| `curl --cacert $SA/ca.crt -H "Authorization: Bearer $(cat $SA/token)" https://kubernetes.default.svc/api/v1/namespaces/kube-system/secrets` | appelle l'API comme le ferait le pod : `--cacert` vérifie que c'est bien le cluster, le jeton dit **qui** appelle, l'URL demande la liste des Secrets de `kube-system` |
+| `jq -r '.message // .items[].metadata.name'` (exécuté sur `lab`) | affiche le message de refus s'il y en a un, sinon le nom de chaque Secret obtenu |
+
+| Réponse | Ce qu'elle veut dire |
+| :--- | :--- |
+| `secrets is forbidden: User "system:serviceaccount:campus:default" cannot list…` | **résultat attendu ici** : le jeton est valide (l'API sait que c'est le compte `default` de `campus`), mais le RBAC ne lui donne pas ce droit |
+| une liste de noms (`k3s-serving`, `…-node-password`…) | le compte a le droit de lire les Secrets du système : c'est ce que montre l'étape b), après le binding `cluster-admin` |
+| `Unauthorized` | le jeton est absent ou invalide |
+
+À retenir : le jeton monté n'est pas une faille **à lui seul**. Le risque vient des **droits** du compte, et du fait que tout attaquant entré dans le pod lit ce jeton. D'où les deux corrections de l'étape d) : aucun droit inutile (moindre privilège RBAC), et `automountServiceAccountToken: false` pour un pod qui n'appelle pas l'API. On vérifie ensuite avec `kubectl auth can-i … --as=system:serviceaccount:campus:…`.
+
 #### b) Comprendre l'effet d'un seul binding trop large : créer le binding « de dépannage », puis rejouer l'attaque.
 
 ```bash
