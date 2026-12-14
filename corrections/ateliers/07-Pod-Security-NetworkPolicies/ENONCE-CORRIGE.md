@@ -160,7 +160,11 @@ D'où vient `/noeud` ? Le manifest monte **le disque entier du nœud** (`hostPat
 **Terminal `lab`**
 
 ```bash
-# Simulation : affiche les pods actuels que « restricted » refuserait (rien n'est modifié) (`--overwrite` : remplace la valeur si l'étiquette existe déjà)
+# Simulation : « et si le namespace campus passait au niveau restricted ? »
+# `label ns campus` pose une étiquette sur le namespace campus ;
+# `--dry-run=server` : l'API fait le calcul mais n'enregistre rien ;
+# `--overwrite` : remplace la valeur si l'étiquette existe déjà.
+# Réponse : un Warning qui liste les pods actuels que « restricted » refuserait.
 kubectl label --dry-run=server --overwrite ns campus pod-security.kubernetes.io/enforce=restricted
 
 # À compléter : BLOQUE les pods qui ne respectent pas le profil de base (le premier profil du tableau)
