@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (84 min, version mission : plus longue que l'atelier 06)** : Étape 0 : 2 · Ex. 1 (rappel RBAC) : 4 · Ex. 2 : 10 · Ex. 3 : 23 · Ex. 4 : 15 · Ex. 5 : 20.
+**Timing (70 min, version mission : plus longue que l'atelier 06)** : Étape 0 : 2 · Ex. 1 (rappel RBAC) : 3 · Ex. 2 : 10 · Ex. 3 : 23 · Ex. 4 : 20.
 
 ## Version mission : réponses attendues aux parties nouvelles
 
@@ -14,16 +14,15 @@
 | 3 c) enquête | les deux commandes | `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default` puis `kubectl get clusterrolebindings -o wide \| grep -w cluster-admin` |
 | 3 d) | `kubectl set ___` | `serviceaccount` |
 | 3 e) | `kubectl ___ serviceaccount` | `patch` |
-| 4 b) mission | les quatre vérifications | `kubectl auth can-i list pods -n campus --as=…dev-lecteur` (yes), `get secrets` (no), `delete pods` (no), `list pods -n kube-system` (no) |
-| 5 c) prédiction | le mot de passe est-il lisible avant réécriture ? | **oui** : seuls les Secrets **écrits après** l'activation sont chiffrés |
+| 4 c) prédiction | le mot de passe est-il lisible avant réécriture ? | **oui** : seuls les Secrets **écrits après** l'activation sont chiffrés |
 
-> *À dire (prédiction 5 c) :* « Activer le chiffrement ne touche pas le passé : tant qu'on ne réécrit pas les Secrets, ils restent lisibles dans la base. »
+> *À dire (prédiction 4 c) :* « Activer le chiffrement ne touche pas le passé : tant qu'on ne réécrit pas les Secrets, ils restent lisibles dans la base. »
 
 ### Animer la version mission
 
 * Enquêtes (2 a, 3 c) : laisser chercher 3 minutes avant de signaler l'indice.
 * Mission (3 d-f) : un test qui échoue doit être relié à son exigence avant de corriger.
-* Prédictions (2 a, 3 b, 5 c) : les faire écrire **avant** de lancer, puis comparer à voix haute.
+* Prédictions (2 a, 3 b, 4 c) : les faire écrire **avant** de lancer, puis comparer à voix haute.
 
 ---
 
@@ -41,15 +40,7 @@ kubectl describe clusterrole view | grep -w secrets
 kubectl describe clusterrole cluster-admin
 ```
 
-#### b) Lire une liaison : à qui le cluster donne-t-il `cluster-admin` ?
-
-> **En bref :** la liaison `cluster-admin` donne le rôle du même nom au groupe `system:masters`.
-
-```bash
-kubectl get clusterrolebinding cluster-admin -o wide
-```
-
-#### c) Tester un droit sans tout relire, avec `kubectl auth can-i`.
+#### b) Tester un droit sans tout relire, avec `kubectl auth can-i`.
 
 > **En bref :** `yes` pour vous (groupe `system:masters`), `no` pour `campus:default` : sans liaison, tout est refusé.
 
@@ -59,7 +50,7 @@ kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:default
 ```
 
 Réponses :
-1. Un `Role` (les verbes `get` et `list` sur `pods`) et un `RoleBinding` qui le donne au compte, tous deux dans ce namespace. C'est ce que fait l'exercice 4.
+1. Un `Role` (les verbes `get` et `list` sur `pods`) et un `RoleBinding` qui le donne au compte, tous deux dans ce namespace. C'est ce que vous écrirez à l'Atelier 08, pour chaque équipe.
    > *À dire :* « Le rôle, c'est la liste des portes ; la liaison, c'est le trousseau qu'on remet à quelqu'un. Sans trousseau, personne n'ouvre rien. »
 2. Lire un Secret, c'est lire des mots de passe et des jetons. Kubernetes les exclut de `view` pour que « lecture seule » ne veuille pas dire « accès aux mots de passe ».
    > *À dire :* « Lecture seule ne veut pas dire inoffensif : un jeton lu, c'est un compte volé. »
@@ -192,90 +183,7 @@ Réponses :
 
 ---
 
-## Exercice 4 : Un accès en lecture seule pour un développeur
-
-### Corrigé étape par étape
-
-#### a) Donner à un développeur un accès en lecture seule : le compte `dev-lecteur`, son Role et la liaison.
-
-> **En bref :** Trois objets : le compte `dev-lecteur`, un `Role` qui ne permet que de lire (`get`, `list`, `watch`) dans `campus`, sans les Secrets, et le `RoleBinding` qui relie les deux.
-
-Fichier complet (`solutions/rbac-dev-lecteur.yaml`) :
-
-```yaml
-# Atelier 06 : accès en lecture seule au namespace campus, pour un développeur
----
-# 1. L'identité
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: dev-lecteur
-  namespace: campus
-automountServiceAccountToken: false
----
-# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: lecture-seule
-  namespace: campus
-rules:
-  - apiGroups: [""]                     # groupe « core »
-    resources: ["pods", "pods/log", "services", "configmaps", "events"]
-    verbs: ["get", "list", "watch"]
-  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
-    resources: ["deployments", "replicasets"]
-    verbs: ["get", "list", "watch"]
----
-# 3. La liaison : qui reçoit ces droits
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: dev-lecteur-lecture-seule
-  namespace: campus
-subjects:
-  - kind: ServiceAccount
-    name: dev-lecteur
-    namespace: campus
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: lecture-seule
-```
-
-Trous complétés : `kind: Role` ; `verbs: ["get", "list", "watch"]` ; `name: dev-lecteur` ; `name: lecture-seule`
-
-```bash
-grep -c '???' starter/rbac-dev-lecteur.yaml
-kubectl apply -f starter/rbac-dev-lecteur.yaml
-```
-
-#### b) Vérifier les droits du développeur sans se connecter avec son compte.
-
-> **En bref :** `can-i --as` vérifie sans se connecter : `yes` pour lister les pods de `campus`, `no` pour les Secrets, la suppression et `kube-system`.
-
-Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
-
-#### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
-
-> **En bref :** Avec un vrai jeton de `dev-lecteur`, valable deux heures : `get pods` passe, `get secrets` et `exec` sont refusés (`Forbidden`).
-
-```bash
-cat scripts/kubectl-dev.sh
-bash scripts/kubectl-dev.sh get pods -n campus
-bash scripts/kubectl-dev.sh get secrets -n campus
-bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
-```
-
-Résultat : `yes`, `no`, `no`, `no`.
-
-Réponses :
-1. Un jeton court limite la fenêtre d'usage s'il fuit ; le certificat admin vit un an sans révocation.
-   > *À dire :* « Un badge visiteur qui expire le soir : s'il est perdu, il ne sert plus le lendemain. »
-
----
-
-## Exercice 5 : Chiffrer les Secrets dans la base de k3s
+## Exercice 4 : Chiffrer les Secrets dans la base de k3s
 
 ### Corrigé étape par étape
 
@@ -328,7 +236,7 @@ Réponses :
 
 ## Pièges fréquents
 
-* `kind: ClusterRole` (le RoleBinding le refuse avec `kind: Role` dans `roleRef`) ; `verbs: get, list, watch` sans crochets (YAML le lit comme un texte : `cannot unmarshal string`).
+* `--as=` mal écrit (`serviceaccounts` au pluriel, espace en trop, namespace oublié) : `kubectl auth can-i` répond `no` **sans erreur**, car il teste un compte qui n'existe pas. Faire relire le nom complet `system:serviceaccount:campus:default`.
 
 ---
 
@@ -339,7 +247,6 @@ Réponses :
 | Symptôme | Cause | Action |
 | :--- | :--- | :--- |
 | `curl: not found` dans le backend | image différente | utiliser `wget` ou un pod outil |
-| `kubectl-dev.sh get secrets` réussit | kubeconfig admin chargé | vérifier `--kubeconfig=/dev/null` dans le script |
 | `kubectl replace` affiche `Conflict` sur `k3s-serving` | k3s a réécrit ce Secret entre-temps | sans gravité : il est déjà chiffré |
 | `activer-chiffrement.sh` ne rend pas la main | k3s ne redémarre pas | Ctrl+C, puis `sudo journalctl -u k3s -n 50` |
 | k3s ne redémarre pas | `config.yaml` mal écrit | `sudo journalctl -u k3s -n 50` |

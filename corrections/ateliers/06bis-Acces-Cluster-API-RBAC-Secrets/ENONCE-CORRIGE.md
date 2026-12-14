@@ -3,10 +3,9 @@
 > **Confidentiel formateur** : énoncé du stagiaire avec chaque trou `___` et chaque `???` remplis. Ne jamais publier. Fichiers complets dans `solutions/`.
 
 ### Objectifs Pédagogiques :
-* **Rappeler** RBAC : lire un rôle et une liaison, tester un droit avec `kubectl auth can-i`.
+* **Rappeler** RBAC : lire un rôle, tester un droit avec `kubectl auth can-i`.
 * **Vérifier** comment l'API server de k3s accueille un inconnu, et ce que vaut le kubeconfig d'administration.
 * **Exploiter**, puis **corriger**, le jeton d'un pod combiné à un binding `cluster-admin` oublié.
-* **Donner** un accès en lecture seule à un développeur, et le **prouver** avec `kubectl auth can-i`.
 * **Chiffrer** les Secrets dans la base de k3s, et le **prouver** en lisant la base.
 
 <div class="admonition info" markdown>
@@ -26,7 +25,7 @@ Mêmes objectifs que l'Atelier 06, mais **vous trouvez vous-même** les commande
 * Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
 * Répondez enfin aux questions.
-* L'exercice 5 **redémarre k3s** : les pods continuent de tourner, `kubectl` est indisponible une trentaine de secondes.
+* L'exercice 4 **redémarre k3s** : les pods continuent de tourner, `kubectl` est indisponible une trentaine de secondes.
 
 </div>
 
@@ -87,7 +86,7 @@ cd ~/atelier06
 
 </div>
 
-Cet exercice ne crée rien : il lit ce que k3s a déjà installé. Ces trois lectures serviront dans tout l'atelier.
+Cet exercice ne crée rien : il lit ce que k3s a déjà installé. Ces deux lectures serviront dans tout l'atelier.
 
 **a) Objectif :** lire un rôle : ce que permet `view`, le rôle « lecture seule » fourni par Kubernetes, puis `cluster-admin`.
 
@@ -128,35 +127,7 @@ PolicyRule:
 
 </div>
 
-**b) Objectif :** lire une liaison : à qui le cluster donne-t-il `cluster-admin` ?
-
-Un rôle ne donne rien tant qu'aucune liaison ne le relie à quelqu'un. Cherchons qui reçoit `cluster-admin`.
-
-**Terminal `lab`**
-
-```bash
-# La liaison cluster-admin (`-o wide` : ajoute les colonnes du « qui »)
-kubectl get clusterrolebinding cluster-admin -o wide
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-```text
-NAME            ROLE                        AGE   USERS   GROUPS           SERVICEACCOUNTS
-cluster-admin   ClusterRole/cluster-admin   …             system:masters
-```
-
-| Colonne | Ce qu'elle dit |
-| :--- | :--- |
-| `ROLE` | le *quoi* : le rôle donné |
-| `USERS`, `GROUPS`, `SERVICEACCOUNTS` | le *qui* : un utilisateur, un groupe, ou un compte de service (`namespace/nom`) |
-
-Tout membre du groupe `system:masters` a tous les droits. Vous verrez à l'exercice 2 b) que vous en faites partie.
-
-</div>
-
-**c) Objectif :** tester un droit sans tout relire, avec `kubectl auth can-i`.
+**b) Objectif :** tester un droit sans tout relire, avec `kubectl auth can-i`.
 
 k3s compte plus de 80 rôles et liaisons : les lire un par un serait trop long. `kubectl auth can-i` pose directement la question à l'API.
 
@@ -174,7 +145,7 @@ kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:default
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`yes`, puis `no`. Vous avez tous les droits (groupe `system:masters`). Le compte `default` n'en a aucun : aucune liaison ne le cite, donc tout lui est refusé. Retenez ce `no` : à l'exercice 3, une seule liaison va le changer.
+`yes`, puis `no`. Vous avez tous les droits : votre groupe, `system:masters`, reçoit le rôle `cluster-admin` (exercice 2 b). Le compte `default` n'en a aucun : aucune liaison ne le cite, donc tout lui est refusé. Retenez ce `no` : à l'exercice 3, une seule liaison va le changer.
 
 </div>
 
@@ -627,195 +598,7 @@ curl -s -i localhost:30080/api/dashboard | head -1
 
 ---
 
-## Exercice 4 : Un accès en lecture seule pour un développeur
-
-<div class="admonition abstract" markdown>
-<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
-
-* RBAC = **qui** (compte) + **quoi** (Role : ressources et verbes) + **où** (namespace), reliés par un **RoleBinding**.
-* `kubectl auth can-i --as` vérifie un droit sans se connecter avec le compte.
-
-</div>
-
-**a) Objectif :** donner à un développeur un accès en lecture seule : le compte `dev-lecteur`, son Role et la liaison.
-
-**1. Ouvrir le fichier**
-
-**Terminal `lab`**
-
-```bash
-# Ouvre le fichier dans l'éditeur micro
-micro starter/rbac-dev-lecteur.yaml
-```
-
-**2. Compléter le fichier**
-
-**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
-
-| Ligne | Remplacez `???` par |
-| :--- | :--- |
-| `kind: ???` (partie 2) | un ensemble de droits valable dans **un seul namespace**, pas dans tout le cluster |
-| `verbs: ???` (première règle) | les **trois** verbes de lecture, entre crochets (la seconde règle vous montre l'écriture) |
-| `name: ???` (sous `subjects`) | le compte qui reçoit les droits : celui créé en partie 1 |
-| `name: ???` (sous `roleRef`) | les droits donnés : le nom du Role de la partie 2 |
-
-<details class="tip" markdown>
-<summary><strong>Indice : le squelette du fichier</strong></summary>
-
-```yaml
-# Atelier 06 : accès en lecture seule au namespace campus, pour un développeur
----
-# 1. L'identité
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: dev-lecteur
-  namespace: campus
-automountServiceAccountToken: false
----
-# 2. Les droits : lire, et seulement dans campus (Role, pas ClusterRole). Pas de Secrets.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: lecture-seule
-  namespace: campus
-rules:
-  - apiGroups: [""]                     # groupe « core »
-    resources: ["pods", "pods/log", "services", "configmaps", "events"]
-    verbs: ["get", "list", "watch"]
-  - apiGroups: ["apps"]                 # Deployments et ReplicaSets
-    resources: ["deployments", "replicasets"]
-    verbs: ["get", "list", "watch"]
----
-# 3. La liaison : qui reçoit ces droits
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: dev-lecteur-lecture-seule
-  namespace: campus
-subjects:
-  - kind: ServiceAccount
-    name: dev-lecteur
-    namespace: campus
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: lecture-seule
-```
-
-</details>
-
-**3. Appliquer et vérifier**
-
-**Terminal `lab`**
-
-```bash
-# Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
-grep -c '???' starter/rbac-dev-lecteur.yaml
-
-# Crée les trois objets
-kubectl apply -f starter/rbac-dev-lecteur.yaml
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`0`, puis trois lignes qui finissent par `created` : le compte `dev-lecteur`, le rôle `lecture-seule` et la liaison `dev-lecteur-lecture-seule`. Une erreur à la place : relisez l'indentation du fichier, et vos trois valeurs.
-
-</div>
-
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* RBAC = **qui** (`subjects`) + **quoi** (le Role : ressources et verbes) + **où** (le namespace), reliés par le RoleBinding.
-* Deux sortes de Role : l'un vaut pour un namespace, l'autre (préfixé *Cluster*) pour tout le cluster. Pour un développeur, le plus petit.
-* Lire, c'est trois verbes : `get` (un objet), `list` (tous), `watch` (suivre les changements).
-
-</details>
-
-**b) Objectif :** vérifier les droits du développeur sans se connecter avec son compte.
-
-Le développeur a ses droits. Avant de lui confier l'accès, on vérifie qu'il a exactement ceux-là : ni plus, ni moins.
-
-**Mission :** prouvez, **sans vous connecter avec son compte**, que le développeur `dev-lecteur` a exactement les droits voulus. Écrivez vous-même les **quatre** vérifications :
-
-| N° | Question | Réponse attendue |
-| :---: | :--- | :--- |
-| 1 | Peut-il **lister** les pods de `campus` ? | `yes` |
-| 2 | Peut-il **lire** les Secrets de `campus` ? | `no` |
-| 3 | Peut-il **supprimer** des pods de `campus` ? | `no` |
-| 4 | Peut-il lister les pods de **`kube-system`** ? | `no` |
-
-**Terminal `lab`** : une commande par question.
-
-<details class="tip" markdown>
-<summary><strong>Indice</strong></summary>
-
-* Le modèle : `kubectl auth can-i <verbe> <ressource> -n <namespace> --as=system:serviceaccount:campus:dev-lecteur`.
-* Les verbes : `list`, `get`, `delete`.
-
-</details>
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`yes`, `no`, `no`, `no`.
-
-</div>
-
-**c) Objectif :** jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
-
-`can-i` répond à la place du développeur. Allons plus loin : jouez-le vraiment, avec son propre jeton, sans votre kubeconfig d'administration.
-
-**Terminal `lab`**
-
-```bash
-# Affiche le script (il est commenté)
-cat scripts/kubectl-dev.sh
-
-# Le développeur liste les pods de campus
-bash scripts/kubectl-dev.sh get pods -n campus
-
-# Il tente de lire les Secrets
-bash scripts/kubectl-dev.sh get secrets -n campus
-
-# Il tente d'entrer dans le pod du backend
-bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
-```
-
-Ce que fait `kubectl-dev.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| 1. Jeton | `kubectl create token dev-lecteur -n campus --duration=2h` | un jeton court, pour le seul compte du développeur |
-| 2. Adresse et certificat | lit l'adresse de l'API et son certificat d'autorité dans votre kubeconfig | kubectl doit savoir où est l'API, et pouvoir lui faire confiance |
-| 3. Appel | `kubectl --kubeconfig=/dev/null --token=…`, avec les arguments que vous donnez | votre kubeconfig d'administrateur est ignoré : seuls les droits du développeur comptent |
-
-<details class="success" markdown>
-<summary><strong>Résultat attendu</strong></summary>
-
-```text
-NAME                  READY   STATUS    …
-campus-backend-…      1/1     Running   …
-Error from server (Forbidden): secrets is forbidden: User "system:serviceaccount:campus:dev-lecteur" cannot list resource "secrets" …
-Error from server (Forbidden): … cannot create resource "pods/exec" …
-```
-
-</details>
-
-![Terminal lab : dev-lecteur peut lister les pods du Campus, mais pas lire les secrets, supprimer ni sortir du namespace](images/atelier06-02-role-dev-lecteur.png)
-
-<div class="admonition question" markdown>
-<p class="admonition-title"><strong>À vous de répondre</strong></p>
-
-1. Pourquoi ce jeton expire-t-il au bout de deux heures, alors que le certificat d'administration dure un an ?
-
-</div>
-
----
-
-## Exercice 5 : Chiffrer les Secrets dans la base de k3s
+## Exercice 4 : Chiffrer les Secrets dans la base de k3s
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -955,7 +738,7 @@ La valeur rendue par l'API est en **base64** : c'est un simple encodage, que `ba
 
 * L'API server **authentifie** (k3s refuse l'anonyme), **autorise** (RBAC), puis **admet**. Le kubeconfig d'administration est une clé root, non révocable.
 * Un pod n'a besoin d'un jeton que s'il parle à l'API : sinon, **compte dédié, sans jeton monté, sans droit**. Un binding `cluster-admin` se justifie ligne par ligne.
-* Un accès humain : **Role** limité au namespace, sans Secrets, jeton **court**.
+* Un accès humain : une identité par personne, un jeton **court** (`kubectl create token … --duration=2h`), jamais le kubeconfig d'administration. Écrire les rôles de chaque équipe, c'est l'Atelier 08.
 * `secrets-encryption: true`, puis **réécrire** les Secrets existants.
 
 L'Atelier 07 s'occupe de ce qui reste ouvert : ce qu'un pod peut faire sur son nœud, et qui il peut joindre sur le réseau.
@@ -967,7 +750,6 @@ L'Atelier 07 s'occupe de ce qui reste ouvert : ce qu'un pod peut faire sur son n
 - [ ] Vous savez lire un rôle, une liaison, et tester un droit avec `kubectl auth can-i`.
 - [ ] Vous avez lu les Secrets de `kube-system` avec le jeton du pod, puis l'avez rendu impossible.
 - [ ] Le backend tourne sous le compte `campus-backend`, sans jeton monté.
-- [ ] `dev-lecteur` lit les pods de `campus`, mais ni les Secrets, ni `kube-system`.
 - [ ] La base de k3s ne montre plus `campus_secure_password` en clair.
 
 ---
