@@ -108,11 +108,11 @@ Le pod tourne, et personne n'a rien vérifié. Voyons ce qu'un attaquant ferait 
 **Terminal `lab`**
 
 ```bash
-# Entre dans le processus 1 du NŒUD et affiche le nom de la machine (`nsenter -t 1 -m -u -i -n -p` : entre dans les espaces de noms du processus 1 du nœud (fichiers, nom, mémoire partagée, réseau, processus))
-kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- hostname
+# Entre dans le processus 1 du NŒUD et affiche le nom de la machine (`nsenter -t 1 -a` : entre dans **tous** les espaces de noms du processus 1 du nœud)
+kubectl exec -n campus evasion -- nsenter -t 1 -a -- hostname
 
 # Même chose, mais affiche l'utilisateur (`id -un` : le nom de l'utilisateur)
-kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un
+kubectl exec -n campus evasion -- nsenter -t 1 -a -- id -un
 
 # Compte la clé d'administration du cluster sur le disque du nœud (sans l'afficher)
 kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s/k3s.yaml
@@ -341,14 +341,14 @@ kubectl exec -n campus deploy/campus-backend -- id -u
 # Essaie d'écrire un fichier dans le code : refusé
 kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
 
-# Affiche le code HTTP du Campus (`-o /dev/null` : jette la page ; `-w '%{http_code}\n'` : n'affiche que le code de la réponse, 200 = OK)
-curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+# Le Campus répond-il ? (`-i` : affiche aussi l'en-tête de la réponse ; `head -1` : n'en garde que la 1re ligne, celle du code, 200 = OK)
+curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`10001`, puis `touch: /app/pirate: Read-only file system`, puis `200`.
+`10001`, puis `touch: /app/pirate: Read-only file system`, puis `HTTP/1.1 200`.
 
 </div>
 
@@ -499,13 +499,13 @@ sleep 5
 bash scripts/tester.sh pirate campus-postgres 5432
 
 # Affiche le code HTTP du Campus par l'Ingress (abandon après 10 secondes) (`-m` : abandonne après ce nombre de secondes)
-curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+curl -s -m 10 -i http://localhost/api/dashboard | head -1
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`fermé`, puis `000` ou `50x` : tout est coupé, Campus compris. `000` veut dire que `curl` n'a reçu **aucune** réponse dans les 10 secondes (`-m 10`) ; un code `50x` veut dire que Traefik a répondu, mais n'a pas pu joindre le Campus derrière lui.
+`fermé`, puis une ligne vide ou `HTTP/1.1 50x` : tout est coupé, Campus compris. Une ligne vide veut dire que `curl` n'a reçu **aucune** réponse dans les 10 secondes (`-m 10`) ; un code `50x` veut dire que Traefik a répondu, mais n'a pas pu joindre le Campus derrière lui.
 
 </div>
 
@@ -637,7 +637,7 @@ kubectl rollout restart deployment/campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 
 # Affiche le code HTTP du Campus par l'Ingress
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+curl -s -i http://localhost/api/dashboard | head -1
 
 # L'intrus de campus est bloqué
 bash scripts/tester.sh campus campus-postgres 5432
@@ -649,7 +649,7 @@ bash scripts/tester.sh pirate campus-postgres 5432
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
+`HTTP/1.1 200`, puis `fermé` deux fois. Un `502` juste après le redémarrage ? Les règles réseau mettent quelques secondes à reconnaître le nouveau Pod du backend : attendez 20 secondes et relancez le `curl`.
 
 </div>
 
@@ -687,7 +687,7 @@ L'Atelier 08 assemble RBAC et NetworkPolicies en un modèle d'entreprise, et ajo
 - [ ] Le pod `evasion` est refusé par PSA.
 - [ ] Le namespace `campus` est en `enforce=restricted` et le Campus répond.
 - [ ] Les deux intrus ne joignent plus la base.
-- [ ] Le Campus répond `200` par l'Ingress.
+- [ ] Le Campus répond `HTTP/1.1 200` par l'Ingress.
 
 ---
 

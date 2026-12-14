@@ -21,8 +21,8 @@ kubectl wait --for=condition=Ready pod/evasion -n campus --timeout=90s
 #### b) Prouver qu'avec ce pod, on sort du conteneur : entrer dans le nœud, voir qui l'on est, et trouver la clé d'administration du cluster.
 
 ```bash
-kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- hostname
-kubectl exec -n campus evasion -- nsenter -t 1 -m -u -i -n -p -- id -un
+kubectl exec -n campus evasion -- nsenter -t 1 -a -- hostname
+kubectl exec -n campus evasion -- nsenter -t 1 -a -- id -un
 kubectl exec -n campus evasion -- grep -c client-key-data /noeud/etc/rancher/k3s/k3s.yaml
 ```
 
@@ -156,7 +156,7 @@ kubectl apply -f manifests/backend-durci.yaml
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
 kubectl exec -n campus deploy/campus-backend -- id -u
 kubectl exec -n campus deploy/campus-backend -- touch /app/pirate
-curl -s -o /dev/null -w '%{http_code}\n' localhost:30080/api/dashboard
+curl -s -i localhost:30080/api/dashboard | head -1
 ```
 
 #### c) Verrouiller le namespace au profil strict, puis voir ce qui arrive à un pod ordinaire.
@@ -177,7 +177,7 @@ kubectl delete deployment test-deploy -n campus
 ```
 
 
-Résultat : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `200` ; `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…` ; `test-deploy 0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`.
+Résultat : `10001`, puis `touch: /app/pirate: Read-only file system`, puis `HTTP/1.1 200` ; `namespace/campus labeled`, puis `pods "test-nu" is forbidden: violates PodSecurity "restricted:latest"…` ; `test-deploy 0/1`, puis `FailedCreate … forbidden: violates PodSecurity "restricted:latest"…`.
 
 Réponses :
 1. Dans les événements (`FailedCreate`) et le statut du ReplicaSet, pas dans `kubectl apply`. Dans le pipeline : `kubectl rollout status --timeout` échoue, ou l'analyse statique (atelier 09) l'aurait vu avant.
@@ -214,7 +214,7 @@ cat manifests/netpol-01-socle.yaml
 kubectl apply -f manifests/netpol-01-socle.yaml
 sleep 5
 bash scripts/tester.sh pirate campus-postgres 5432
-curl -s -m 10 -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+curl -s -m 10 -i http://localhost/api/dashboard | head -1
 ```
 
 #### d) Rouvrir seulement les flux dont le Campus a besoin, un fichier à la fois.
@@ -276,13 +276,13 @@ kubectl apply -f manifests/netpol-03-base.yaml
 ```bash
 kubectl rollout restart deployment/campus-backend -n campus
 kubectl rollout status deployment/campus-backend -n campus --timeout=240s
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/dashboard
+curl -s -i http://localhost/api/dashboard | head -1
 bash scripts/tester.sh campus campus-postgres 5432
 bash scripts/tester.sh pirate campus-postgres 5432
 ```
 
 
-Résultat : `OUVERT` deux fois ; `fermé`, puis `000` ou `50x` : tout est coupé, Campus compris ; `200`, puis `fermé` deux fois.
+Résultat : `OUVERT` deux fois ; `fermé`, puis rien ou `HTTP/1.1 50x` : tout est coupé, Campus compris ; `HTTP/1.1 200`, puis `fermé` deux fois.
 
 Réponses :
 1. Une NetworkPolicy ne s'applique qu'aux pods qu'elle **sélectionne** : la sortie du backend et l'entrée de la base sont deux décisions sur deux pods ; en default-deny, il faut ouvrir les deux.
