@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (65 min)** : Étape 0 : 2 · Ex. 1 : 14 · Ex. 2 : 12 · Ex. 3 : 14 · Ex. 4 : 10 · Ex. 5 (pipeline de l'infrastructure) : 13.
+**Timing (50 min)** : Étape 0 : 2 · Ex. 1 : 10 · Ex. 2 : 6 · Ex. 3 : 8 · Ex. 4 : 10 · Ex. 5 (pipeline de l'infrastructure) : 14. Exercices 1 à 3 et commandes du pipeline testés sur lab le 2026-12-14 (valeurs identiques).
 
 ---
 
@@ -23,7 +23,6 @@ trivy config -q --severity HIGH,CRITICAL campus-depart.yaml | grep "^Failures"
 #### b) Vérifier qu'un manifest durci obtient une meilleure note.
 
 ```bash
-grep -B 4 -A 3 "allowPrivilegeEscalation" manifests/campus-backend-durci.yaml
 kubesec scan manifests/campus-backend-durci.yaml | jq -c '.[] | {object, score}' | grep Deployment
 ```
 
@@ -38,12 +37,10 @@ echo $?
 
 Trous complétés : `trivy config -q --severity HIGH,CRITICAL --exit-code 1 campus-depart.yaml > /dev/null`
 
-Résultat : `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`…, puis `"score":14` (le départ avait `0`) ; `1` pour le départ (refusé), puis `0` pour le backend durci (accepté).
+Résultat : `"score":14` (le départ avait `0`) ; `1` pour le départ (refusé), puis `0` pour le backend durci (accepté).
 
 Réponses :
-1. Pas grave en soi (tag versionné, registre maîtrisé) ; le digest rend le déploiement reproductible. Le pipeline de l'atelier 13 déploie par digest.
-   > *À dire :* « Un tag est une étiquette qu'on peut recoller ailleurs ; le digest est l'empreinte digitale de l'image. En production, on veut l'empreinte. »
-2. Trivy : seuils par gravité et `--exit-code` ; Checkov : règles choisies avec `--check` ; kubesec : note minimale.
+1. Trivy : seuils par gravité et `--exit-code` ; Checkov : règles choisies avec `--check` ; kubesec : note minimale.
    > *À dire :* « Le bon outil de barrière, c'est celui dont on règle le seuil et qui rend un code d'erreur clair. »
 
 ---
@@ -69,12 +66,12 @@ trivy fs -q --scanners secret ./campus-chart
 grep -n -i "password" ./campus-chart/values.yaml
 ```
 
-Résultat : `9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)` ; Trivy n'affiche **rien**, mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
+Résultat : `9` objets, puis `Failures: 9 (HIGH: 9, CRITICAL: 0)` ; Trivy ne trouve **aucun** secret (`Report Summary` vide, rempli de `-`), mais `grep` trouve `password: campus_secure_password`. Les scanners repèrent les clés au format connu (AWS, GitHub…), pas un mot de passe ordinaire.
 
 Réponses :
 1. Changer le mot de passe (il est compromis), le retirer du chart, puis éventuellement nettoyer l'historique Git.
    > *À dire :* « D'abord changer la serrure, ensuite effacer la copie de la clé. Dans cet ordre. »
-2. `--set database.credentials.password=$DB_PASSWORD` depuis une variable *Secured*, ou un Secret existant référencé par le chart.
+   Pour la suite : `--set database.credentials.password=$DB_PASSWORD` depuis une variable *Secured*, ou un Secret existant référencé par le chart.
    > *À dire :* « Le mot de passe arrive au dernier moment, depuis un coffre, et n'est jamais écrit dans Git. »
 
 ---
@@ -87,15 +84,13 @@ Réponses :
 
 ```bash
 less -N terraform/main.tf
-trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^Failures"
-trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^AWS"
+trivy config -q --severity HIGH,CRITICAL terraform/ | grep "^Failures\|^AWS"
 ```
 
 #### b) Comparer avec la version corrigée, puis la faire passer par la barrière.
 
 ```bash
 diff terraform/main.tf terraform-corrige/main.tf
-cat terraform-corrige/complements.tf
 trivy config -q --severity HIGH,CRITICAL --exit-code 1 terraform-corrige/ > /dev/null
 echo $?
 ```
@@ -103,9 +98,7 @@ echo $?
 Résultat : `Failures: 10 (HIGH: 9, CRITICAL: 1)`, puis la liste des règles, dont `AWS-0104` (sortie vers Internet) ; `0` : la version corrigée passe la barrière.
 
 Réponses :
-1. Fichier d'origine : 22/6443/10250 ouverts à Internet, disque non chiffré, sauvegardes publiques. Chez eux : vérifier pare-feu, chiffrement des volumes, droits sur les sauvegardes.
-   > *À dire :* « Ce Terraform reproduit trois erreurs classiques. La vraie question : sont-elles chez vous, même sans Terraform ? »
-2. Ils masquent tout le dépôt ou tous les contrôles, y compris les **prochains** problèmes, sans raison écrite à l'endroit concerné.
+1. Ils masquent tout le dépôt ou tous les contrôles, y compris les **prochains** problèmes, sans raison écrite à l'endroit concerné.
    > *À dire :* « Une exception doit viser une règle, à un endroit, avec une raison et une date. Sinon, c'est éteindre l'alarme de toute la maison. »
 
 ---
@@ -123,7 +116,6 @@ Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énonc
 ```bash
 read -rs SONAR_TOKEN
 export SONAR_TOKEN
-cat analyse-sonar.sh
 bash analyse-sonar.sh <prenom>
 ```
 
@@ -131,12 +123,12 @@ bash analyse-sonar.sh <prenom>
 
 Rien à compléter : l'étape se fait dans le navigateur ou se lit dans l'énoncé.
 
-Résultat : `ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse de votre tableau de bord.
+Résultat : `ANALYSIS SUCCESSFUL`, puis `EXECUTION SUCCESS` et l'adresse de votre tableau de bord ; dans SonarQube, encore 3 problèmes sur `terraform-corrige/`, et pas de signalement du conteneur root.
+
+> *À dire (c) :* « Aucun scanner ne voit tout : SonarQube ne voit pas le root, Trivy accepte ce que SonarQube signale encore. On en combine deux, chacun sur son terrain. »
 
 Réponses :
-1. Ouverte : chaque outil voit des choses que l'autre ne voit pas (ex. root non vu par SonarQube). Conclusion : combiner les outils.
-   > *À dire :* « Aucun scanner ne voit tout : on en combine deux ou trois, chacun sur son terrain. »
-2. L'historique, le suivi des problèmes dans le temps et une **Quality Gate** partagée par toute l'équipe.
+1. L'historique, le suivi des problèmes dans le temps et une **Quality Gate** partagée par toute l'équipe.
    > *À dire :* « Un scan à la main, c'est une photo ; un serveur partagé, c'est un film : on voit si ça s'améliore ou si ça dérive. »
 
 ---
@@ -160,7 +152,7 @@ ssh -T git@ssh.bitbucket.org
 Fichier complet (`solutions/bitbucket-pipelines.yml`) :
 
 ```yaml
-# Atelier 09 : votre premier pipeline.
+# Atelier 09 : le pipeline de l'infrastructure.
 # Il tourne sur les machines de Bitbucket (runner « cloud »), dans un conteneur Trivy :
 # rien à installer, et aucun accès à votre cluster.
 image: aquasec/trivy:0.76.2      # la même version que sur lab : mêmes règles, mêmes résultats
@@ -186,7 +178,7 @@ cp ~/atelier09/bitbucket-pipelines.yml .
 ```
 
 ```bash
-grep -n "trivy config --" bitbucket-pipelines.yml
+micro bitbucket-pipelines.yml
 grep -c '???' bitbucket-pipelines.yml
 git init -b main
 git config user.name "<prenom>"
@@ -217,9 +209,7 @@ Résultat : dans **Pipelines**, le **#2** est **vert**. Son journal montre les d
 Réponses :
 1. Le **code de retour** (`--exit-code 1`), pas le rapport.
    > *À dire :* « Le pipeline ne lit pas les rapports, il lit un seul chiffre : 0 ou pas 0. C'est ce chiffre qui fait la barrière. »
-2. Corriger le chart (`securityContext`) ou écrire une exception datée dans `.trivyignore` : débat repris à l'atelier 13.
-   > *À dire :* « Corriger quand on peut, accepter par écrit et pour une durée limitée quand on ne peut pas, jamais désactiver. »
-3. Non : un `kubectl apply` manuel ne passe pas par Git. L'admission (Gatekeeper, PSA, atelier 08) l'arrête.
+2. Non : un `kubectl apply` manuel ne passe pas par Git. L'admission (Gatekeeper, PSA, atelier 08) l'arrête.
    > *À dire :* « Le pipeline garde une porte ; kubectl en est une autre. Il faut un garde aux deux. »
 
 ---
@@ -232,11 +222,10 @@ Réponses :
 
 ## Pour le formateur
 
-### Exercice 5 : pipeline de l'infrastructure (10 min)
+### Exercice 5 : pipeline de l'infrastructure (14 min)
 
 * Compte et clé SSH créés à l'atelier 05 (exercice 3) : ici, seulement un nouveau dépôt `campus-iac`. Runner **cloud** : 2 pipelines d'environ 1 minute.
 * Pipeline #1 rouge sur `terraform/` (10 failures), pipeline #2 vert après `cp terraform-corrige/*.tf terraform/`.
-* Réponses : 1. le **code de retour** (`--exit-code 1`), pas le rapport ; 2. corriger le chart (`securityContext`) ou exception datée dans `.trivyignore` : c'est le débat de l'atelier 13 ; 3. non : un `kubectl apply` manuel ne passe pas par Git. Gatekeeper (atelier 08) l'arrête à l'admission.
 
 ### Valeurs mesurées
 
@@ -253,8 +242,8 @@ Lab 01 (kubesec, Checkov, barrière CI) → exercices 1 et 4 ; Lab 02 (Terraform
 
 **À préparer (formatrice) :** usine-ci démarrée et session Learner Lab active toute la journée ; un compte SonarQube par stagiaire (identifiant = prénom en minuscules), mot de passe remis en message privé, comme dans la formation DevOps. Droit « Execute Analysis » et « Create Projects » pour le groupe des stagiaires.
 
-1. Mesuré le 12/12/2026 (SonarQube 26.10, compte `testeur`) : 33 problèmes (Security 20, Maintainability 25, Reliability 13 ; 2 BLOCKER, 1 HIGH), 0 hotspot. **Communs** avec Trivy/Checkov : ressources (limites, réservations) absentes, jeton de compte de service monté (S6865), SSH ouvert à `0.0.0.0/0` (S6321), accès public au bucket. **SonarQube seul** : bucket sans HTTPS obligatoire (S6249), journalisation désactivée (S6258), et 3 problèmes restants sur `terraform-corrige/` que Trivy accepte. **Trivy/Checkov seuls** : conteneur en root, `allowPrivilegeEscalation`, capabilities. Conclusion : aucun outil n'est exhaustif, on en combine deux.
-2. Historique et tendance (le « code nouveau »), tableau de bord pour l'équipe, *Quality Gate* qui bloque une fusion ou un pipeline, analyse du code applicatif en plus de l'IaC.
+* Mesuré le 12/12/2026 (SonarQube 26.10, compte `testeur`) : 33 problèmes (Security 20, Maintainability 25, Reliability 13 ; 2 BLOCKER, 1 HIGH), 0 hotspot. **Communs** avec Trivy/Checkov : ressources (limites, réservations) absentes, jeton de compte de service monté (S6865), SSH ouvert à `0.0.0.0/0` (S6321), accès public au bucket. **SonarQube seul** : bucket sans HTTPS obligatoire (S6249), journalisation désactivée (S6258), et 3 problèmes restants sur `terraform-corrige/` que Trivy accepte. **Trivy/Checkov seuls** : conteneur en root, `allowPrivilegeEscalation`, capabilities. Conclusion : aucun outil n'est exhaustif, on en combine deux.
+* Question : historique et tendance (le « code nouveau »), tableau de bord pour l'équipe, *Quality Gate* qui bloque une fusion ou un pipeline, analyse du code applicatif en plus de l'IaC.
 
 | Panne | Cause | Remède |
 | :--- | :--- | :--- |
