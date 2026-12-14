@@ -3,6 +3,7 @@
 > **Confidentiel formateur** : énoncé du stagiaire avec chaque trou `___` et chaque `???` remplis. Ne jamais publier. Fichiers complets dans `solutions/`.
 
 ### Objectifs Pédagogiques :
+* **Rappeler** RBAC : lire un rôle et une liaison, tester un droit avec `kubectl auth can-i`.
 * **Vérifier** comment l'API server de k3s accueille un inconnu, et ce que vaut le kubeconfig d'administration.
 * **Exploiter**, puis **corriger**, le jeton d'un pod combiné à un binding `cluster-admin` oublié.
 * **Donner** un accès en lecture seule à un développeur, et le **prouver** avec `kubectl auth can-i`.
@@ -18,7 +19,7 @@
 * Tapez les commandes **une par une**, dans l'ordre. Chaque bloc commence par son **Objectif** : lisez-le avant de taper.
 * Le **Résultat attendu** vous dit si votre commande est juste. Bloqué ? Ouvrez l'indice, relisez le cours, puis demandez au formateur.
 * Répondez enfin aux questions.
-* L'exercice 4 **redémarre k3s** : les pods continuent de tourner, `kubectl` est indisponible une trentaine de secondes.
+* L'exercice 5 **redémarre k3s** : les pods continuent de tourner, `kubectl` est indisponible une trentaine de secondes.
 
 </div>
 
@@ -68,7 +69,119 @@ cd ~/atelier06
 
 ---
 
-## Exercice 1 : L'API server vue par un attaquant
+## Exercice 1 : Rappel RBAC : qui peut faire quoi, et où
+
+<div class="admonition abstract" markdown>
+<p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
+
+* À chaque requête, l'API vérifie **qui** la fait (un utilisateur, un groupe ou un compte de service), **quoi** (un verbe sur une ressource : `list` sur `pods`) et **où** (un namespace, ou tout le cluster).
+* Un **rôle** liste le *quoi* : `Role` pour un namespace, `ClusterRole` pour tout le cluster. Une **liaison** donne ce rôle à un *qui* : `RoleBinding`, ou `ClusterRoleBinding` pour tout le cluster.
+* Sans liaison, tout est refusé.
+
+</div>
+
+Cet exercice ne crée rien : il lit ce que k3s a déjà installé. Ces trois lectures serviront dans tout l'atelier.
+
+**a) Objectif :** lire un rôle : ce que permet `view`, le rôle « lecture seule » fourni par Kubernetes, puis `cluster-admin`.
+
+**Terminal `lab`**
+
+```bash
+# Les règles du rôle view (les 12 premières lignes) (`describe` : affiche l'objet en clair)
+kubectl describe clusterrole view | head -12
+
+# view permet-il de lire les Secrets ? (`grep -w` : le mot entier ; aucune ligne = non)
+kubectl describe clusterrole view | grep -w secrets
+
+# Les règles du rôle cluster-admin
+kubectl describe clusterrole cluster-admin
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+```text
+PolicyRule:
+  Resources       Non-Resource URLs  Resource Names  Verbs
+  ---------       -----------------  --------------  -----
+  bindings        []                 []              [get list watch]
+  configmaps      []                 []              [get list watch]
+  …
+  *.*             []                 []              [*]
+                  [*]                []              [*]
+```
+
+| Colonne | Ce qu'elle dit |
+| :--- | :--- |
+| `Resources` | la ressource visée (`pods`, `configmaps`…) ; `*.*` : toutes |
+| `Non-Resource URLs` | des adresses de l'API qui ne sont pas des objets (comme `/healthz`) ; `[*]` : toutes |
+| `Verbs` | ce qu'on a le droit d'en faire : `get` (lire un objet), `list` (les lister), `watch` (suivre les changements) ; `[*]` : tout, y compris `create` et `delete` |
+
+`view` : une ligne par ressource, toujours `[get list watch]` : lecture seule. Le `grep` n'affiche rien : `view` ne lit **pas** les Secrets, volontairement. `cluster-admin` tient en deux lignes de `*` : tout, sur tout.
+
+</div>
+
+**b) Objectif :** lire une liaison : à qui le cluster donne-t-il `cluster-admin` ?
+
+Un rôle ne donne rien tant qu'aucune liaison ne le relie à quelqu'un. Cherchons qui reçoit `cluster-admin`.
+
+**Terminal `lab`**
+
+```bash
+# La liaison cluster-admin (`-o wide` : ajoute les colonnes du « qui »)
+kubectl get clusterrolebinding cluster-admin -o wide
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+```text
+NAME            ROLE                        AGE   USERS   GROUPS           SERVICEACCOUNTS
+cluster-admin   ClusterRole/cluster-admin   …             system:masters
+```
+
+| Colonne | Ce qu'elle dit |
+| :--- | :--- |
+| `ROLE` | le *quoi* : le rôle donné |
+| `USERS`, `GROUPS`, `SERVICEACCOUNTS` | le *qui* : un utilisateur, un groupe, ou un compte de service (`namespace/nom`) |
+
+Tout membre du groupe `system:masters` a tous les droits. Vous verrez à l'exercice 2 b) que vous en faites partie.
+
+</div>
+
+**c) Objectif :** tester un droit sans tout relire, avec `kubectl auth can-i`.
+
+k3s compte plus de 80 rôles et liaisons : les lire un par un serait trop long. `kubectl auth can-i` pose directement la question à l'API.
+
+**Terminal `lab`**
+
+```bash
+# Vous : avez-vous le droit de tout faire ? ('*' '*' : tous les verbes, sur toutes les ressources)
+kubectl auth can-i '*' '*'
+
+# Le compte de service default de campus peut-il lister les pods de campus ?
+# (`--as` : pose la question à la place de ce compte ; son nom s'écrit system:serviceaccount:<namespace>:<compte>)
+kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:default
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`yes`, puis `no`. Vous avez tous les droits (groupe `system:masters`). Le compte `default` n'en a aucun : aucune liaison ne le cite, donc tout lui est refusé. Retenez ce `no` : à l'exercice 3, une seule liaison va le changer.
+
+</div>
+
+<div class="admonition question" markdown>
+<p class="admonition-title"><strong>À vous de répondre</strong></p>
+
+1. Pour qu'un compte lise les pods d'un **seul** namespace, quels deux objets créez-vous ?
+2. Pourquoi le rôle `view` ne permet-il pas de lire les Secrets ?
+
+</div>
+
+---
+
+## Exercice 2 : L'API server vue par un attaquant
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -78,7 +191,7 @@ cd ~/atelier06
 
 </div>
 
-**a) Objectif :** voir l'API server comme un robot : où écoutent l'API (6443) et le kubelet (10250), et que répond l'API à une requête anonyme ?
+**a) Objectif :** voir l'API server comme un robot : où écoute l'API (6443), et que répond l'API à une requête anonyme ?
 
 **Terminal `lab`**
 
@@ -86,21 +199,17 @@ cd ~/atelier06
 # Montre l'adresse d'écoute de l'API server (`ss -tln` : les ports TCP en écoute, en chiffres)
 ss -tln | grep 6443
 
-# Montre l'adresse d'écoute du kubelet
-ss -tln | grep 10250
-
-# Envoie une requête sans identité à l'API (-k : accepte le certificat du lab) (`-s` : silencieux, `-k` : accepte le certificat du lab)
+# Envoie une requête sans identité à l'API (`-s` : silencieux, `-k` : accepte le certificat du lab)
 curl -sk https://127.0.0.1:6443/api
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401`.
+`*:6443` (toutes les adresses), puis une réponse qui contient `"code": 401`.
 
 ```text
 LISTEN 0      4096               *:6443             *:*
-LISTEN 0      4096               *:10250            *:*
 {
   "kind": "Status",
   "status": "Failure",
@@ -113,14 +222,13 @@ LISTEN 0      4096               *:10250            *:*
 | Sortie | Ce qu'elle dit |
 | :--- | :--- |
 | `LISTEN … *:6443` | un programme attend des connexions sur le port 6443 ; `*` = sur **toutes** les adresses de la machine, pas seulement `127.0.0.1` |
-| `*:10250` | même chose pour le kubelet, l'agent qui lance les pods sur le nœud |
 | `"code": 401`, `"Unauthorized"` | l'API a bien répondu, mais refuse une requête **sans identité** : 401 veut dire « qui êtes-vous ? » (403 voudrait dire « je sais qui vous êtes, et c'est non ») |
 
 Un robot qui balaie Internet voit donc la même chose que vous : une API Kubernetes qui répond. Seul ce refus le sépare du cluster.
 
 </div>
 
-**b) Objectif :** savoir qui vous êtes pour le cluster : lire votre kubeconfig d'administration, demander à l'API qui vous êtes, puis jusqu'à quand.
+**b) Objectif :** savoir qui vous êtes pour le cluster : lire votre kubeconfig d'administration, puis demander à l'API qui vous êtes.
 
 **1. Lire le kubeconfig**
 
@@ -159,7 +267,7 @@ users:
 
 | Partie | Ce qu'elle dit |
 | :--- | :--- |
-| `clusters` → `server` | **où** est l'API : le port 6443 de l'exercice 1 a) |
+| `clusters` → `server` | **où** est l'API : le port 6443 de l'exercice 2 a) |
 | `clusters` → `certificate-authority-data` | le certificat qui permet à `kubectl` de reconnaître le **vrai** cluster |
 | `users` → `client-certificate-data` et `client-key-data` | **votre identité** : un certificat et sa clé privée. Celui qui a ces deux lignes est vous |
 | `contexts`, `current-context` | le lien entre les deux : ce cluster, avec cet utilisateur |
@@ -195,36 +303,7 @@ Extra: authentication.kubernetes.io/credential-id   [X509SHA256=…]
 | `system:authenticated` | ajouté à toute personne identifiée |
 | `X509SHA256=…` | l'empreinte du certificat : l'API vous a reconnu **par ce certificat**, sans mot de passe |
 
-</div>
-
-**3. Jusqu'à quand ?**
-
-Un certificat a une date de fin. Le script ci-dessous la lit dans votre kubeconfig.
-
-**Terminal `lab`**
-
-```bash
-# Affiche le script (il est commenté)
-cat scripts/voir-identite-admin.sh
-
-# Affiche le titulaire et la date de fin du certificat
-bash scripts/voir-identite-admin.sh
-```
-
-Ce que fait `voir-identite-admin.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| 1. Extraction | `kubectl config view --raw` : le certificat client de votre kubeconfig, encodé en base64 | c'est lui qui prouve votre identité à l'API |
-| 2. Décodage | `base64 -d` | rendre le certificat lisible par `openssl` |
-| 3. Lecture | `openssl x509 -noout -subject -enddate` | qui vous êtes pour le cluster, et jusqu'à quand |
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`subject=O = system:masters, CN = system:admin` : le même groupe et le même nom que `kubectl auth whoami`, lus cette fois dans le certificat. Puis `notAfter=…`, la date de fin, un an après l'installation : jusque-là, quiconque copie ce fichier est administrateur du cluster.
-
-C'est pourquoi un kubeconfig d'administration se garde comme un mot de passe : il n'a ni mot de passe, ni second facteur.
+Ce certificat vaut **un an** à partir de l'installation de k3s : jusque-là, quiconque copie ce fichier est administrateur du cluster. Il n'a ni mot de passe, ni second facteur : un kubeconfig d'administration se garde comme un mot de passe.
 
 </div>
 
@@ -238,7 +317,7 @@ C'est pourquoi un kubeconfig d'administration se garde comme un mot de passe : i
 
 ---
 
-## Exercice 2 : Le jeton du pod et le binding oublié
+## Exercice 3 : Le jeton du pod et le binding oublié
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -329,7 +408,7 @@ kubectl get clusterrolebindings -o wide | grep -w cluster-admin
 
 | Liaison (`NAME`) | À qui (`GROUPS` ou `SERVICEACCOUNTS`) | Normal ? |
 | :--- | :--- | :--- |
-| `cluster-admin` | le groupe `system:masters` | oui : c'est votre kubeconfig d'administration (exercice 1 b) |
+| `cluster-admin` | le groupe `system:masters` | oui : c'est votre kubeconfig d'administration (exercice 2 b) |
 | `helm-kube-system-traefik`, `…-traefik-crd`, `…-gateway-api-crd` | des comptes de `kube-system` | oui : k3s s'en sert pour installer Traefik |
 | `debug-campus` | `campus/default` | **non** : le compte d'une **application** a tous les droits du cluster |
 
@@ -488,7 +567,7 @@ curl -s -i localhost:30080/api/dashboard | head -1
 
 ---
 
-## Exercice 3 : Un accès en lecture seule pour un développeur
+## Exercice 4 : Un accès en lecture seule pour un développeur
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -637,9 +716,6 @@ bash scripts/kubectl-dev.sh get pods -n campus
 
 # Il tente de lire les Secrets
 bash scripts/kubectl-dev.sh get secrets -n campus
-
-# Il tente d'entrer dans le pod du backend
-bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
 
 Ce que fait `kubectl-dev.sh` :
@@ -657,7 +733,6 @@ Ce que fait `kubectl-dev.sh` :
 NAME                  READY   STATUS    …
 campus-backend-…      1/1     Running   …
 Error from server (Forbidden): secrets is forbidden: User "system:serviceaccount:campus:dev-lecteur" cannot list resource "secrets" …
-Error from server (Forbidden): … cannot create resource "pods/exec" …
 ```
 
 </details>
@@ -673,7 +748,7 @@ Error from server (Forbidden): … cannot create resource "pods/exec" …
 
 ---
 
-## Exercice 4 : Chiffrer les Secrets dans la base de k3s
+## Exercice 5 : Chiffrer les Secrets dans la base de k3s
 
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
@@ -770,30 +845,9 @@ Textes lisibles     : ['k8s:enc:aescbc:v1:aescbckey:']
 
 Un message `Conflict` sur `k3s-serving` est sans gravité : k3s vient de réécrire ce Secret lui-même, donc déjà chiffré.
 
+Par l'API, en revanche, rien ne change : `kubectl get secret` rend toujours la valeur, en **base64**, un simple encodage que `base64 -d` défait sans clé. Le chiffrement protège le **fichier** de la base ; qui lit le Secret par l'API, c'est le RBAC qui le décide.
+
 </details>
-
-**d) Objectif :** constater que, par l'API, rien ne change pour qui a le droit de lire le Secret.
-
-La base est chiffrée. Et pour qui passe par l'API, qu'est-ce qui change ?
-
-**Terminal `lab`**
-
-```bash
-# Affiche le mot de passe encodé, tel que l'API le rend
-kubectl get secret campus-postgres-secret -n campus -o yaml | grep POSTGRES_PASSWORD
-
-# Décode la valeur
-echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
-
-La valeur rendue par l'API est en **base64** : c'est un simple encodage, que `base64 -d` défait sans aucune clé. Ce n'est **pas** un chiffrement. Le chiffrement de l'étape b) protège le fichier de la base ; il ne change rien pour qui a le droit de lire le Secret par l'API : c'est le rôle du RBAC.
-
-</div>
 
 ![Terminal lab : dans la base de k3s, le secret est lisible en clair, puis illisible (k8s:enc:aescbc) après chiffrement](images/atelier06-03-etcd-avant-apres-chiffrement.png)
 
@@ -820,6 +874,7 @@ L'Atelier 07 s'occupe de ce qui reste ouvert : ce qu'un pod peut faire sur son n
 
 ## Critères de Validation (Checklist)
 
+- [ ] Vous savez lire un rôle, une liaison, et tester un droit avec `kubectl auth can-i`.
 - [ ] Vous avez lu les Secrets de `kube-system` avec le jeton du pod, puis l'avez rendu impossible.
 - [ ] Le backend tourne sous le compte `campus-backend`, sans jeton monté.
 - [ ] `dev-lecteur` lit les pods de `campus`, mais ni les Secrets, ni `kube-system`.

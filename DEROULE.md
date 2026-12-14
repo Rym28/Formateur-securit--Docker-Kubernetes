@@ -34,8 +34,8 @@
 | 04bis | *Au choix* : l'atelier 04 en **version mission** (enquête, tests d'acceptation, prédictions) | 2 | 85 min | — | — |
 | 05 | **Fil rouge M2** : valider l'image et la déployer : registre, barrière d'analyse, premier pipeline Bitbucket, politique d'analyse | 2 | 60 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
 | 05bis | *Au choix* : l'atelier 05 en **version mission** (missions avec tests, attaque du registre, prédictions) | 2 | 70 min | `POLITIQUE-ANALYSE-IMAGES.md` | — |
-| 06 | Accès au cluster : API server, RBAC, Secrets | 3 | 70 min | — | — |
-| 06bis | *Au choix* : l'atelier 06 en **version mission** (enquêtes de l'auditeur, correction validée par des tests, droits prouvés) | 3 | 80 min | — | — |
+| 06 | Accès au cluster : rappel RBAC, API server, comptes de service, Secrets | 3 | 50 min | — | — |
+| 06bis | *Au choix* : l'atelier 06 en **version mission** (enquêtes de l'auditeur, correction validée par des tests, droits prouvés) | 3 | 84 min | — | — |
 | 07 | Pods durcis et NetworkPolicies | 3 | 80 min | — | — |
 | 07bis | *Au choix* : l'atelier 07 en **version mission** (enquête sur le pod d'évasion, prédictions, cloisonnement validé par des tests) | 3 | 85 min | — | — |
 | 08 | **Fil rouge M3** : modèle RBAC et NetworkPolicies, imposé par Gatekeeper | 3 | 70 min | `MODELE-RBAC-NETPOL.md` | — |
@@ -101,7 +101,8 @@ Helm, Git, Bitbucket, Terraform et supervision (slides de rappel suivantes) se p
 | :--- | :--- | :---: | :---: |
 | 09:00 | Retour sur le jour 1 et QCM du jour 1 | Évaluation | 15 |
 | 09:15 | Cours, module 3 : API server, RBAC, Secrets | Cours | 25 |
-| 09:40 | **Atelier 06** : accès au cluster, RBAC, comptes de service, Secrets | Pratique | 70 |
+| 09:40 | **Atelier 06** : rappel RBAC, accès au cluster, comptes de service, Secrets | Pratique | 50 |
+| 10:30 | *Pause* (et marge) | | 20 |
 | 10:50 | Cours : sécurité des pods et réseau | Cours | 10 |
 | 11:00 | **Atelier 07** : pods durcis et NetworkPolicies | Pratique | 80 |
 | 12:20 | Cours : contrôle d'admission (Gatekeeper) | Cours | 10 |

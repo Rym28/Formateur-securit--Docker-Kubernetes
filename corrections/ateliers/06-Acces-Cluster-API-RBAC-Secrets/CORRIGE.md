@@ -2,46 +2,82 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (70 min)** : Étape 0 : 2 · Ex. 1 : 10 · Ex. 2 : 23 · Ex. 3 : 15 · Ex. 4 : 20.
+**Timing (50 min)** : Étape 0 : 2 · Ex. 1 (rappel RBAC) : 4 · Ex. 2 : 6 · Ex. 3 : 17 · Ex. 4 : 10 · Ex. 5 : 11.
 
 ---
 
-## Exercice 1 : L'API server vue par un attaquant
+## Exercice 1 : Rappel RBAC : qui peut faire quoi, et où
 
 ### Corrigé étape par étape
 
-#### a) Voir l'API server comme un robot : où écoutent l'API (6443) et le kubelet (10250), et que répond l'API à une requête anonyme ?
+#### a) Lire un rôle : ce que permet `view`, le rôle « lecture seule » fourni par Kubernetes, puis `cluster-admin`.
 
-> **En bref :** L'API (6443) et le kubelet (10250) écoutent sur toutes les adresses ; une requête sans identité reçoit `401`. Seul ce refus protège l'API.
+> **En bref :** `view` = `[get list watch]` sur chaque ressource, mais pas les Secrets (le `grep` n'affiche rien) ; `cluster-admin` = `*` sur tout.
+
+```bash
+kubectl describe clusterrole view | head -12
+kubectl describe clusterrole view | grep -w secrets
+kubectl describe clusterrole cluster-admin
+```
+
+#### b) Lire une liaison : à qui le cluster donne-t-il `cluster-admin` ?
+
+> **En bref :** la liaison `cluster-admin` donne le rôle du même nom au groupe `system:masters`.
+
+```bash
+kubectl get clusterrolebinding cluster-admin -o wide
+```
+
+#### c) Tester un droit sans tout relire, avec `kubectl auth can-i`.
+
+> **En bref :** `yes` pour vous (groupe `system:masters`), `no` pour `campus:default` : sans liaison, tout est refusé.
+
+```bash
+kubectl auth can-i '*' '*'
+kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:default
+```
+
+Réponses :
+1. Un `Role` (les verbes `get` et `list` sur `pods`) et un `RoleBinding` qui le donne au compte, tous deux dans ce namespace. C'est ce que fait l'exercice 4.
+   > *À dire :* « Le rôle, c'est la liste des portes ; la liaison, c'est le trousseau qu'on remet à quelqu'un. Sans trousseau, personne n'ouvre rien. »
+2. Lire un Secret, c'est lire des mots de passe et des jetons. Kubernetes les exclut de `view` pour que « lecture seule » ne veuille pas dire « accès aux mots de passe ».
+   > *À dire :* « Lecture seule ne veut pas dire inoffensif : un jeton lu, c'est un compte volé. »
+
+---
+
+## Exercice 2 : L'API server vue par un attaquant
+
+### Corrigé étape par étape
+
+#### a) Voir l'API server comme un robot : où écoute l'API (6443), et que répond l'API à une requête anonyme ?
+
+> **En bref :** L'API (6443) écoute sur toutes les adresses ; une requête sans identité reçoit `401`. Seul ce refus protège l'API.
 
 ```bash
 ss -tln | grep 6443
-ss -tln | grep 10250
 curl -sk https://127.0.0.1:6443/api
 ```
 
-#### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration, et jusqu'à quand elle vaut.
+#### b) Savoir qui vous êtes pour le cluster : l'identité de votre kubeconfig d'administration.
 
-> **En bref :** `kubectl config view` montre où est l'API et le certificat qui vous identifie ; `kubectl auth whoami` confirme `system:admin`, groupe `system:masters` (tous les droits) ; le script donne la date de fin (un an).
+> **En bref :** `kubectl config view` montre où est l'API et le certificat qui vous identifie ; `kubectl auth whoami` confirme `system:admin`, groupe `system:masters` (tous les droits) . Le certificat vaut un an.
 
 ```bash
 kubectl config view
 kubectl auth whoami
-cat scripts/voir-identite-admin.sh
-bash scripts/voir-identite-admin.sh
 ```
 
-Résultat : `*:6443` et `*:10250` (toutes les adresses), puis une réponse qui contient `"code": 401` ; le kubeconfig (`server: https://127.0.0.1:6443`, `client-certificate-data: DATA+OMITTED`) ; `Username system:admin`, `Groups [system:masters system:authenticated]` ; `subject=O = system:masters, CN = system:admin`, puis `notAfter=…` (un an après l'installation).
+Résultat : `*:6443` (toutes les adresses), puis une réponse qui contient `"code": 401` ; le kubeconfig (`server: https://127.0.0.1:6443`, `client-certificate-data: DATA+OMITTED`) ; `Username system:admin`, `Groups [system:masters system:authenticated]`.
 
 Réponses :
-1. `client-certificate-data` et `client-key-data` : le certificat et sa clé privée. Avec eux, il est `system:admin`, du groupe `system:masters` (tous les droits), jusqu'à la date `notAfter` du certificat, environ un an. Ni mot de passe ni second facteur ne l'arrêtent.
+1. `client-certificate-data` et `client-key-data` : le certificat et sa clé privée. Avec eux, il est `system:admin`, du groupe `system:masters` (tous les droits), pendant la durée du certificat, un an. Ni mot de passe ni second facteur ne l'arrêtent.
    > *À dire :* « L'API Kubernetes ne doit jamais être visible depuis Internet. Ici c'est le pare-feu AWS qui la cache ; chez vous, qui la cache ? »
 2. On ne peut pas révoquer ce certificat : il faut faire tourner l'autorité (`k3s certificate rotate-ca`) ou attendre l'expiration. D'où : une identité par personne, jamais le kubeconfig admin dans la CI.
    > *À dire :* « Ce fichier, c'est un passe-partout valable un an, impossible à annuler. Le jour où quelqu'un part avec, il faut changer toutes les serrures. »
 
 ---
 
-## Exercice 2 : Le jeton du pod et le binding oublié
+## Exercice 3 : Le jeton du pod et le binding oublié
 
 ### Corrigé étape par étape
 
@@ -136,7 +172,7 @@ Réponses :
 
 ---
 
-## Exercice 3 : Un accès en lecture seule pour un développeur
+## Exercice 4 : Un accès en lecture seule pour un développeur
 
 ### Corrigé étape par étape
 
@@ -207,16 +243,15 @@ kubectl auth can-i list pods -n kube-system --as=system:serviceaccount:campus:de
 
 #### c) Jouer le développeur, avec un jeton de deux heures de `dev-lecteur` (le script `kubectl-dev.sh` n'utilise pas votre kubeconfig d'administrateur).
 
-> **En bref :** Avec un vrai jeton de `dev-lecteur`, valable deux heures : `get pods` passe, `get secrets` et `exec` sont refusés (`Forbidden`).
+> **En bref :** Avec un vrai jeton de `dev-lecteur`, valable deux heures : `get pods` passe, `get secrets` est refusé (`Forbidden`).
 
 ```bash
 cat scripts/kubectl-dev.sh
 bash scripts/kubectl-dev.sh get pods -n campus
 bash scripts/kubectl-dev.sh get secrets -n campus
-bash scripts/kubectl-dev.sh exec -n campus deploy/campus-backend -- id
 ```
 
-Résultat : `yes`, `no`, `no`, `no`.
+Résultat : la liste des pods de `campus`, puis `Error from server (Forbidden): secrets is forbidden…`.
 
 Réponses :
 1. Un jeton court limite la fenêtre d'usage s'il fuit ; le certificat admin vit un an sans révocation.
@@ -224,7 +259,7 @@ Réponses :
 
 ---
 
-## Exercice 4 : Chiffrer les Secrets dans la base de k3s
+## Exercice 5 : Chiffrer les Secrets dans la base de k3s
 
 ### Corrigé étape par étape
 
@@ -247,7 +282,7 @@ bash scripts/activer-chiffrement.sh
 
 #### c) Chiffrer aussi les Secrets déjà créés en les réécrivant, puis relire la base.
 
-> **En bref :** Réécrire tous les Secrets (`get -o json | replace`) les chiffre ; relue, la base ne montre plus le mot de passe.
+> **En bref :** Réécrire tous les Secrets (`get -o json | replace`) les chiffre ; relue, la base ne montre plus le mot de passe. Par l'API, rien ne change : le chiffrement protège le disque et les sauvegardes, pas les droits (base64 n'est qu'un encodage).
 
 ```bash
 kubectl get secrets -A -o json | kubectl replace -f - > /dev/null
@@ -256,16 +291,7 @@ sudo bash scripts/lire-secret-brut.sh campus campus-postgres-secret
 
 Trous complétés : `kubectl get secrets -A -o json | kubectl replace -f - > /dev/null`
 
-#### d) Constater que, par l'API, rien ne change pour qui a le droit de lire le Secret.
-
-> **En bref :** Par l'API, rien ne change : qui a le droit de lire le Secret lit toujours le mot de passe. Le chiffrement protège le disque et les sauvegardes, pas les droits.
-
-```bash
-kubectl get secret campus-postgres-secret -n campus -o yaml | grep POSTGRES_PASSWORD
-echo Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA== | base64 -d
-```
-
-Résultat : `campus_secure_password` apparaît dans les « Textes lisibles » ; `secrets-encryption: true`, `L'API répond.`, puis `Encryption Status: Enabled` ; `POSTGRES_PASSWORD: Y2FtcHVzX3NlY3VyZV9wYXNzd29yZA==`, puis `campus_secure_password`.
+Résultat : `campus_secure_password` apparaît dans les « Textes lisibles » ; `secrets-encryption: true`, `L'API répond.`, puis `Encryption Status: Enabled` ; puis `k8s:enc:aescbc:v1:aescbckey:` à la place du mot de passe.
 
 Réponses :
 1. Il protège contre la lecture de la base ou d'une **sauvegarde** sans la clé ; pas contre root sur le serveur (la clé est à côté) ni contre un compte qui a `get secrets`.

@@ -2,32 +2,71 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (80 min, version mission : environ 10 minutes de plus que l'atelier 06)** : Étape 0 : 2 · Ex. 1 : 10 · Ex. 2 : 23 · Ex. 3 : 15 · Ex. 4 : 20.
+**Timing (84 min, version mission : plus longue que l'atelier 06)** : Étape 0 : 2 · Ex. 1 (rappel RBAC) : 4 · Ex. 2 : 10 · Ex. 3 : 23 · Ex. 4 : 15 · Ex. 5 : 20.
 
 ## Version mission : réponses attendues aux parties nouvelles
 
 | Exercice | Ce que le stagiaire doit trouver | Réponse attendue |
 | :--- | :--- | :--- |
-| 1 a) enquête | les trois commandes | `ss -tln \| grep 6443`, `ss -tln \| grep 10250`, `curl -sk https://127.0.0.1:6443/api` |
-| 1 a) prédiction | la réponse anonyme | `401 Unauthorized` : k3s refuse l'anonyme |
-| 2 b) prédiction | ce que l'attaquant obtient | la liste des Secrets du système, dont `k3s-serving` |
-| 2 c) enquête | les deux commandes | `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default` puis `kubectl get clusterrolebindings -o wide \| grep -w cluster-admin` |
-| 2 d) | `kubectl set ___` | `serviceaccount` |
-| 2 e) | `kubectl ___ serviceaccount` | `patch` |
-| 3 b) mission | les quatre vérifications | `kubectl auth can-i list pods -n campus --as=…dev-lecteur` (yes), `get secrets` (no), `delete pods` (no), `list pods -n kube-system` (no) |
-| 4 c) prédiction | le mot de passe est-il lisible avant réécriture ? | **oui** : seuls les Secrets **écrits après** l'activation sont chiffrés |
+| 2 a) enquête | les trois commandes | `ss -tln \| grep 6443`, `ss -tln \| grep 10250`, `curl -sk https://127.0.0.1:6443/api` |
+| 2 a) prédiction | la réponse anonyme | `401 Unauthorized` : k3s refuse l'anonyme |
+| 3 b) prédiction | ce que l'attaquant obtient | la liste des Secrets du système, dont `k3s-serving` |
+| 3 c) enquête | les deux commandes | `kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:campus:default` puis `kubectl get clusterrolebindings -o wide \| grep -w cluster-admin` |
+| 3 d) | `kubectl set ___` | `serviceaccount` |
+| 3 e) | `kubectl ___ serviceaccount` | `patch` |
+| 4 b) mission | les quatre vérifications | `kubectl auth can-i list pods -n campus --as=…dev-lecteur` (yes), `get secrets` (no), `delete pods` (no), `list pods -n kube-system` (no) |
+| 5 c) prédiction | le mot de passe est-il lisible avant réécriture ? | **oui** : seuls les Secrets **écrits après** l'activation sont chiffrés |
 
-> *À dire (prédiction 4 c) :* « Activer le chiffrement ne touche pas le passé : tant qu'on ne réécrit pas les Secrets, ils restent lisibles dans la base. »
+> *À dire (prédiction 5 c) :* « Activer le chiffrement ne touche pas le passé : tant qu'on ne réécrit pas les Secrets, ils restent lisibles dans la base. »
 
 ### Animer la version mission
 
-* Enquêtes (1 a, 2 c) : laisser chercher 3 minutes avant de signaler l'indice.
-* Mission (2 d-f) : un test qui échoue doit être relié à son exigence avant de corriger.
-* Prédictions (1 a, 2 b, 4 c) : les faire écrire **avant** de lancer, puis comparer à voix haute.
+* Enquêtes (2 a, 3 c) : laisser chercher 3 minutes avant de signaler l'indice.
+* Mission (3 d-f) : un test qui échoue doit être relié à son exigence avant de corriger.
+* Prédictions (2 a, 3 b, 5 c) : les faire écrire **avant** de lancer, puis comparer à voix haute.
 
 ---
 
-## Exercice 1 : L'API server vue par un attaquant
+## Exercice 1 : Rappel RBAC : qui peut faire quoi, et où
+
+### Corrigé étape par étape
+
+#### a) Lire un rôle : ce que permet `view`, le rôle « lecture seule » fourni par Kubernetes, puis `cluster-admin`.
+
+> **En bref :** `view` = `[get list watch]` sur chaque ressource, mais pas les Secrets (le `grep` n'affiche rien) ; `cluster-admin` = `*` sur tout.
+
+```bash
+kubectl describe clusterrole view | head -12
+kubectl describe clusterrole view | grep -w secrets
+kubectl describe clusterrole cluster-admin
+```
+
+#### b) Lire une liaison : à qui le cluster donne-t-il `cluster-admin` ?
+
+> **En bref :** la liaison `cluster-admin` donne le rôle du même nom au groupe `system:masters`.
+
+```bash
+kubectl get clusterrolebinding cluster-admin -o wide
+```
+
+#### c) Tester un droit sans tout relire, avec `kubectl auth can-i`.
+
+> **En bref :** `yes` pour vous (groupe `system:masters`), `no` pour `campus:default` : sans liaison, tout est refusé.
+
+```bash
+kubectl auth can-i '*' '*'
+kubectl auth can-i list pods -n campus --as=system:serviceaccount:campus:default
+```
+
+Réponses :
+1. Un `Role` (les verbes `get` et `list` sur `pods`) et un `RoleBinding` qui le donne au compte, tous deux dans ce namespace. C'est ce que fait l'exercice 4.
+   > *À dire :* « Le rôle, c'est la liste des portes ; la liaison, c'est le trousseau qu'on remet à quelqu'un. Sans trousseau, personne n'ouvre rien. »
+2. Lire un Secret, c'est lire des mots de passe et des jetons. Kubernetes les exclut de `view` pour que « lecture seule » ne veuille pas dire « accès aux mots de passe ».
+   > *À dire :* « Lecture seule ne veut pas dire inoffensif : un jeton lu, c'est un compte volé. »
+
+---
+
+## Exercice 2 : L'API server vue par un attaquant
 
 ### Corrigé étape par étape
 
@@ -58,7 +97,7 @@ Réponses :
 
 ---
 
-## Exercice 2 : Le jeton du pod et le binding oublié
+## Exercice 3 : Le jeton du pod et le binding oublié
 
 ### Corrigé étape par étape
 
@@ -153,7 +192,7 @@ Réponses :
 
 ---
 
-## Exercice 3 : Un accès en lecture seule pour un développeur
+## Exercice 4 : Un accès en lecture seule pour un développeur
 
 ### Corrigé étape par étape
 
@@ -236,7 +275,7 @@ Réponses :
 
 ---
 
-## Exercice 4 : Chiffrer les Secrets dans la base de k3s
+## Exercice 5 : Chiffrer les Secrets dans la base de k3s
 
 ### Corrigé étape par étape
 
