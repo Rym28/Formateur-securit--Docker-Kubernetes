@@ -436,6 +436,9 @@ kubectl apply -f manifests/sa-campus-backend.yaml
 
 # À compléter : le Deployment campus-backend utilise désormais le compte campus-backend (ses pods sont recréés)
 kubectl set ___ deployment campus-backend campus-backend -n campus
+
+# Attend que les nouveaux pods du backend soient prêts (`--timeout` : abandonne après ce délai)
+kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
 <details class="tip" markdown>
@@ -445,7 +448,7 @@ kubectl set ___ deployment campus-backend campus-backend -n campus
 
 </details>
 
-**e) Objectif :** retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
+**e) Objectif :** retirer aussi le jeton du compte `default`.
 
 Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `campus`, et ceux qu'on créera demain, utilisent encore le compte `default`, qui, lui, reçoit toujours un jeton. On le lui retire aussi.
 
@@ -454,9 +457,6 @@ Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `
 ```bash
 # À compléter : modifie un seul champ du compte default de campus : plus de jeton automatique
 kubectl ___ serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
-
-# Attend que les nouveaux pods du backend soient prêts (`--timeout` : abandonne après ce délai)
-kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
 <details class="tip" markdown>

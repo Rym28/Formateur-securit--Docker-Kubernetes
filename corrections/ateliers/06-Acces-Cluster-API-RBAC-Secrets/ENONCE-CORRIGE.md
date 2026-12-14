@@ -422,24 +422,6 @@ kubectl apply -f manifests/sa-campus-backend.yaml
 
 # Le backend utilise désormais ce compte, ses pods sont recréés (`deployment campus-backend` : le Deployment visé ; le dernier `campus-backend` : le compte qu'il utilisera)
 kubectl set serviceaccount deployment campus-backend campus-backend -n campus
-```
-
-<div class="admonition success" markdown>
-<p class="admonition-title"><strong>Résultat attendu</strong></p>
-
-`0`, `serviceaccount/campus-backend created`, puis `deployment.apps/campus-backend serviceaccount updated` : le backend redémarre avec son nouveau compte.
-
-</div>
-
-**e) Objectif :** retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
-
-Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `campus`, et ceux qu'on créera demain, utilisent encore le compte `default`, qui, lui, reçoit toujours un jeton. On le lui retire aussi.
-
-**Terminal `lab`**
-
-```bash
-# Plus de jeton automatique pour le compte default de campus (`-p` : la modification à appliquer, en JSON)
-kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
 
 # Attend que les nouveaux pods du backend soient prêts (`--timeout` : abandonne après ce délai)
 kubectl rollout status deployment/campus-backend -n campus --timeout=180s
@@ -448,7 +430,25 @@ kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`serviceaccount/default patched`, puis `deployment "campus-backend" successfully rolled out` : le nouveau pod du backend est prêt.
+`0`, `serviceaccount/campus-backend created`, puis `deployment.apps/campus-backend serviceaccount updated`, puis `deployment "campus-backend" successfully rolled out` : le backend a redémarré avec son nouveau compte.
+
+</div>
+
+**e) Objectif :** retirer aussi le jeton du compte `default`.
+
+Le backend a maintenant son propre compte, sans jeton. Mais les autres pods de `campus`, et ceux qu'on créera demain, utilisent encore le compte `default`, qui, lui, reçoit toujours un jeton. On le lui retire aussi.
+
+**Terminal `lab`**
+
+```bash
+# Plus de jeton automatique pour le compte default de campus (`-p` : la modification à appliquer, en JSON)
+kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
+```
+
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
+
+`serviceaccount/default patched` : les pods lancés désormais avec ce compte ne recevront plus de jeton. Ceux qui tournent déjà gardent le leur jusqu'à leur redémarrage : un jeton se monte au démarrage du pod.
 
 </div>
 

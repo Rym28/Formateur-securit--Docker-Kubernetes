@@ -77,7 +77,7 @@ Trous complétés : `kubectl auth can-i list secrets -n kube-system --as=system:
 
 #### d) Corriger : supprimer le binding, et donner au backend un compte dédié, sans droit et sans jeton monté.
 
-> **En bref :** On supprime le binding, puis le backend reçoit son propre compte `campus-backend` : aucun droit, et `automountServiceAccountToken: false`.
+> **En bref :** On supprime le binding, puis le backend reçoit son propre compte `campus-backend` : aucun droit, et `automountServiceAccountToken: false`. `rollout status` attend que ses nouveaux pods remplacent les anciens.
 
 Fichier complet (`solutions/sa-campus-backend.yaml`) :
 
@@ -105,15 +105,15 @@ Trous complétés : `kubectl delete clusterrolebinding debug-campus`
 grep -c '???' manifests/sa-campus-backend.yaml
 kubectl apply -f manifests/sa-campus-backend.yaml
 kubectl set serviceaccount deployment campus-backend campus-backend -n campus
+kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
-#### e) Retirer aussi le jeton du compte `default`, puis attendre la fin de la mise à jour du backend.
+#### e) Retirer aussi le jeton du compte `default`.
 
-> **En bref :** Le compte `default` ne monte plus de jeton non plus ; `rollout status` attend que les nouveaux pods remplacent les anciens.
+> **En bref :** Le compte `default` ne monte plus de jeton non plus : les pods lancés désormais avec lui n'en recevront plus.
 
 ```bash
 kubectl patch serviceaccount default -n campus -p '{"automountServiceAccountToken":false}'
-kubectl rollout status deployment/campus-backend -n campus --timeout=180s
 ```
 
 #### f) Prouver que la correction tient, et que le Campus fonctionne toujours.
