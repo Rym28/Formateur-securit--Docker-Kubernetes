@@ -267,7 +267,7 @@ micro regles-securite.yaml
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
 | règle 1 : `status="???"` | le code HTTP d'une page **qui n'existe pas** |
-| règle 1 : `> ???` | le seuil : plus de **vingt** réponses de ce type en 2 minutes |
+| règle 1 : `> ???` | le seuil : plus de **vingt** réponses de ce type en 5 minutes |
 | règle 1 : `severity: ???` | le niveau le plus grave : un balayage doit réveiller quelqu'un |
 | règle 2 : `result="???"` | le résultat d'une authentification **refusée** |
 
@@ -287,20 +287,20 @@ spec:
     rules:
     # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
     - alert: CampusBalayageAPI
-      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[2m])) > 20
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[5m])) > 20
       for: 30s
       labels:
         severity: critical
       annotations:
-        summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
+        summary: "Plus de 20 réponses 404 en 5 minutes sur l'API du Campus : balayage probable"
     # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
     - alert: JetonsRefusesAPIServer
-      expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[2m])) > 20
+      expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[5m])) > 20
       for: 30s
       labels:
         severity: warning
       annotations:
-        summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"
+        summary: "Plus de 20 jetons refusés en 5 minutes par l'API server : essais de jetons"
 ```
 
 </details>
@@ -377,8 +377,8 @@ cat essayer-jetons.sh
 # Lance l'attaque (environ 40 secondes)
 bash essayer-jetons.sh
 
-# À compléter : combien de jetons refusés en 2 minutes ? (la même expression que votre règle d'alerte, sans le seuil)
-bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
+# À compléter : combien de jetons refusés en 5 minutes ? (la même expression que votre règle d'alerte, sans le seuil)
+bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[5m]))'
 ```
 
 Ce que fait `essayer-jetons.sh` :
@@ -391,7 +391,7 @@ Ce que fait `essayer-jetons.sh` :
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande.
+`30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0` ou très inférieur, attendez 15 secondes et relancez la dernière commande.
 
 </div>
 
@@ -408,8 +408,8 @@ cat balayer-api.sh
 # Lance le balayage (environ 40 secondes)
 bash balayer-api.sh
 
-# À compléter : combien de réponses 404 en 2 minutes ? (la même expression que votre règle CampusBalayageAPI, sans le seuil)
-bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
+# À compléter : combien de réponses 404 en 5 minutes ? (la même expression que votre règle CampusBalayageAPI, sans le seuil)
+bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[5m]))'
 ```
 
 Ce que fait `balayer-api.sh` :
@@ -423,7 +423,7 @@ Ce que fait `balayer-api.sh` :
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**. Si le résultat est `0`, attendez 15 secondes (le temps que Prometheus relise l'API) et relancez la dernière commande.
+`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**. Si le résultat est `0` ou très inférieur, attendez 15 secondes (le temps que Prometheus relise l'API) et relancez la dernière commande.
 
 </div>
 
@@ -444,7 +444,7 @@ bash alertes.sh
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
+`CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 5 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
 
 </div>
 

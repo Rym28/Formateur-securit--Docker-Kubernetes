@@ -220,7 +220,7 @@ Une alerte = une métrique, une fenêtre, un seuil et une durée. Quatre valeurs
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
 | règle 1 : `status="???"` | le code HTTP d'une page **qui n'existe pas** |
-| règle 1 : `> ???` | le seuil : plus de **vingt** réponses de ce type en 2 minutes |
+| règle 1 : `> ???` | le seuil : plus de **vingt** réponses de ce type en 5 minutes |
 | règle 1 : `severity: ???` | le niveau le plus grave : un balayage doit réveiller quelqu'un |
 | règle 2 : `result="???"` | le résultat d'une authentification **refusée** |
 
@@ -240,20 +240,20 @@ spec:
     rules:
     # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
     - alert: CampusBalayageAPI
-      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="???"}[2m])) > ???
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="???"}[5m])) > ???
       for: 30s
       labels:
         severity: ???
       annotations:
-        summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
+        summary: "Plus de 20 réponses 404 en 5 minutes sur l'API du Campus : balayage probable"
     # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
     - alert: JetonsRefusesAPIServer
-      expr: sum(increase(authentication_attempts{job="apiserver", result="???"}[2m])) > 20
+      expr: sum(increase(authentication_attempts{job="apiserver", result="???"}[5m])) > 20
       for: 30s
       labels:
         severity: warning
       annotations:
-        summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"
+        summary: "Plus de 20 jetons refusés en 5 minutes par l'API server : essais de jetons"
 ```
 
 </details>
@@ -313,8 +313,8 @@ bash alertes.sh
 # Lance l'attaque (environ 40 secondes)
 bash essayer-jetons.sh
 
-# Combien de jetons refusés en 2 minutes ?
-bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
+# Combien de jetons refusés en 5 minutes ?
+bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[5m]))'
 ```
 
 Le script `essayer-jetons.sh` envoie un premier faux jeton à l'API server (port 6443), attend 35 secondes pour que Prometheus note le point de départ, puis en envoie 30 autres avec `curl` : chacun est refusé (`401`) et compté par l'API server.
@@ -322,7 +322,7 @@ Le script `essayer-jetons.sh` envoie un premier faux jeton à l'API server (port
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande.
+`30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0` ou très inférieur, attendez 15 secondes et relancez la dernière commande.
 
 </div>
 
@@ -334,8 +334,8 @@ Le script `essayer-jetons.sh` envoie un premier faux jeton à l'API server (port
 # Lance le balayage (environ 40 secondes)
 bash balayer-api.sh
 
-# Combien de réponses 404 en 2 minutes ?
-bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
+# Combien de réponses 404 en 5 minutes ?
+bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[5m]))'
 ```
 
 Le script `balayer-api.sh` lance un pod `curl` éphémère (`kubectl run … --rm`) : l'attaque vient de l'intérieur du cluster. Il envoie une première requête, attend 35 secondes, puis demande 60 adresses classiques (`/admin`, `/.env`, `/backup.sql`…) : elles n'existent pas, l'API répond `404`, et Prometheus les compte.
@@ -343,7 +343,7 @@ Le script `balayer-api.sh` lance un pod `curl` éphémère (`kubectl run … --r
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**. Si le résultat est `0`, attendez 15 secondes (le temps que Prometheus relise l'API) et relancez la dernière commande.
+`Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70**. Si le résultat est `0` ou très inférieur, attendez 15 secondes (le temps que Prometheus relise l'API) et relancez la dernière commande.
 
 </div>
 
@@ -362,7 +362,7 @@ bash alertes.sh
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
+`CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 5 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
 
 </div>
 

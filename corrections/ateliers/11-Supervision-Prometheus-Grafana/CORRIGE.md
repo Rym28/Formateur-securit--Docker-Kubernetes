@@ -81,23 +81,23 @@ spec:
     rules:
     # 1. Un client demande beaucoup d'adresses qui n'existent pas : balayage (scan) de l'API
     - alert: CampusBalayageAPI
-      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[2m])) > 20
+      expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[5m])) > 20
       for: 30s
       labels:
         severity: critical
       annotations:
-        summary: "Plus de 20 réponses 404 en 2 minutes sur l'API du Campus : balayage probable"
+        summary: "Plus de 20 réponses 404 en 5 minutes sur l'API du Campus : balayage probable"
     # 2. L'API server refuse beaucoup de jetons : quelqu'un essaie des jetons volés ou devinés
     - alert: JetonsRefusesAPIServer
-      expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[2m])) > 20
+      expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[5m])) > 20
       for: 30s
       labels:
         severity: warning
       annotations:
-        summary: "Plus de 20 jetons refusés en 2 minutes par l'API server : essais de jetons"
+        summary: "Plus de 20 jetons refusés en 5 minutes par l'API server : essais de jetons"
 ```
 
-Trous complétés : `expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[2m])) > 20` ; `severity: critical` ; `expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[2m])) > 20`
+Trous complétés : `expr: sum(increase(http_server_requests_seconds_count{application="campus-backend", status="404"}[5m])) > 20` ; `severity: critical` ; `expr: sum(increase(authentication_attempts{job="apiserver", result="error"}[5m])) > 20`
 
 ```bash
 grep -c '???' regles-securite.yaml
@@ -122,14 +122,14 @@ Réponses :
 
 ```bash
 bash essayer-jetons.sh
-bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
+bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[5m]))'
 ```
 
 #### b) Jouer un balayage : depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus (`/admin`, `/.env`, `/backup.sql`…).
 
 ```bash
 bash balayer-api.sh
-bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
+bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[5m]))'
 ```
 
 #### c) Voir les deux alertes se déclencher.
@@ -139,7 +139,7 @@ sleep 60
 bash alertes.sh
 ```
 
-Résultat : `30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande ; `Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70** ; `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
+Résultat : `30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0` ou très inférieur, attendez 15 secondes et relancez la dernière commande ; `Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70** ; `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 5 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
 
 Réponses :
 1. L'astreinte ou l'exploitation, par Alertmanager vers Teams, Slack ou un outil d'astreinte.
@@ -182,8 +182,8 @@ Réponses :
 * Installation `--wait` : 57 s, 5 pods. Cibles : apiserver, coredns, kubelet (×3), kube-state-metrics, node-exporter, Grafana, opérateur, Prometheus.
 * PodMonitor pris en compte en ≈ 1 min 30 : `up{namespace="campus"} => 1`.
 * Règles chargées en < 60 s (`inactive`).
-* `essayer-jetons.sh` : `authentication_attempts{job="apiserver",result="error"}` (et non `failure`) ; `increase[2m]` ≈ 41 → `JetonsRefusesAPIServer => firing`.
-* `balayer-api.sh` : 60 réponses 404 comptées sous `uri="/**"` ; `increase[2m]` ≈ 70 → `CampusBalayageAPI => firing`.
+* `essayer-jetons.sh` : `authentication_attempts{job="apiserver",result="error"}` (et non `failure`) ; `increase[5m]` ≈ 41 → `JetonsRefusesAPIServer => firing`.
+* `balayer-api.sh` : 60 réponses 404 comptées sous `uri="/**"` ; `increase[5m]` ≈ 70 → `CampusBalayageAPI => firing`.
 * Tableau « Campus - Sécurité » chargé par le sidecar en < 40 s ; source de données `uid=prometheus`.
 
 ### Ce qui peut casser
@@ -193,7 +193,7 @@ Réponses :
 | `node-exporter` ne démarre pas (`violates PodSecurity "restricted"`) | installation dans `monitoring`, namespace marqué `restricted` par l'Atelier 08 | installer dans `supervision`, comme l'énoncé |
 | `up{namespace="campus"}` vide | moins de 2 min après le PodMonitor | attendre et relancer |
 | requête à `0` après une attaque | `increase()` ne compte pas la toute première valeur d'une série | les scripts font un premier essai puis une pause : relancer l'attaque |
-| alerte revenue à `inactive` | plus de 2 min depuis l'attaque (fenêtre `[2m]`) | relancer l'attaque, `alertes.sh` une minute après |
+| alerte revenue à `inactive` | plus de 5 min depuis l'attaque (fenêtre `[5m]`) | relancer l'attaque, `alertes.sh` une minute après |
 | Grafana injoignable dans le navigateur | tunnel SSH non ouvert ou fermé | relancer `ssh -N -L 3000:localhost:30300 -L 9090:localhost:30090 lab` (en secours, la formatrice peut ouvrir le port le temps de l'exercice : `bash ~/lancer-lab.sh --ouvrir-grafana`, puis `--fermer-grafana`) |
 | mot de passe Grafana inconnu | tiré au hasard à l'installation | `kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' \| base64 -d` |
 | manque de mémoire | Loki, Falco et Prometheus ensemble sur 8 Go | faire le nettoyage de l'atelier (désinstallation) |
