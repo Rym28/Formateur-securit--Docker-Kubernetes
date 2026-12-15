@@ -44,9 +44,9 @@
 | 09bis | *Au choix* : l'atelier 09 en **version mission** (prédictions sur les scanners, notes et secret trouvés par le stagiaire) | 4 | 55 min | — | — |
 | 10 | Journaux de sécurité : audit et Loki | 4 | 45 min | — | Lab 03 |
 | 10bis | *Au choix* : l'atelier 10 en **version mission** (enquête dans le journal d'audit, prédictions sur les traces) | 4 | 50 min | — | — |
-| 11 | Supervision de sécurité : Prometheus, Grafana et alertes | 4 | 60 min | — | Lab 04, atelier 08-bis (formation DevOps) |
+| 11 | Supervision de sécurité : Prometheus, Grafana et alertes | 4 | 50 min | — | Lab 04, atelier 08-bis (formation DevOps) |
 | 11bis | *Au choix* : l'atelier 11 en **version mission** (attaques mesurées en PromQL par le stagiaire, prédictions sur les alertes) | 4 | 65 min | — | — |
-| 12 | Détection d'intrusion : Falco et alertes | 4 | 60 min | — | Lab 05 |
+| 12 | Détection d'intrusion : Falco et alertes | 4 | 50 min | — | Lab 05 |
 | 12bis | *Au choix* : l'atelier 12 en **version mission** (intrusion jouée par le stagiaire, prédictions des alertes, routage validé par des tests) | 4 | 65 min | — | — |
 | 13 | **Fil rouge M4** : DevSecOps, chaîne de contrôle Bitbucket (SonarQube, Trivy, SBOM, Cosign) | 4 | 110 min | `CHAINE-CONTROLE.md` | Lab 06 |
 | 13bis | *Au choix* : l'atelier 13 en **version mission** (prédictions sur la chaîne, signature vérifiée et image pirate poussée par le stagiaire) | 4 | 115 min | `CHAINE-CONTROLE.md` | — |
@@ -126,8 +126,9 @@ Pratique : 230 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au 
 | :--- | :--- | :---: | :---: |
 | 09:00 | Retour sur le jour 2 et QCM du jour 2 | Évaluation | 15 |
 | 09:15 | Cours : superviser et détecter (métriques, alertes, appels système) | Cours | 10 |
-| 09:25 | **Atelier 11** : supervision de sécurité, Prometheus, Grafana et alertes | Pratique | 60 |
-| 10:25 | **Atelier 12** : Falco et alertes | Pratique | 60 |
+| 09:25 | **Atelier 11** : supervision de sécurité, Prometheus, Grafana et alertes | Pratique | 50 |
+| 10:15 | **Atelier 12** : Falco et alertes | Pratique | 50 |
+| 11:05 | *Pause* (et marge) | | 20 |
 | 11:25 | Cours : la chaîne DevSecOps avec Bitbucket (SonarQube, signature Cosign) | Cours | 10 |
 | 11:35 | **Atelier 13, fil rouge M4** : chaîne DevSecOps Bitbucket Pipelines (étape 0, exercices 1 à 3 : runner, secrets SonarQube et Cosign, pipeline rouge) | Pratique | 55 |
 | 12:30 | *Déjeuner* (le runner continue de tourner) | | |
@@ -138,7 +139,7 @@ Pratique : 230 min · Cours, échanges, QCM : 90 min. Le QCM du jour 2 passe au 
 | 17:00 | QCM final | Évaluation | 20 |
 | 17:20 | Bilan et évaluation à chaud | Échange | 10 |
 
-Pratique : 340 min · Cours, échanges, QCM : 80 min.
+Pratique : 320 min · Cours, échanges, QCM : 80 min.
 
 ---
 

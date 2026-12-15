@@ -36,9 +36,9 @@ Toutes les commandes sont données : vous lisez, lancez, observez, et répondez 
 | 09bis | [Version **mission** de l'atelier 09 : prédictions sur les scanners, notes et secret trouvés par le stagiaire (au choix)](ateliers/09bis-Analyse-Statique-Manifests-Helm-Terraform/README.md) | 4 | 55 min |
 | 10 | [Journaux de sécurité : audit de l'API server et Loki](ateliers/10-Journaux-Audit-Loki/README.md) | 4 | 45 min |
 | 10bis | [Version **mission** de l'atelier 10 : enquête dans le journal d'audit, prédictions sur les traces (au choix)](ateliers/10bis-Journaux-Audit-Loki/README.md) | 4 | 50 min |
-| 11 | [Supervision de sécurité : Prometheus, Grafana et alertes](ateliers/11-Supervision-Prometheus-Grafana/README.md) | 4 | 60 min |
+| 11 | [Supervision de sécurité : Prometheus, Grafana et alertes](ateliers/11-Supervision-Prometheus-Grafana/README.md) | 4 | 50 min |
 | 11bis | [Version **mission** de l'atelier 11 : attaques mesurées en PromQL par le stagiaire, prédictions sur les alertes (au choix)](ateliers/11bis-Supervision-Prometheus-Grafana/README.md) | 4 | 65 min |
-| 12 | [Détection d'intrusion : Falco et alertes](ateliers/12-Detection-Falco-Alertes/README.md) | 4 | 60 min |
+| 12 | [Détection d'intrusion : Falco et alertes](ateliers/12-Detection-Falco-Alertes/README.md) | 4 | 50 min |
 | 12bis | [Version **mission** de l'atelier 12 : intrusion jouée par le stagiaire, prédictions des alertes, routage validé par des tests (au choix)](ateliers/12bis-Detection-Falco-Alertes/README.md) | 4 | 65 min |
 | 13 | [**Fil rouge** : DevSecOps, chaîne de contrôle avec Bitbucket Pipelines](ateliers/13-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 110 min |
 | 13bis | [Version **mission** de l'atelier 13 : prédictions sur la chaîne, signature vérifiée et image pirate poussée par le stagiaire (au choix)](ateliers/13bis-Chaine-Controle-Bitbucket-Pipelines/README.md) | 4 | 115 min |

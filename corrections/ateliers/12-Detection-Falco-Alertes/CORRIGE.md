@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (60 min)** : Étape 0 : 7 · Ex. 1 : 23 · Ex. 2 : 10 · Ex. 3 : 20.
+**Timing (50 min)** : Étape 0 : 7 · Ex. 1 : 19 · Ex. 2 : 6 · Ex. 3 : 18.
 
 ---
 
@@ -10,27 +10,21 @@
 
 ### Corrigé étape par étape
 
-#### a) Préparer le Campus et les fichiers de l'atelier dans `~/atelier12`.
+#### a) Préparer le Campus et les fichiers de l'atelier dans `~/atelier12`, puis installer Loki.
 
 ```bash
 kubectl delete namespace campus --ignore-not-found --wait=true
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 cp -r ~/formation/ateliers/12-Detection-Falco-Alertes/starter ~/atelier12
-cp ~/formation/ateliers/12-Detection-Falco-Alertes/manifests/* ~/atelier12/
-cp ~/formation/ateliers/12-Detection-Falco-Alertes/scripts/* ~/atelier12/
+cp ~/formation/ateliers/12-Detection-Falco-Alertes/manifests/* ~/formation/ateliers/12-Detection-Falco-Alertes/scripts/* ~/atelier12/
 cd ~/atelier12
-```
-
-#### b) Installer Loki, qui gardera toutes les alertes (si vous avez fait l'Atelier 10, il est déjà là : la commande ne change rien).
-
-```bash
 helm repo add grafana https://grafana.github.io/helm-charts
 helm repo add falcosecurity https://falcosecurity.github.io/charts
 helm repo update
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f valeurs-loki.yaml
 ```
 
-#### c) Terminer la règle du Campus, puis installer Falco avec ses réglages et ses règles.
+#### b) Terminer la règle du Campus, puis installer Falco avec ses réglages et ses règles.
 
 Fichier complet (`solutions/regles-campus.yaml`) :
 
@@ -103,14 +97,11 @@ kubectl -n campus exec deploy/campus-postgres -- touch /etc/porte-derobee
 #### d) Déclencher l'alerte d'un pod privilégié, lancé pour sortir vers le nœud.
 
 ```bash
-cat pod-privilegie.yaml
 kubectl apply -f pod-privilegie.yaml
 ```
 
 Réponses :
-1. `Terminal shell in container` si `-it`, sinon les règles d'exécution ; on ajoute une **exception** précise (utilisateur, commande, pod) au lieu de supprimer la règle.
-   > *À dire :* « On n'éteint pas l'alarme parce que le chat passe la nuit : on apprend à l'alarme à reconnaître le chat. »
-2. Lecture seule, non-root et `drop ALL` empêchent `apk` et l'écriture dans `/etc` ; PSA refuse le pod privilégié. Le shell n'est pas empêché.
+1. Lecture seule, non-root et `drop ALL` empêchent `apk` et l'écriture dans `/etc` ; PSA refuse le pod privilégié. Le shell n'est pas empêché.
    > *À dire :* « La prévention ferme des portes, la détection surveille celles qui restent. Il faut les deux. »
 
 ---
@@ -128,8 +119,6 @@ cat regles-campus.yaml
 Réponses :
 1. Renommer le binaire, utiliser `/dev/tcp` en bash, un script Python. Les NetworkPolicies (atelier 07) rendent le scan inutile.
    > *À dire :* « Une règle sur un nom de programme se contourne en le renommant. Le vrai remède, c'est que le scan ne mène nulle part. »
-2. Ouverte.
-   > *À dire :* « Une bonne règle décrit ce que votre application ne fait jamais : c'est là qu'une alerte veut vraiment dire quelque chose. »
 
 ---
 
@@ -140,7 +129,6 @@ Réponses :
 #### a) Retrouver dans Loki les dernières alertes `Critical`.
 
 ```bash
-cat alertes-loki.sh
 bash alertes-loki.sh
 ```
 

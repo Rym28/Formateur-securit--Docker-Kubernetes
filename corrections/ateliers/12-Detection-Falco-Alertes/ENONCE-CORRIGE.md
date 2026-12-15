@@ -47,64 +47,43 @@ Falco **détecte**, il ne bloque pas. Et sans règle, pas d'alerte.
 
 ## Étape 0 : Installer Falco
 
-**a) Objectif :** préparer le Campus et les fichiers de l'atelier dans `~/atelier12`.
+**a) Objectif :** préparer le Campus et les fichiers de l'atelier dans `~/atelier12`, puis installer Loki, qui gardera toutes les alertes (si vous avez fait l'Atelier 10, il est déjà là : la commande ne change rien).
 
 **Terminal `lab`**
 
 ```bash
-# Supprime un Campus laissé par un autre atelier, s'il existe (sinon, rien ne se passe) (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
+# Supprime un Campus laissé par un autre atelier, s'il existe (`--ignore-not-found` : pas d'erreur s'il n'existe pas ; `--wait=true` : attend la fin de la suppression)
 kubectl delete namespace campus --ignore-not-found --wait=true
 
 # Déploie le Campus de départ
 kubectl apply -f ~/formation/ateliers/commun/campus-depart.yaml
 
-# Copie les fichiers de réglage dans ~/atelier12
+# Copie les réglages, les manifestes et les scripts de l'atelier dans ~/atelier12, puis s'y place
 cp -r ~/formation/ateliers/12-Detection-Falco-Alertes/starter ~/atelier12
-
-# Ajoute les manifestes dans le même dossier
-cp ~/formation/ateliers/12-Detection-Falco-Alertes/manifests/* ~/atelier12/
-
-# Ajoute les scripts dans le même dossier
-cp ~/formation/ateliers/12-Detection-Falco-Alertes/scripts/* ~/atelier12/
-
-# Se place dans ce dossier
+cp ~/formation/ateliers/12-Detection-Falco-Alertes/manifests/* ~/formation/ateliers/12-Detection-Falco-Alertes/scripts/* ~/atelier12/
 cd ~/atelier12
-```
 
-**b) Objectif :** installer Loki, qui gardera toutes les alertes (si vous avez fait l'Atelier 10, il est déjà là : la commande ne change rien).
-
-**Terminal `lab`**
-
-```bash
-# Ajoute le dépôt Helm de Grafana (Loki)
+# Ajoute les dépôts Helm de Grafana (Loki) et de Falco, puis télécharge la liste à jour des charts
 helm repo add grafana https://grafana.github.io/helm-charts
-
-# Ajoute le dépôt Helm de Falco
 helm repo add falcosecurity https://falcosecurity.github.io/charts
-
-# Télécharge la liste à jour des charts
 helm repo update
 
 # Installe Loki dans le namespace monitoring, avec ses réglages (`upgrade --install` : installe si absent, sinon met à jour ; `--version` : une version figée du chart, la même pour tous ; `--create-namespace` : crée le namespace s'il n'existe pas)
 helm upgrade --install loki grafana/loki-stack --version 2.10.3 -n monitoring --create-namespace -f valeurs-loki.yaml
 ```
 
-**c) Objectif :** terminer la règle du Campus, puis installer Falco avec ses réglages et ses règles.
+<div class="admonition success" markdown>
+<p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-Avant l'installation, terminez la règle « outil de reconnaissance réseau » du Campus :
+`deployment.apps/campus-… created` pour le Campus, `"falcosecurity" has been added…`, `Update Complete`, puis `STATUS: deployed` pour Loki.
 
-**1. Ouvrir le fichier**
+</div>
 
-**Terminal `lab`**
+**b) Objectif :** terminer la règle du Campus, puis installer Falco avec ses réglages et ses règles.
 
-```bash
-# Ouvre le fichier dans l'éditeur micro
-micro regles-campus.yaml
-```
+Avant l'installation, terminez la règle « outil de reconnaissance réseau » du Campus.
 
-**2. Compléter le fichier**
-
-**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+**À faire :** à la commande `micro` ci-dessous, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
@@ -134,11 +113,14 @@ micro regles-campus.yaml
 
 </details>
 
-**3. Appliquer et vérifier**
+Les réglages de Falco sont dans `valeurs-falco.yaml`, commentés : la sonde `modern_ebpf` écoute le noyau sans module à compiler, les règles `incubating` ajoutent des règles récentes (outils réseau, gestionnaires de paquets, pods privilégiés), `rule_matching: all` permet à une même action de déclencher plusieurs règles, dont les vôtres, et Falcosidekick envoie chaque alerte dans Loki.
 
 **Terminal `lab`**
 
 ```bash
+# Ouvre la règle du Campus : remplacez les ???, puis Ctrl+S et Ctrl+Q
+micro regles-campus.yaml
+
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0) : sinon Falco refuserait de démarrer (`-c` : compte les lignes trouvées)
 grep -c '???' regles-campus.yaml
 
@@ -164,16 +146,9 @@ kubectl -n falco rollout status daemonset/falco --timeout=240s
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`daemon set "falco" successfully rolled out`.
+`0`, `STATUS: deployed`, puis `daemon set "falco" successfully rolled out`.
 
 </div>
-
-| Réglage de `valeurs-falco.yaml` | Ce qu'il fait |
-| :--- | :--- |
-| `driver.kind: modern_ebpf` | écoute le noyau sans module à compiler |
-| règles `incubating` | ajoute des règles récentes : outils réseau, gestionnaires de paquets, pods privilégiés |
-| `rule_matching: all` | une action peut déclencher plusieurs règles, dont les vôtres |
-| `falcosidekick.config.loki` | chaque alerte part dans Loki |
 
 ---
 
@@ -201,7 +176,7 @@ bash ~/atelier12/suivre-alertes.sh
 **Terminal `lab`**
 
 ```bash
-# 1. Ouvre un shell dans le pod (tapez « exit » pour en sortir) (`-it` : un terminal interactif)
+# Ouvre un shell dans le pod (tapez « exit » pour en sortir) (`-it` : un terminal interactif)
 kubectl -n campus exec -it deploy/campus-postgres -- sh
 ```
 
@@ -210,16 +185,16 @@ kubectl -n campus exec -it deploy/campus-postgres -- sh
 **Terminal `lab`**
 
 ```bash
-# 2. Lit les empreintes de mots de passe du système
+# Lit les empreintes de mots de passe du système
 kubectl -n campus exec deploy/campus-postgres -- cat /etc/shadow > /dev/null
 
-# 3. Utilise le gestionnaire de paquets, pour installer ses outils
+# Utilise le gestionnaire de paquets, pour installer ses outils
 kubectl -n campus exec deploy/campus-postgres -- apk info > /dev/null
 
-# 4. Teste si le port 8080 du backend répond : le début d'un scan interne (`nc -z -w N` : teste l'ouverture du port sans rien envoyer, abandon après N secondes)
+# Teste si le port 8080 du backend répond : le début d'un scan interne (`nc -z -w N` : teste l'ouverture du port sans rien envoyer, abandon après N secondes)
 kubectl -n campus exec deploy/campus-postgres -- nc -z -w 1 campus-backend 8080
 
-# 5. Dépose un fichier dans /etc
+# Dépose un fichier dans /etc
 kubectl -n campus exec deploy/campus-postgres -- touch /etc/porte-derobee
 ```
 
@@ -228,10 +203,7 @@ kubectl -n campus exec deploy/campus-postgres -- touch /etc/porte-derobee
 **Terminal `lab`**
 
 ```bash
-# 6a. Affiche le pod privilégié (il ne fait que dormir)
-cat pod-privilegie.yaml
-
-# 6b. Crée ce pod
+# Crée le pod privilégié (il ne fait que dormir : privileged: true suffit à l'alerte)
 kubectl apply -f pod-privilegie.yaml
 ```
 
@@ -266,8 +238,7 @@ Ces alertes couvrent les trois cas cités par le programme : **pods privilégié
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Vos sauvegardes lancent `kubectl exec … pg_dump` chaque nuit. Quelle règle sonnera ? Que faire d'une règle qui sonne toutes les nuits pour rien ?
-2. Lesquelles de ces actions auraient été **empêchées** par le durcissement des Ateliers 07 et 08 ?
+1. Lesquelles de ces actions auraient été **empêchées** par le durcissement des Ateliers 07 et 08 ?
 
 </div>
 
@@ -303,7 +274,6 @@ cat regles-campus.yaml
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
 1. La règle cherche un programme nommé `nc`. Comment un attaquant y échapperait-il ? Quel contrôle de l'Atelier 07 rendrait ce scan inutile ?
-2. Quelle règle écririez-vous pour **votre** application ?
 
 </div>
 
@@ -323,21 +293,11 @@ cat regles-campus.yaml
 **Terminal `lab`**
 
 ```bash
-# Affiche le script (chaque étape est commentée)
-cat alertes-loki.sh
-
 # Affiche les 3 dernières alertes Critical gardées dans Loki
 bash alertes-loki.sh
 ```
 
-Ce que fait `alertes-loki.sh` :
-
-| Étape du script | Ce qu'elle fait | Pourquoi |
-| :--- | :--- | :--- |
-| 1. Tunnel | `kubectl port-forward svc/loki 3100:3100`, en arrière-plan | Loki n'est pas exposé hors du cluster |
-| 2. Attente | interroge Loki jusqu'à ce qu'il réponde `ready` | deux minutes au plus |
-| 3. Requête | LogQL `{source="syscall", priority="Critical"}`, trois résultats | seulement les alertes graves de Falco |
-| 4. Fin | affiche le texte des alertes, puis ferme le tunnel | lecture seule : rien n'est modifié |
+Le script `alertes-loki.sh` ouvre un tunnel vers Loki (`kubectl port-forward`, en arrière-plan : Loki n'est pas exposé hors du cluster), attend qu'il réponde, envoie la requête LogQL `{source="syscall", priority="Critical"}`, affiche les trois dernières alertes graves, puis ferme le tunnel. Il ne modifie rien.
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
@@ -360,18 +320,7 @@ kubectl apply -f recepteur-webhook.yaml
 kubectl -n falco rollout status deployment/recepteur-alertes --timeout=90s
 ```
 
-**1. Ouvrir le fichier**
-
-**Terminal `lab`**
-
-```bash
-# Ouvre le fichier dans l'éditeur micro
-micro valeurs-webhook.yaml
-```
-
-**2. Compléter le fichier**
-
-**À faire :** dans `micro`, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
+**À faire :** à la commande `micro` ci-dessous, remplacez les `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q). Ne touchez pas aux espaces en début de ligne.
 
 | Ligne | Remplacez `???` par |
 | :--- | :--- |
@@ -392,11 +341,12 @@ falcosidekick:
 
 </details>
 
-**3. Appliquer et vérifier**
-
 **Terminal `lab`**
 
 ```bash
+# Ouvre le routage : remplacez les ???, puis Ctrl+S et Ctrl+Q
+micro valeurs-webhook.yaml
+
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
 grep -c '???' valeurs-webhook.yaml
 ```

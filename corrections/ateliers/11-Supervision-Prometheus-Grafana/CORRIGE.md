@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (60 min)** : Étape 0 : 5 (installation ≈ 1 min) · Ex. 1 collecte : 12 · Ex. 2 règles : 10 · Ex. 3 attaques et alertes : 18 · Ex. 4 Grafana : 15.
+**Timing (50 min)** : Étape 0 : 5 (installation ≈ 1 min) · Ex. 1 collecte : 10 · Ex. 2 règles : 8 · Ex. 3 attaques et alertes : 15 · Ex. 4 Grafana : 12.
 
 ---
 
@@ -47,7 +47,6 @@ kubectl apply -f podmonitor-campus.yaml
 
 ```bash
 sleep 90
-cat requete-prometheus.sh
 bash requete-prometheus.sh 'up{namespace="campus"}'
 ```
 
@@ -122,7 +121,6 @@ Réponses :
 #### a) Jouer un essai de jetons : 30 faux jetons envoyés à l'API server (un premier, puis 30 autres après 35 secondes).
 
 ```bash
-cat essayer-jetons.sh
 bash essayer-jetons.sh
 bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver", result="error"}[2m]))'
 ```
@@ -130,7 +128,6 @@ bash requete-prometheus.sh 'sum(increase(authentication_attempts{job="apiserver"
 #### b) Jouer un balayage : depuis un pod, 60 adresses d'administration classiques demandées à l'API du Campus (`/admin`, `/.env`, `/backup.sql`…).
 
 ```bash
-cat balayer-api.sh
 bash balayer-api.sh
 bash requete-prometheus.sh 'sum(increase(http_server_requests_seconds_count{status="404"}[2m]))'
 ```
@@ -145,9 +142,7 @@ bash alertes.sh
 Résultat : `30 jetons essayés (tous refusés)`, puis un nombre proche de **30 à 40**. Si le résultat est `0`, attendez 15 secondes et relancez la dernière commande ; `Balayage termine : 60 requetes envoyees`, puis un nombre proche de **60 à 70** ; `CampusBalayageAPI => firing` et `JetonsRefusesAPIServer => firing`. Une alerte peut déjà être revenue à `inactive` si plus de 2 minutes sont passées : relancez son attaque, puis `bash alertes.sh` une minute plus tard.
 
 Réponses :
-1. Falco voit l'outil lancé dans le pod (appels système) ; Prometheus voit l'**effet** sur l'application (404 en rafale). Falco dit qui et comment, Prometheus combien et depuis quand.
-   > *À dire :* « Falco voit le voleur qui force la serrure ; Prometheus voit le compteur de tentatives qui s'affole. Les deux ensemble racontent l'histoire. »
-2. L'astreinte ou l'exploitation, par Alertmanager vers Teams, Slack ou un outil d'astreinte.
+1. L'astreinte ou l'exploitation, par Alertmanager vers Teams, Slack ou un outil d'astreinte.
    > *À dire :* « Une alerte que personne ne reçoit n'existe pas. »
 
 ---
@@ -156,10 +151,9 @@ Réponses :
 
 ### Corrigé étape par étape
 
-#### a) Créer le tableau de bord ; Grafana le charge seul grâce à l'étiquette `grafana_dashboard: "1"`.
+#### a) Créer le tableau de bord (une ConfigMap) ; Grafana le charge seul grâce à son étiquette `grafana_dashboard: "1"`.
 
 ```bash
-head -12 tableau-securite.yaml
 kubectl apply -f tableau-securite.yaml
 ```
 
@@ -172,8 +166,6 @@ kubectl -n supervision get secret kube-prometheus-stack-grafana -o jsonpath='{.d
 Réponses :
 1. Ouvrir le port 30300 exposerait la page de connexion de Grafana à Internet, en HTTP. En production : Ingress en HTTPS, authentification unique, ou accès réservé au réseau interne.
    > *À dire :* « Un tableau de bord de sécurité est une cible : il montre où sont les faiblesses. On n'y accède que par un chemin protégé. »
-2. Ouverte. Bon choix : « jetons refusés » ou « 4xx par adresse » (signaux d'attaque) plutôt que la mémoire.
-   > *À dire :* « On affiche ce qui annonce une attaque, pas seulement ce qui annonce une panne. »
 
 ---
 
