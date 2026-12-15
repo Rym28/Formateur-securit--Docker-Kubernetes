@@ -1,0 +1,25 @@
+# Atelier 08 — Politique 2 : pas de Service NodePort ni LoadBalancer en production
+# Un NodePort ouvre un port sur CHAQUE nœud : le service est joignable hors du
+# cluster, sans passer par l'Ingress. Pod Security ne regarde que les pods :
+# il ne voit pas les Services. Gatekeeper, lui, contrôle n'importe quel objet.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: campusnodeportinterdit        # = le kind ci-dessous, en minuscules (imposé)
+spec:
+  crd:
+    spec:
+      names:
+        kind: CampusNodePortInterdit
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package campusnodeportinterdit
+
+        # Une violation par Service exposé hors du cluster
+        violation[{"msg": msg}] {
+          input.review.object.kind == "Service"
+          genre := input.review.object.spec.type
+          genre == ["NodePort", "LoadBalancer"][_]
+          msg := sprintf("Service '%v' : le type %v l'expose hors du cluster. Utilisez ClusterIP, derrière l'Ingress.", [input.review.object.metadata.name, genre])
+        }

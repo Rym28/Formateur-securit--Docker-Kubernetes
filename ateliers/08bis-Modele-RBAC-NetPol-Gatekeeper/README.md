@@ -314,7 +314,7 @@ bash scripts/verifier-modele.sh
 <div class="admonition abstract" markdown>
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
 
-* Pod Security ne sait pas tout exiger : il accepte une image `latest` ou un pod sans limites. Gatekeeper ajoute **vos** règles.
+* Pod Security ne regarde que la sécurité des pods : il accepte une image `latest`, et ne voit pas les autres objets (Services, Ingress…). Gatekeeper ajoute **vos** règles, sur n'importe quel objet.
 * Une règle = un **modèle** (`ConstraintTemplate`, la logique en Rego) + une **contrainte** (où et comment l'appliquer).
 
 </div>
@@ -453,7 +453,7 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Quelle règle Gatekeeper ajouteriez-vous en premier dans votre cluster ? (registres autorisés, labels obligatoires, pas de `hostPath`…)
+1. Quelle règle Gatekeeper ajouteriez-vous en premier dans votre cluster ? (registres autorisés, labels obligatoires, Ingress sans TLS interdit…)
 
 </div>
 
@@ -465,7 +465,8 @@ kubectl run t3 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
 <p class="admonition-title"><strong>Ce que vous allez comprendre</strong></p>
 
 * Une nouvelle règle se déploie en trois temps : **`dryrun`** (mesurer), **`warn`** (prévenir), **`deny`** (bloquer).
-* La règle 2 exige `requests` et `limits` : le Campus de départ ne les a pas. En `deny`, elle le casserait.
+* La règle 2 vise un autre objet que les pods : les **Services**. Un `NodePort` ouvre un port sur chaque nœud et contourne l'Ingress ; Pod Security ne le voit pas.
+* Le Campus de production en a deux, dont la base, publiée « pour pgAdmin » (risque relevé à l'Atelier 03). En `deny`, la règle bloquerait son prochain déploiement.
 
 </div>
 
@@ -475,7 +476,7 @@ Même démarche qu'à l'exercice 3 : un template fourni, une contrainte à compl
 
 | Fichier, ligne | Remplacez `???` par |
 | :--- | :--- |
-| `contrainte-ressources-obligatoires.yaml` : `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
+| `contrainte-nodeport-interdit.yaml` : `enforcementAction: ???` | le mode qui ne bloque **rien** et n'affiche **rien** : il laisse seulement l'audit compter les objets en faute |
 
 **À faire :** à la commande `micro` ci-dessous, remplacez le `???`, puis enregistrez (Ctrl+S) et quittez (Ctrl+Q).
 
@@ -490,21 +491,19 @@ Même démarche qu'à l'exercice 3 : un template fourni, une contrainte à compl
 <summary><strong>Indice : le squelette du fichier</strong></summary>
 
 ```yaml
-# Atelier 08 — Politique 3 : activation, d'abord en mode « dryrun »
+# Atelier 08 — Politique 2 : activation, d'abord en mode « dryrun »
 # dryrun : rien n'est bloqué, rien n'est affiché ; l'AUDIT liste les violations
 #          des objets DÉJÀ présents dans le cluster (status.violations).
 apiVersion: constraints.gatekeeper.sh/v1beta1
-kind: CampusRessourcesObligatoires
+kind: CampusNodePortInterdit
 metadata:
-  name: ressources-obligatoires
+  name: nodeport-interdit
 spec:
   enforcementAction: ???
   match:
     kinds:
       - apiGroups: [""]
-        kinds: ["Pod"]
-      - apiGroups: ["apps"]
-        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+        kinds: ["Service"]
     namespaces: ["campus-prod"]
 ```
 
@@ -513,26 +512,26 @@ spec:
 **Terminal `lab`**
 
 ```bash
-# Installe la règle « ressources obligatoires » (le template)
-kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
+# Installe la règle « NodePort interdit » (le template)
+kubectl apply -f manifests/gatekeeper/template-nodeport-interdit.yaml
 
-# Attend que Gatekeeper crée le type CampusRessourcesObligatoires
-kubectl wait --for=create crd/campusressourcesobligatoires.constraints.gatekeeper.sh --timeout=60s
+# Attend que Gatekeeper crée le type CampusNodePortInterdit
+kubectl wait --for=create crd/campusnodeportinterdit.constraints.gatekeeper.sh --timeout=60s
 
 # Ouvre la contrainte : remplacez le ???, puis Ctrl+S et Ctrl+Q
-micro manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+micro manifests/gatekeeper/contrainte-nodeport-interdit.yaml
 
 # Vérifie qu'il ne reste aucun ??? (le résultat doit être 0)
-grep -c '???' manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+grep -c '???' manifests/gatekeeper/contrainte-nodeport-interdit.yaml
 
 # Active la contrainte en mode dryrun
-kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+kubectl apply -f manifests/gatekeeper/contrainte-nodeport-interdit.yaml
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-le template `created`, `… condition met`, `0`, puis la contrainte `ressources-obligatoires` `created`, en mode `dryrun` : rien n'est bloqué.
+le template `created`, `… condition met`, `0`, puis la contrainte `nodeport-interdit` `created`, en mode `dryrun` : rien n'est bloqué.
 
 </div>
 
@@ -542,7 +541,7 @@ Si la dernière commande affiche `no matches for kind`, attendez 5 secondes et r
 
 La contrainte est en `dryrun` : elle ne bloque rien, mais l'audit de Gatekeeper compte les objets en faute. Il passe toutes les 30 secondes : on attend un passage, puis on lit son bilan.
 
-**Prédire, puis vérifier :** **avant** de lire l'audit, prédisez : le Campus de production a-t-il des objets en faute ? Combien, à peu près ?
+**Prédire, puis vérifier :** **avant** de lire l'audit, prédisez : combien de Services du Campus de production sont en faute ? Lesquels ? (`kubectl get svc -n campus-prod`, colonne `TYPE`)
 
 **Terminal `lab`**
 
@@ -551,50 +550,48 @@ La contrainte est en `dryrun` : elle ne bloque rien, mais l'audit de Gatekeeper 
 sleep 60
 
 # Affiche la contrainte : colonne TOTAL-VIOLATIONS
-kubectl get campusressourcesobligatoires
+kubectl get campusnodeportinterdit
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-`ressources-obligatoires   dryrun   …` avec un nombre de violations non nul : les objets du Campus de production.
+`nodeport-interdit   dryrun   2` : les Services `campus-frontend` et `campus-postgres` de la production sont en `NodePort`.
 
 Les colonnes : `NAME` (la contrainte), `ENFORCEMENT-ACTION` (son mode : ici `dryrun`, rien n'est bloqué) et `TOTAL-VIOLATIONS` (le nombre d'objets **déjà présents** dans le cluster qui ne respectent pas la règle). Ce nombre est la liste des corrections à faire **avant** de passer la règle en bloquant.
 
 </div>
 
-**c) Objectif :** passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
+**c) Objectif :** passer la règle en avertissement, et voir un Service `NodePort` passer, avec un message.
 
-Vous savez combien d'objets sont en faute. Étape suivante, avant de bloquer : prévenir les équipes, sans encore refuser. Le fichier `contrainte-ressources-obligatoires-warn.yaml` est la même contrainte, à une ligne près : `enforcementAction: warn`.
+Vous savez combien d'objets sont en faute. Étape suivante, avant de bloquer : prévenir les équipes, sans encore refuser. Le fichier `contrainte-nodeport-interdit-warn.yaml` est la même contrainte, à une ligne près : `enforcementAction: warn`.
 
-**Prédire, puis vérifier :** **avant** de tester un pod sans `requests` ni `limits`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
+**Prédire, puis vérifier :** **avant** de tester un Service `NodePort`, prédisez : sera-t-il créé ? Que verrez-vous de plus qu'en `dryrun` ?
 
 **Terminal `lab`**
 
 ```bash
 # Passe la contrainte en mode warn
-kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
+kubectl apply -f manifests/gatekeeper/contrainte-nodeport-interdit-warn.yaml
 
 # Attend 10 secondes que Gatekeeper prenne le changement
 sleep 10
 
-# Teste un pod sans requests ni limits, en simulation
-kubectl run t4 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
+# Teste un Service NodePort, en simulation (`create service nodeport` : crée un Service de ce type ; `--tcp=80` : son port)
+kubectl create service nodeport t4 -n campus-prod --tcp=80 --dry-run=server
 ```
 
 <div class="admonition success" markdown>
 <p class="admonition-title"><strong>Résultat attendu</strong></p>
 
-des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (server dry run)`.
+`Warning: [nodeport-interdit] Service 't4' : le type NodePort l'expose hors du cluster…`, puis `service/t4 created (server dry run)`.
 
 </div>
-
-![Terminal lab : 24 violations relevées en dryrun, puis de simples avertissements en mode warn](images/atelier08-03-ressources-avertissement.png)
 
 <div class="admonition question" markdown>
 <p class="admonition-title"><strong>À vous de répondre</strong></p>
 
-1. Que serait-il arrivé si la règle 2 avait été posée directement en `deny`, et que le nœud avait redémarré ?
+1. Que serait-il arrivé si la règle 2 avait été posée directement en `deny`, puis le Campus de production redéployé ?
 
 </div>
 
@@ -639,7 +636,7 @@ des lignes `deleted` pour les règles, `release "gatekeeper" uninstalled`, la su
 
 * Un modèle se **conçoit** en deux matrices (droits, flux), se **traduit** en YAML, se **prouve** par des tests `can-i` et réseau.
 * Rôles prédéfinis d'abord (`view`, `edit`), rôles sur mesure pour les besoins précis ; jamais de Secrets en lecture « par confort ».
-* Gatekeeper ajoute vos règles à l'admission ; une règle se déploie en `dryrun`, puis `warn`, puis `deny`.
+* Pod Security ne voit que les pods ; Gatekeeper ajoute vos règles à l'admission, sur tout objet (ici des Services). Une règle se déploie en `dryrun`, puis `warn`, puis `deny`.
 
 ---
 

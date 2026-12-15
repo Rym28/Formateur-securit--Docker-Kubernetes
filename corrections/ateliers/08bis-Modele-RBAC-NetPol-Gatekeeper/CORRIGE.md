@@ -2,7 +2,7 @@
 
 > Confidentiel formateur. Énoncé complet, trous remplis : `ENONCE-CORRIGE.md`. Fichiers complets : `solutions/`.
 
-**Timing (55 min, version mission : environ 5 minutes de plus que l'atelier 08)** : Étape 0 : 4 · Ex. 1 conception : 12 · Ex. 2 application et preuve : 11 · Ex. 3 Gatekeeper, règle `latest` : 13 · Ex. 4 règle 2 `dryrun` → `warn` et désinstallation : 11 · livrable : 4. Parcours complet testé sur lab le 2026-12-14 (14/14, 24 violations en `dryrun`).
+**Timing (55 min, version mission : environ 5 minutes de plus que l'atelier 08)** : Étape 0 : 4 · Ex. 1 conception : 12 · Ex. 2 application et preuve : 11 · Ex. 3 Gatekeeper, règle `latest` : 13 · Ex. 4 règle 2 `dryrun` → `warn` et désinstallation : 11 · livrable : 4. Parcours complet testé sur lab le 2026-12-14 (14/14, 2 Services en faute en `dryrun`).
 
 
 ## Version mission : réponses attendues aux parties nouvelles
@@ -12,8 +12,8 @@
 | 2 b) mission | les trois commandes | `kubectl auth can-i get secrets -n campus-prod --as=system:serviceaccount:personas:developpeur` ; `… create pods/exec … :personas:astreinte` ; `… patch deployments … :campus-recette:runner-bitbucket` → `no` trois fois |
 | 2 b) prédiction | le score | `14/14` si le modèle est appliqué ; le plus souvent raté : le flux de la supervision (deux tirets au lieu d'un, ou règle appliquée dans un seul namespace) |
 | 3 c) prédiction | acceptée ou refusée ? | `latest` refusée, sans tag refusée (Docker comprend `latest`), `1.27-alpine` acceptée |
-| 4 b) prédiction | des objets en faute ? | **oui** : les Deployments du Campus de production n'ont pas de `limits` (24 violations mesurées sur lab) |
-| 4 c) prédiction | le pod est-il créé ? | **oui**, avec un avertissement `Warning: [ressources-obligatoires]` |
+| 4 b) prédiction | combien de Services en faute ? | **2** : `campus-frontend` et `campus-postgres` sont en `NodePort` (colonne `TYPE`) |
+| 4 c) prédiction | le Service est-il créé ? | **oui**, avec un avertissement `Warning: [nodeport-interdit]` |
 
 > *À dire (prédiction 3 c) :* « Une image sans tag, c'est latest en cachette : la règle doit refuser les deux. »
 
@@ -346,48 +346,46 @@ Réponses :
 
 #### a) Déployer une règle nouvelle sans risque : rien n'est bloqué, l'audit compte les objets qui la violent.
 
-Fichier complet (`solutions/contrainte-ressources-obligatoires.yaml`) :
+Fichier complet (`solutions/contrainte-nodeport-interdit.yaml`) :
 
 ```yaml
-# Atelier 08 — Politique 3 : activation, d'abord en mode « dryrun »
+# Atelier 08 — Politique 2 : activation, d'abord en mode « dryrun »
 # dryrun : rien n'est bloqué, rien n'est affiché ; l'AUDIT liste les violations
 #          des objets DÉJÀ présents dans le cluster (status.violations).
 apiVersion: constraints.gatekeeper.sh/v1beta1
-kind: CampusRessourcesObligatoires
+kind: CampusNodePortInterdit
 metadata:
-  name: ressources-obligatoires
+  name: nodeport-interdit
 spec:
   enforcementAction: dryrun
   match:
     kinds:
       - apiGroups: [""]
-        kinds: ["Pod"]
-      - apiGroups: ["apps"]
-        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+        kinds: ["Service"]
     namespaces: ["campus-prod"]
 ```
 
 ```bash
-kubectl apply -f manifests/gatekeeper/template-ressources-obligatoires.yaml
-kubectl wait --for=create crd/campusressourcesobligatoires.constraints.gatekeeper.sh --timeout=60s
-micro manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
-grep -c '???' manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
-kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires.yaml
+kubectl apply -f manifests/gatekeeper/template-nodeport-interdit.yaml
+kubectl wait --for=create crd/campusnodeportinterdit.constraints.gatekeeper.sh --timeout=60s
+micro manifests/gatekeeper/contrainte-nodeport-interdit.yaml
+grep -c '???' manifests/gatekeeper/contrainte-nodeport-interdit.yaml
+kubectl apply -f manifests/gatekeeper/contrainte-nodeport-interdit.yaml
 ```
 
 #### b) Lire, après un passage de l'audit, le nombre d'objets en faute.
 
 ```bash
 sleep 60
-kubectl get campusressourcesobligatoires
+kubectl get campusnodeportinterdit
 ```
 
-#### c) Passer la règle en avertissement, et voir un pod sans limites passer, avec un message.
+#### c) Passer la règle en avertissement, et voir un Service `NodePort` passer, avec un message.
 
 ```bash
-kubectl apply -f manifests/gatekeeper/contrainte-ressources-obligatoires-warn.yaml
+kubectl apply -f manifests/gatekeeper/contrainte-nodeport-interdit-warn.yaml
 sleep 10
-kubectl run t4 -n campus-prod --image=nginx:1.27-alpine --dry-run=server
+kubectl create service nodeport t4 -n campus-prod --tcp=80 --dry-run=server
 ```
 
 #### d) Désinstaller Gatekeeper, qui gênerait les ateliers suivants.
@@ -399,10 +397,12 @@ kubectl delete crd -l gatekeeper.sh/system=yes
 kubectl delete namespace gatekeeper-system
 ```
 
-Résultat : `ressources-obligatoires dryrun …` avec un nombre de violations non nul : les objets du Campus de production ; des lignes `Warning: [ressources-obligatoires] …`, puis `pod/t4 created (server dry run)`.
+Résultat : `nodeport-interdit   dryrun   2` (`campus-frontend` et `campus-postgres` en `NodePort`) ; `Warning: [nodeport-interdit] Service 't4' : le type NodePort l'expose hors du cluster…`, puis `service/t4 created (server dry run)`.
+
+> *À dire :* « Pod Security n'aurait rien vu : un Service n'est pas un pod. C'est la différence avec Gatekeeper : une règle sur n'importe quel objet. Et la base exposée « pour pgAdmin », c'est le risque relevé à l'Atelier 03. »
 
 Réponses :
-1. Les pods recréés sans `resources` auraient été refusés : le service tombe au premier redémarrage. D'où `dryrun`, puis `warn`.
+1. Le redéploiement du Campus de production aurait été refusé (ses deux Services en `NodePort`) : la mise en production bloquée, en pleine intervention. D'où `dryrun`, puis `warn`, et d'abord passer ces Services en `ClusterIP`.
    > *À dire :* « Une règle neuve en blocage immédiat, c'est un piège pour soi-même : on mesure d'abord, on prévient ensuite, on bloque enfin. »
 
 ---
@@ -413,7 +413,7 @@ Parties 2 à 4 : voir les matrices attendues (section « Pour le formateur »). 
 
 * Choix le plus discutable : `edit` pour le développeur en **recette** (il y lit les Secrets) : acceptable car données de test, à refuser en production. Risque restant : labels usurpables (compensé par RBAC et l'admission).
   > *À dire :* « Aucun modèle n'est parfait : on écrit ce qui reste ouvert, pour le surveiller. »
-* Règle 1 (`latest`) : déjà en `deny`, sans risque. Règle 2 : en `deny` quand l'audit affiche **0** violation, après correction des manifests.
+* Règle 1 (`latest`) : déjà en `deny`, sans risque. Règle 2 (`NodePort`) : en `deny` quand l'audit affiche **0** violation, après passage des deux Services en `ClusterIP` (la base n'a pas à sortir du cluster).
   > *À dire :* « On ne bloque que ce qu'on a déjà corrigé partout : sinon, c'est la production qu'on bloque. »
 
 ---

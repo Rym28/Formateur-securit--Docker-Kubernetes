@@ -604,7 +604,7 @@ Les NetworkPolicies choisissent les pods **par leurs labels**. Qui peut créer u
 * Un pod `restricted` : non-root, `drop ALL`, pas d'élévation, lecture seule, seccomp, pas de jeton.
 * Réseau : **default-deny**, DNS, puis chaque flux voulu, dans les deux sens.
 
-L'Atelier 08 assemble RBAC et NetworkPolicies en un modèle d'entreprise, et ajoute vos propres règles d'admission avec Gatekeeper.
+Pod Security a une limite : il ne regarde que la sécurité des pods. Il accepte une image `latest`, et ne voit pas un Service qui publie la base sur le nœud. L'Atelier 08 assemble RBAC et NetworkPolicies en un modèle d'entreprise, et ajoute ces règles avec Gatekeeper.
 
 ---
 

@@ -1,0 +1,14 @@
+# Atelier 08 — Politique 2 : la même contrainte, passée en mode « warn »
+# warn : rien n'est bloqué, mais chaque création non conforme affiche un avertissement.
+# Seule différence avec contrainte-nodeport-interdit.yaml : enforcementAction.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: CampusNodePortInterdit
+metadata:
+  name: nodeport-interdit
+spec:
+  enforcementAction: warn
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Service"]
+    namespaces: ["campus-prod"]

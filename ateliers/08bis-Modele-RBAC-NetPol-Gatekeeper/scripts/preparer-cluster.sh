@@ -33,11 +33,11 @@ etape "2/4 Le Campus en recette et en production"
 for ns in campus-recette campus-prod; do
   # Le même fichier de départ, adapté à chaque environnement :
   #   - namespace campus       → $ns (et nom du Namespace et de l'Ingress)
-  #   - NodePort               → ClusterIP : deux NodePorts identiques entreraient en conflit
+  #   - nodePort fixe retiré : deux ports identiques entreraient en conflit ;
+  #     les Services restent en NodePort (Kubernetes choisit un port libre)
   #   - Ingress sans nom d'hôte → un nom par environnement
   sed -e "s/namespace: campus\$/namespace: ${ns}/" \
       -e "s/^  name: campus\$/  name: ${ns}/" \
-      -e 's/^  type: NodePort.*$/  type: ClusterIP/' \
       -e '/^ *nodePort: /d' \
       -e "s/^    - http:\$/    - host: ${ns}.horizon.test\n      http:/" \
       "$DEPART" | kubectl apply -f - >/dev/null

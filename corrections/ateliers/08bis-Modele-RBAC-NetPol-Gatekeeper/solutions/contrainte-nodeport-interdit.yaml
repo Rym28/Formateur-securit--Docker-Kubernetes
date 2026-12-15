@@ -1,16 +1,14 @@
-# Atelier 08 — Politique 3 : activation, d'abord en mode « dryrun »
+# Atelier 08 — Politique 2 : activation, d'abord en mode « dryrun »
 # dryrun : rien n'est bloqué, rien n'est affiché ; l'AUDIT liste les violations
 #          des objets DÉJÀ présents dans le cluster (status.violations).
 apiVersion: constraints.gatekeeper.sh/v1beta1
-kind: CampusRessourcesObligatoires
+kind: CampusNodePortInterdit
 metadata:
-  name: ressources-obligatoires
+  name: nodeport-interdit
 spec:
   enforcementAction: dryrun
   match:
     kinds:
       - apiGroups: [""]
-        kinds: ["Pod"]
-      - apiGroups: ["apps"]
-        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+        kinds: ["Service"]
     namespaces: ["campus-prod"]
